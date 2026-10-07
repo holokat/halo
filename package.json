@@ -1,7 +1,7 @@
 {
   "name": "halo",
   "version": "0.1.0",
-  "description": "A user-friendly Nostr client for exploring relay feeds",
+  "description": "Discover new voices, follow your favorite people, and share what's on your mind.",
   "private": true,
   "type": "module",
   "author": "codytseng",
