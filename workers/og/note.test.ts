@@ -99,7 +99,7 @@ test('metadata is origin-specific, versioned, and includes large-image Twitter t
     nip19.noteEncode(note.id)
   )
   assert.match(metadata, /https:\/\/halo-staging.example\/og\/notes\/note1/)
-  assert.match(metadata, /\.png\?v=1/)
+  assert.match(metadata, /\.png\?v=2/)
   assert.match(metadata, /summary_large_image/)
   assert.match(metadata, /og:image:width" content="1200/)
   assert.match(metadata, /og:image:height" content="630/)

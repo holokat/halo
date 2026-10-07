@@ -1,8 +1,8 @@
 # Shared note previews
 
-The Cloudflare Worker serves a note-specific PNG at `/og/notes/<note-reference>.png?v=1` and injects its Open Graph and Twitter image metadata into the initial HTML for `/notes/<note-reference>`. Browser navigation does not wait for a relay lookup or image rendering. The share dialog requests the same PNG, shares links on the current app's origin, and keeps link sharing available if generation fails.
+The Cloudflare Worker serves a note-specific PNG at `/og/notes/<note-reference>.png?v=2` and injects its Open Graph and Twitter image metadata into the initial HTML for `/notes/<note-reference>`. Browser navigation does not wait for a relay lookup or image rendering. The share dialog requests the same PNG, shares links on the current app's origin, and keeps link sharing available if generation fails.
 
-The image is 1200 × 630. Its gradient is seeded by the signed note ID, giving notes different vivid backgrounds without changing their appearance on every request. A dark card includes the author profile when available, a publication date in UTC, a text excerpt, media labels, and the current Halo favicon with a faded `haloapp.fyi` watermark. Text has a 440-code-point budget and a five-line visual clamp. Either form of truncation shows “Continue reading.”
+The image is 1200 × 630. Its gradient is seeded by the signed note ID, giving notes different vivid backgrounds without changing their appearance on every request. A dark card includes the author profile when available, a publication date in UTC, a text excerpt, media labels, and the 3D particle Halo favicon with a faded `haloapp.fyi` watermark. Text has a 440-code-point budget and a five-line visual clamp. Either form of truncation shows “Continue reading.”
 
 ## Public data and rendering
 
