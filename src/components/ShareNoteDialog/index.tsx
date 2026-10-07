@@ -2,7 +2,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { Drawer, DrawerContent, DrawerTitle } from '@/components/ui/drawer'
 import { Input } from '@/components/ui/input'
-import { toNoteUrl } from '@/lib/link'
+import { toNote } from '@/lib/link'
 import { notePreviewPath } from '@/lib/note-preview'
 import { cn } from '@/lib/utils'
 import { useScreenSize } from '@/providers/ScreenSizeProvider'
@@ -26,7 +26,7 @@ export default function ShareNoteDialog({
   const { t } = useTranslation()
   const { isSmallScreen } = useScreenSize()
   const [copied, setCopied] = useState(false)
-  const shareUrl = useMemo(() => toNoteUrl(event), [event])
+  const shareUrl = useMemo(() => new URL(toNote(event), window.location.origin).toString(), [event])
 
   const copyLink = async () => {
     try {
