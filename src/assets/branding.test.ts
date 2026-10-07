@@ -24,13 +24,14 @@ test('the runtime uses Halo artwork instead of the legacy X21 asset family', () 
   assert.match(iconSource, /export \{ default \} from '\.\/Logo'/)
   assert.doesNotMatch(
     runtimeAssetReferences,
-    /(?:logo-(?:dark|light)|favicon|pwa-monochrome)\.svg/
+    /\/(?:logo-(?:dark|light)|favicon|pwa-monochrome)\.svg/
   )
 
   for (const requiredAsset of [
     'public/halo-app-icon.png',
     'public/pwa-192x192.png',
     'public/pwa-512x512.png',
+    'public/halo-favicon.svg',
     'src/components/HaloMark/index.tsx'
   ]) {
     assert.ok(existsSync(path.join(projectRoot, requiredAsset)), `Missing ${requiredAsset}`)

@@ -2,6 +2,7 @@ import { BIG_RELAY_URLS, ExtendedKind } from '@/constants'
 import { useNSpamEventPartition } from '@/hooks/useNSpamEventPartition'
 import { compareEvents } from '@/lib/event'
 import { notificationFilter } from '@/lib/notification'
+import { updateNotificationFavicon } from '@/lib/favicon'
 import { usePrimaryPage } from '@/PageManager'
 import { NotificationContext } from '@/providers/NotificationContext'
 import client from '@/services/client.service'
@@ -204,35 +205,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
       document.title = 'Halo'
     }
 
-    // Update favicons - hide notification badge if in distraction-free mode
-    const favicons = document.querySelectorAll<HTMLLinkElement>("link[rel*='icon']")
-    if (!favicons.length) return
-
-    if (newNotificationCount === 0 || isDistractionFree) {
-      favicons.forEach((favicon) => {
-        favicon.href = '/favicon.ico'
-      })
-    } else {
-      const img = document.createElement('img')
-      img.src = '/favicon.ico'
-      img.onload = () => {
-        const size = Math.max(img.width, img.height, 32)
-        const canvas = document.createElement('canvas')
-        canvas.width = size
-        canvas.height = size
-        const ctx = canvas.getContext('2d')
-        if (!ctx) return
-        ctx.drawImage(img, 0, 0, size, size)
-        const r = size * 0.16
-        ctx.beginPath()
-        ctx.arc(size - r - 6, r + 6, r, 0, 2 * Math.PI)
-        ctx.fillStyle = '#FF0000'
-        ctx.fill()
-        favicons.forEach((favicon) => {
-          favicon.href = canvas.toDataURL('image/png')
-        })
-      }
-    }
+    return updateNotificationFavicon(newNotificationCount > 0 && !isDistractionFree)
   }, [filteredNewNotifications, isDistractionFree])
 
   const getNotificationsSeenAt = () => {
