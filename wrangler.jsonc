@@ -6,6 +6,10 @@
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
   "preview_urls": true,
+  "browser": {
+    "binding": "BROWSER",
+    "remote": true
+  },
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
@@ -27,12 +31,14 @@
     "staging": {
       "name": "haloapp-fyi-staging",
       "workers_dev": true,
-      "preview_urls": true
+      "preview_urls": true,
+      "browser": { "binding": "BROWSER", "remote": true }
     },
     "production": {
       "name": "haloapp-fyi-production",
       "workers_dev": true,
       "preview_urls": false,
+      "browser": { "binding": "BROWSER" },
       "routes": [
         {
           "pattern": "haloapp.fyi",

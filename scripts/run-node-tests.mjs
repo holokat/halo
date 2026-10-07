@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 const testFilePatterns = ['.test.ts', '.spec.ts', '.test.tsx', '.spec.tsx']
-const sourceDirectories = ['src']
+const sourceDirectories = ['src', 'workers']
 
 function isTestFile(filePath) {
   return testFilePatterns.some((suffix) => filePath.endsWith(suffix))
