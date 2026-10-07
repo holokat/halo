@@ -3,6 +3,12 @@ import { CARD_HEIGHT, CARD_WIDTH, renderNoteCard } from './card'
 import { createNoteCard, escapeHtml, parseNoteReference } from './note'
 import { NOTE_PREVIEW_VERSION, notePreviewPath } from '../../src/lib/note-preview'
 import { fetchNote, fetchProfile } from './relay'
+import {
+  FALLBACK_NOTE_METADATA,
+  NOTE_METADATA_CACHE_SECONDS,
+  resolveNotePageMetadata,
+  type NotePageMetadata
+} from './metadata'
 
 const IMAGE_CACHE_SECONDS = 86400
 
@@ -92,15 +98,19 @@ function failure(status: number, message: string, extraHeaders: Record<string, s
   })
 }
 
-export function noteMetadata(url: URL, reference: string) {
+export function noteMetadata(
+  url: URL,
+  reference: string,
+  metadata: NotePageMetadata = FALLBACK_NOTE_METADATA
+) {
   const imageUrl = new URL(notePreviewPath(reference), url.origin).toString()
   const noteUrl = new URL(`/notes/${encodeURIComponent(reference)}`, url.origin).toString()
   const properties: Record<string, string> = {
     'og:url': noteUrl,
     'og:type': 'article',
     'og:site_name': 'Halo',
-    'og:title': 'Note on Halo',
-    'og:description': 'Open this note on Halo',
+    'og:title': metadata.title,
+    'og:description': metadata.description,
     'og:image': imageUrl,
     'og:image:type': 'image/png',
     'og:image:width': String(CARD_WIDTH),
@@ -108,6 +118,7 @@ export function noteMetadata(url: URL, reference: string) {
     'og:image:alt': 'A note on Halo with its author and text against a colorful gradient'
   }
   const names: Record<string, string> = {
+    description: properties['og:description'],
     'twitter:card': 'summary_large_image',
     'twitter:title': properties['og:title'],
     'twitter:description': properties['og:description'],
@@ -126,7 +137,11 @@ export function noteMetadata(url: URL, reference: string) {
   )
 }
 
-export function withNoteMetadata(request: Request, response: Response): Response {
+export async function withNoteMetadata(
+  request: Request,
+  response: Response,
+  ctx: ExecutionContext
+): Promise<Response> {
   if (
     !['GET', 'HEAD'].includes(request.method) ||
     !response.headers.get('Content-Type')?.includes('text/html')
@@ -141,28 +156,58 @@ export function withNoteMetadata(request: Request, response: Response): Response
   } catch {
     return response
   }
-  if (!parseNoteReference(reference)) return response
+  const noteReference = parseNoteReference(reference)
+  if (!noteReference) return response
+  const metadata = await resolveNotePageMetadata(request, url, noteReference, ctx, {
+    cache: caches.default,
+    fetchNote
+  })
   const headers = new Headers(response.headers)
   headers.delete('Content-Length')
   headers.delete('ETag')
-  // Render metadata immediately. Normal note navigation never waits on relays
-  // or a screenshot, and crawlers need not execute React to find the PNG URL.
-  headers.set('Cache-Control', 'public, max-age=300')
+  // Browser navigations get a cache lookup and relay prefetch. Preview clients
+  // wait for a note only on a cache miss so they receive actual note metadata.
+  // Never let a temporary fallback become an HTTP-cached metadata result.
+  headers.set(
+    'Cache-Control',
+    metadata === FALLBACK_NOTE_METADATA
+      ? 'no-store'
+      : `public, max-age=${NOTE_METADATA_CACHE_SECONDS}`
+  )
+  headers.set(
+    'Vary',
+    appendVary(headers.get('Vary'), ['User-Agent', 'Sec-Fetch-Dest', 'Sec-Fetch-Mode'])
+  )
   const html = new Response(response.body, {
     status: response.status,
     statusText: response.statusText,
     headers
   })
   return new HTMLRewriter()
-    .on('meta[property^="og:"], meta[name^="twitter:"]', {
+    .on('meta[property^="og:"], meta[name^="twitter:"], meta[name="description"]', {
       element: (element) => {
         element.remove()
       }
     })
+    .on('title', {
+      element: (element) => {
+        element.setInnerContent(metadata.title)
+      }
+    })
     .on('head', {
       element: (element) => {
-        element.append(noteMetadata(url, reference), { html: true })
+        element.append(noteMetadata(url, reference, metadata), { html: true })
       }
     })
     .transform(html)
+}
+
+function appendVary(existing: string | null, values: string[]) {
+  const vary = new Map<string, string>()
+  for (const value of (existing ?? '').split(',')) {
+    const normalized = value.trim()
+    if (normalized) vary.set(normalized.toLowerCase(), normalized)
+  }
+  for (const value of values) vary.set(value.toLowerCase(), value)
+  return [...vary.values()].join(', ')
 }

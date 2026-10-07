@@ -4,6 +4,12 @@ import { finalizeEvent, generateSecretKey, nip19 } from 'nostr-tools'
 import { publicImageUrl } from './assets'
 import { renderNoteCard } from './card'
 import { noteMetadata } from './index'
+import {
+  createNotePageMetadata,
+  isFastNoteNavigation,
+  noteMetadataCacheKey,
+  resolveNotePageMetadata
+} from './metadata'
 import { createNoteCard, escapeHtml, noteGradient, parseNoteReference, truncateText } from './note'
 import { previewRelays, queryRelay } from './relay'
 
@@ -103,6 +109,155 @@ test('metadata is origin-specific, versioned, and includes large-image Twitter t
   assert.match(metadata, /summary_large_image/)
   assert.match(metadata, /og:image:width" content="1200/)
   assert.match(metadata, /og:image:height" content="630/)
+})
+
+test('note page metadata uses cleaned note text with Unicode-safe title and description limits', () => {
+  const content = `${'😀 '.repeat(60)}<script>untrusted</script> ${'detail '.repeat(90)}`
+  const metadata = createNotePageMetadata({ ...note, content })
+  assert.ok(Array.from(metadata.title).length <= 90)
+  assert.ok(Array.from(metadata.description).length <= 320)
+  assert.ok(metadata.title.endsWith('…'))
+  assert.ok(metadata.description.endsWith('…'))
+  assert.match(metadata.title, /^😀/)
+
+  const html = noteMetadata(new URL('https://haloapp.fyi/notes/test'), note.id, metadata)
+  assert.ok(html.includes('&lt;script&gt;untrusted&lt;/script&gt;'))
+  assert.ok(!html.includes('<script>untrusted</script>'))
+  assert.match(html, /name="description" content="😀/)
+  assert.match(html, /twitter:title" content="😀/)
+  assert.match(html, /twitter:description" content="😀/)
+})
+
+test('sensitive and media-only notes produce safe readable metadata', () => {
+  assert.deepEqual(
+    createNotePageMetadata({
+      ...note,
+      tags: [['content-warning', 'test']],
+      content: 'Private fixture'
+    }),
+    { title: 'Sensitive content', description: 'Sensitive content' }
+  )
+  assert.deepEqual(createNotePageMetadata({ ...note, content: 'https://example.com/image.png' }), {
+    title: 'Image note',
+    description: 'Image note'
+  })
+})
+
+test('metadata cache serves actual content to previews while browser navigations prefetch', async () => {
+  class FixtureCache {
+    entries = new Map<string, Response>()
+
+    async match(request: Request) {
+      return this.entries.get(request.url)?.clone()
+    }
+
+    async put(request: Request, response: Response) {
+      this.entries.set(request.url, response.clone())
+    }
+  }
+  const cache = new FixtureCache()
+  const pending: Promise<unknown>[] = []
+  const ctx = { waitUntil: (promise: Promise<unknown>) => pending.push(promise) }
+  const reference = parseNoteReference(note.id)!
+  const url = new URL(`https://haloapp.fyi/notes/${note.id}`)
+  let fetches = 0
+  let finishFetch: (() => void) | undefined
+  const fetchNote = async () => {
+    fetches += 1
+    await new Promise<void>((resolve) => {
+      finishFetch = resolve
+    })
+    return { ...note, content: 'Fetched fixture metadata' }
+  }
+
+  const browserMetadata = await resolveNotePageMetadata(
+    new Request(url, {
+      headers: { 'Sec-Fetch-Dest': 'document', 'Sec-Fetch-Mode': 'navigate' }
+    }),
+    url,
+    reference,
+    ctx,
+    { cache, fetchNote }
+  )
+  assert.deepEqual(browserMetadata, {
+    title: 'Note on Halo',
+    description: 'Open this note on Halo'
+  })
+  assert.equal(fetches, 1)
+  finishFetch!()
+  await Promise.all(pending)
+
+  const previewMetadata = await resolveNotePageMetadata(
+    new Request(url, { headers: { 'User-Agent': 'curl/8.0' } }),
+    url,
+    reference,
+    ctx,
+    { cache, fetchNote }
+  )
+  assert.deepEqual(previewMetadata, {
+    title: 'Fetched fixture metadata',
+    description: 'Fetched fixture metadata'
+  })
+  assert.equal(fetches, 1)
+  assert.match(noteMetadataCacheKey(url, reference).url, /haloapp\.fyi\/og\/cache\/note-metadata\//)
+  assert.match(noteMetadataCacheKey(url, reference).url, /v=1/)
+})
+
+test('unknown clients fetch on cache misses while unavailable and HEAD requests retain a safe fallback', async () => {
+  class FixtureCache {
+    puts = 0
+
+    async match() {
+      return undefined
+    }
+
+    async put() {
+      this.puts += 1
+    }
+  }
+  const cache = new FixtureCache()
+  const ctx = { waitUntil: () => undefined }
+  const reference = parseNoteReference(note.id)!
+  const url = new URL(`https://haloapp.fyi/notes/${note.id}`)
+  let fetches = 0
+  const unavailable = async () => {
+    fetches += 1
+    return null
+  }
+  const metadata = await resolveNotePageMetadata(
+    new Request(url, { headers: { 'User-Agent': 'Go-http-client/1.1' } }),
+    url,
+    reference,
+    ctx,
+    { cache, fetchNote: unavailable }
+  )
+  assert.deepEqual(metadata, { title: 'Note on Halo', description: 'Open this note on Halo' })
+  assert.equal(fetches, 1)
+  assert.equal(cache.puts, 0)
+
+  await resolveNotePageMetadata(new Request(url, { method: 'HEAD' }), url, reference, ctx, {
+    cache,
+    fetchNote: unavailable
+  })
+  assert.equal(fetches, 1)
+  assert.equal(
+    isFastNoteNavigation(new Request(url, { headers: { 'User-Agent': 'curl/8.0' } })),
+    false
+  )
+  assert.equal(
+    isFastNoteNavigation(
+      new Request(url, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; Twitterbot/1.0)' } })
+    ),
+    false
+  )
+  assert.equal(
+    isFastNoteNavigation(new Request(url, { headers: { 'User-Agent': 'Googlebot/2.1' } })),
+    false
+  )
+  assert.equal(
+    isFastNoteNavigation(new Request(url, { headers: { 'User-Agent': 'Bingbot/2.0' } })),
+    false
+  )
 })
 
 test('outbound requests exclude arbitrary relays, private addresses, and active SVG avatars', () => {

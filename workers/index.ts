@@ -23,7 +23,7 @@ export default {
       ? await handleNoteImage(request, env, ctx)
       : isBackendRoute(pathname)
         ? await handleWorkerApiRequest(request, env, ctx)
-        : withNoteMetadata(request, await env.ASSETS.fetch(request))
+        : await withNoteMetadata(request, await env.ASSETS.fetch(request), ctx)
 
     return withProductionSecurityHeaders(response, url.hostname)
   }
