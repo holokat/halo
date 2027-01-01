@@ -28,7 +28,7 @@ export function publicImageUrl(value: string): URL | null {
   }
 }
 
-export async function fetchAvatar(value: string): Promise<string> {
+export async function fetchAvatar(value: string, maxBytes = MAX_AVATAR_BYTES): Promise<string> {
   const url = publicImageUrl(value)
   if (!url) return ''
   try {
@@ -41,7 +41,7 @@ export async function fetchAvatar(value: string): Promise<string> {
     if (
       !response.ok ||
       !['image/png', 'image/jpeg', 'image/webp', 'image/gif'].includes(type) ||
-      Number(response.headers.get('Content-Length')) > MAX_AVATAR_BYTES ||
+      Number(response.headers.get('Content-Length')) > maxBytes ||
       !response.body
     )
       return ''
@@ -52,7 +52,7 @@ export async function fetchAvatar(value: string): Promise<string> {
       const { done, value: chunk } = await reader.read()
       if (done) break
       size += chunk.byteLength
-      if (size > MAX_AVATAR_BYTES) {
+      if (size > maxBytes) {
         await reader.cancel()
         return ''
       }

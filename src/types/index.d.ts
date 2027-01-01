@@ -60,6 +60,8 @@ export type TProfile = {
   avatar?: string
   about?: string
   website?: string
+  /** Where wallets send money, as name@domain (lud16). */
+  lightning?: string
   created_at?: number
   gallery?: TGalleryImage[]
   joined_through?: string

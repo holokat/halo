@@ -58,7 +58,7 @@ function assertInitialTheme(
   assert.deepEqual(loadInitialTheme(setting, systemIsDark), {
     classes: [expected],
     colorScheme: expected,
-    chromeColors: Array(2).fill(expected === 'dark' ? '#0b0b0c' : '#fbfbfa')
+    chromeColors: Array(2).fill(expected === 'dark' ? '#191919' : '#fbfbfa')
   })
 }
 

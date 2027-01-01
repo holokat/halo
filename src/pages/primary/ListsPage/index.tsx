@@ -1,3 +1,4 @@
+import BackArrow from '@/components/BackArrow'
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import PrimaryPageLayout from '@/layouts/PrimaryPageLayout'
@@ -409,17 +410,19 @@ const ListsPage = forwardRef((_, ref) => {
       title={selectedList ? selectedList.title : t('Lists')}
       left={
         selectedList ? (
-          <button type="button" className="q-w q-back" onClick={() => setSelectedList(null)}>
-            {t('All lists', { defaultValue: 'All lists' })}
-          </button>
+          <BackArrow
+            label={t('All lists', { defaultValue: 'All lists' })}
+            onClick={() => setSelectedList(null)}
+          />
         ) : undefined
       }
       controls={
         selectedList ? (
           isSmallScreen && (
-            <button type="button" className="q-w" onClick={() => setSelectedList(null)}>
-              {t('All lists', { defaultValue: 'All lists' })}
-            </button>
+            <BackArrow
+              label={t('All lists', { defaultValue: 'All lists' })}
+              onClick={() => setSelectedList(null)}
+            />
           )
         ) : (
           <button type="button" className="q-word" onClick={handleCreateList}>

@@ -1,6 +1,7 @@
 import { MAX_PINNED_NOTES, POLL_TYPE, ExtendedKind } from '@/constants'
 import type { TEmoji, TPollOption, TPollType } from '@/types'
 import type { Event } from 'nostr-tools'
+import { normalizeLightningAddress } from '../lightning-address'
 import { formatPubkey, pubkeyToNpub } from '../pubkey'
 import { tagNameEquals } from '../tag'
 import { normalizeHttpUrl, normalizeUrl } from '../url'
@@ -19,6 +20,7 @@ export function getProfileFromEvent(event: Event) {
       original_username: username,
       about: profileObj.about,
       website: profileObj.website ? normalizeHttpUrl(profileObj.website) : undefined,
+      lightning: normalizeLightningAddress(profileObj.lud16),
       created_at: event.created_at,
       gallery: profileObj.gallery || undefined,
       joined_through: profileObj.joined_through || undefined,

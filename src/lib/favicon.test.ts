@@ -64,7 +64,8 @@ test('notification badges preserve icon artwork and ignore cancelled image loads
     icons.every((icon) => icon.href.startsWith('data:image/png') && icon.type === 'image/png')
   )
   assert.equal(appleIcon.href, '/apple-touch-icon.png?v=5')
-  assert.equal(badgeCircles[0][0], 12.48)
+  // The badge sits in the bottom right corner, clear of the logo's ring at the top right.
+  assert.deepEqual(badgeCircles[0].slice(0, 2), [13.44, 13.44])
   cancel()
 
   updateNotificationFavicon(false)

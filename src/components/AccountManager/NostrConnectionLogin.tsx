@@ -1,3 +1,6 @@
+import { IconCamera1 } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconCamera1'
+import { IconChainLink1 } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconChainLink1'
+import BackArrow from '@/components/BackArrow'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
 import { DEFAULT_NOSTRCONNECT_RELAY } from '@/constants'
@@ -66,7 +69,7 @@ export default function NostrConnectLogin({
     const calculateQrSize = () => {
       if (qrContainerRef.current) {
         const containerWidth = qrContainerRef.current.offsetWidth
-        const desiredSizeBasedOnWidth = Math.min(containerWidth - 8, containerWidth * 0.9)
+        const desiredSizeBasedOnWidth = Math.min(containerWidth - 16, containerWidth)
         const newSize = Math.max(100, Math.min(desiredSizeBasedOnWidth, 260))
         setQrCodeSize(newSize)
       }
@@ -184,43 +187,51 @@ export default function NostrConnectLogin({
 
   return (
     <div className="relative">
-      <h2 className="q-title-sm">{t('Signer app', { defaultValue: 'Signer app' })}</h2>
-      <p className="mt-2 text-muted-foreground">
-        Scan this with a signer such as{' '}
-        <a
-          href="https://github.com/ZharlieW/Aegis/releases"
-          target="_blank"
-          rel="noreferrer"
-          className="q-word"
-        >
-          Aegis
-        </a>{' '}
-        or{' '}
-        <a
-          href="https://greenart7c3.com/#download"
-          target="_blank"
-          rel="noreferrer"
-          className="q-word"
-        >
-          Amber
-        </a>
-        . Your key never leaves it.
-      </p>
-      <div ref={qrContainerRef} className="mt-6 flex w-full flex-col items-center gap-4">
-        <a href={loginDetails.connectionString} aria-label="Open with Nostr signer app">
-          <QrCode size={qrCodeSize} value={loginDetails.connectionString} />
-        </a>
-        <button type="button" className="q-word" onClick={copyConnectionString}>
-          {copied
-            ? t('Copied!')
-            : t('Copy the link instead', { defaultValue: 'Copy the link instead' })}
-        </button>
-        {nostrConnectionErrMsg && (
-          <div className="text-destructive" role="alert">
-            {nostrConnectionErrMsg}
-          </div>
-        )}
+      <BackArrow onClick={back} />
+      <h2 className="l-title">
+        {t('Scan with your signer', { defaultValue: 'Scan with your signer' })}
+      </h2>
+      <div className="l-scan">
+        <div ref={qrContainerRef}>
+          <a href={loginDetails.connectionString} aria-label="Open with Nostr signer app">
+            <QrCode size={qrCodeSize} value={loginDetails.connectionString} />
+          </a>
+        </div>
+        <div>
+          <p>
+            Use an app such as{' '}
+            <a
+              href="https://github.com/ZharlieW/Aegis/releases"
+              target="_blank"
+              rel="noreferrer"
+              className="q-word"
+            >
+              Aegis
+            </a>{' '}
+            or{' '}
+            <a
+              href="https://greenart7c3.com/#download"
+              target="_blank"
+              rel="noreferrer"
+              className="q-word"
+            >
+              Amber
+            </a>
+            . Your key never leaves it.
+          </p>
+          <button type="button" className="l-small mt-2" onClick={copyConnectionString}>
+            <IconChainLink1 size={19} />
+            {copied
+              ? t('Copied!')
+              : t('Copy the link instead', { defaultValue: 'Copy the link instead' })}
+          </button>
+        </div>
       </div>
+      {nostrConnectionErrMsg && (
+        <div className="mt-4 text-destructive" role="alert">
+          {nostrConnectionErrMsg}
+        </div>
+      )}
 
       <form
         className="mt-8"
@@ -244,22 +255,24 @@ export default function NostrConnectLogin({
             </div>
           )}
         </div>
-        <div className="q-row mt-5">
-          <button type="submit" className="q-act" disabled={pending || !bunkerInput.trim()}>
+        <div className="l-new mt-5">
+          <button type="submit" className="l-go" disabled={pending || !bunkerInput.trim()}>
             {pending ? t('Connecting', { defaultValue: 'Connecting' }) : t('Login')}
           </button>
-          <button type="button" className="q-w" onClick={startQrScan} disabled={pending}>
+          <button type="button" className="l-small" onClick={startQrScan} disabled={pending}>
+            <IconCamera1 size={19} />
             {t('Use the camera', { defaultValue: 'Use the camera' })}
-          </button>
-          <button type="button" className="q-w" onClick={back}>
-            {t('Back')}
           </button>
         </div>
       </form>
 
-      <div className={isScanning ? 'absolute inset-0 bg-background' : 'hidden'}>
+      <div
+        className={
+          isScanning ? 'absolute inset-0 overflow-hidden rounded-xl bg-background' : 'hidden'
+        }
+      >
         <video ref={videoRef} className="h-full w-full object-cover" autoPlay playsInline muted />
-        <button type="button" className="q-act absolute bottom-4 start-4" onClick={stopQrScan}>
+        <button type="button" className="l-go absolute bottom-4 start-4" onClick={stopQrScan}>
           {t('Cancel')}
         </button>
       </div>

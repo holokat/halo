@@ -33,7 +33,8 @@ export function updateNotificationFavicon(hasUnread: boolean) {
       context.drawImage(image, 0, 0, size, size)
       const radius = size * 0.16
       context.beginPath()
-      context.arc(size - radius - size * 0.06, radius + size * 0.06, radius, 0, 2 * Math.PI)
+      // Bottom right, where it leaves the logo's ring in view.
+      context.arc(size - radius, size - radius, radius, 0, 2 * Math.PI)
       context.fillStyle = '#FF0000'
       context.fill()
       favicon.href = canvas.toDataURL('image/png')

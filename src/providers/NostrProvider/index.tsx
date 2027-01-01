@@ -36,7 +36,8 @@ type TNostrContext = {
   accounts: TAccountPointer[]
   nsec: string | null
   ncryptsec: string | null
-  switchAccount: (account: TAccountPointer | null) => Promise<void>
+  switchAccount: (account: TAccountPointer | null, password?: string) => Promise<void>
+  cancelSwitch: () => void
   startNewAccount: (nsec: string, password?: string) => Promise<string>
   nip07Login: () => Promise<string>
   bunkerLogin: (bunker: string) => Promise<string>
@@ -256,6 +257,7 @@ export function NostrProvider({ children }: { children: ReactNode }) {
         nsec,
         ncryptsec,
         switchAccount: actions.switchAccount,
+        cancelSwitch: actions.cancelSwitch,
         startNewAccount: actions.startNewAccount,
         nip07Login: actions.nip07Login,
         bunkerLogin: actions.bunkerLogin,

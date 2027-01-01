@@ -1,3 +1,4 @@
+import BackArrow from '@/components/BackArrow'
 import { Input } from '@/components/ui/input'
 import { useNostr } from '@/providers/NostrProvider'
 import { useState } from 'react'
@@ -32,8 +33,12 @@ export default function NpubLogin({
   }
 
   return (
-    <>
-      <div className="space-y-1">
+    <div>
+      <BackArrow onClick={back} />
+      <h2 className="l-title">
+        {t('Account ID, read only', { defaultValue: 'Account ID, read only' })}
+      </h2>
+      <div className="mt-6 space-y-1">
         <Input
           placeholder="npub..."
           value={npubInput}
@@ -47,13 +52,10 @@ export default function NpubLogin({
         )}
       </div>
       <div className="q-row">
-        <button type="button" className="q-act" onClick={handleLogin} disabled={pending}>
+        <button type="button" className="l-go" onClick={handleLogin} disabled={pending}>
           {t('Login')}
         </button>
-        <button type="button" className="q-w" onClick={back}>
-          {t('Back')}
-        </button>
       </div>
-    </>
+    </div>
   )
 }

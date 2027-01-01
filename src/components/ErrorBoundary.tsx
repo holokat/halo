@@ -1,5 +1,6 @@
 import React, { Component, ReactNode } from 'react'
 import i18next from 'i18next'
+import { isReloading } from '@/lib/app-update'
 
 interface ErrorBoundaryProps {
   children: ReactNode
@@ -44,6 +45,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
 
   render() {
     if (this.state.hasError) {
+      if (isReloading()) return null
       const { error, copied } = this.state
       const t = i18next.t
 

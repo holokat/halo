@@ -64,7 +64,7 @@ export const SETTINGS_PAGES = [
   {
     key: 'keys',
     label: 'Keys',
-    about: 'Your public key and how you sign in',
+    about: 'Your Account ID and how you sign in',
     to: toKeysSettings
   },
   {

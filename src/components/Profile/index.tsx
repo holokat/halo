@@ -1,3 +1,4 @@
+import { IconLightningBolt } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconLightningBolt'
 import { openCinema } from '@/components/Cinema/store'
 import FollowButton from '@/components/FollowButton'
 import InvitedBy from '@/components/InvitedBy'
@@ -7,6 +8,7 @@ import ProfileOptions from '@/components/ProfileOptions'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useFetchFollowings, useFetchProfile } from '@/hooks'
+import { useCopy } from '@/hooks/useCopy'
 import { toMuteList, toProfileEditor } from '@/lib/link'
 import { generateImageByPubkey } from '@/lib/pubkey'
 import { SecondaryPageLink, useSecondaryPage } from '@/PageManager'
@@ -28,6 +30,7 @@ export default function Profile({ id }: { id?: string }) {
   const { pubkey: accountPubkey } = useNostr()
   const { mutePubkeySet } = useMuteList()
   const { followings } = useFetchFollowings(profile?.pubkey)
+  const { copied, copy } = useCopy()
   const isSelf = accountPubkey === profile?.pubkey
   const isFollowingYou = !!accountPubkey && !isSelf && followings.includes(accountPubkey)
   const isMuted = !!profile?.pubkey && !isSelf && mutePubkeySet.has(profile.pubkey)
@@ -57,7 +60,7 @@ export default function Profile({ id }: { id?: string }) {
   }
   if (!profile) return <NotFound />
 
-  const { banner, username, about, avatar, pubkey, website, gallery } = profile
+  const { banner, username, about, avatar, pubkey, website, lightning, gallery } = profile
   const pictures = [banner, avatar].filter(Boolean).map((url) => ({ url: url!, pubkey }))
   const open = (url: string, e: React.MouseEvent<HTMLElement>) =>
     openCinema(
@@ -128,6 +131,22 @@ export default function Profile({ id }: { id?: string }) {
             >
               {website.replace(/^https?:\/\/(www\.)?|\/$/g, '')}
             </a>
+          )}
+          {lightning && (
+            <button
+              type="button"
+              className="q-w flex max-w-full items-center gap-1.5"
+              aria-label={t('Copy Lightning address {{address}}', {
+                address: lightning,
+                defaultValue: 'Copy Lightning address {{address}}'
+              })}
+              onClick={() => void copy(lightning)}
+            >
+              <IconLightningBolt size={17} className="shrink-0" />
+              <span className="truncate" aria-live="polite">
+                {copied ? t('Copied!') : lightning}
+              </span>
+            </button>
           )}
           <ProfileOptions pubkey={pubkey} />
         </div>

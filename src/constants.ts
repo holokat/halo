@@ -248,15 +248,11 @@ export const DEFAULT_TITLE_FONT_SIZE = 15
 export const LOGO_FONT_SIZES = [16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40] as const
 export const DEFAULT_LOGO_FONT_SIZE = 24
 
-// The typeface notes and articles are set in. The interface itself is always Geist.
+// The typeface notes and articles are set in. The interface always uses the device's own.
 export const FONT_FAMILIES = {
   DEFAULT: {
-    name: 'Newsreader',
-    value: 'Newsreader, Georgia, serif'
-  },
-  SYSTEM: {
     name: 'System',
-    value: 'system-ui, -apple-system, BlinkMacSystemFont, sans-serif'
+    value: 'var(--font-family)'
   },
   DM_SANS: {
     name: 'DM Sans',
@@ -297,10 +293,14 @@ export const FONT_FAMILIES = {
   GEIST_MONO: {
     name: 'Geist Mono',
     value: '"Geist Mono", monospace'
+  },
+  NEWSREADER: {
+    name: 'Newsreader',
+    value: 'Newsreader, Georgia, serif'
   }
 } as const
 
-export const DEFAULT_FONT_FAMILY = 'DEFAULT' // Newsreader
+export const DEFAULT_FONT_FAMILY = 'DEFAULT' // the device's own typeface
 
 export const BUTTON_RADIUS_VALUES = [0, 2, 4, 6, 8, 12, 16, 9999] as const
 export const DEFAULT_BUTTON_RADIUS = 8

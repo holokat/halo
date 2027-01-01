@@ -18,7 +18,7 @@ export const useFontFamily = () => {
   return context
 }
 
-// Geist and Newsreader come with the page. Any other reading face is fetched when it is chosen.
+// The device's own typeface needs no download. Any other reading face is fetched when it is chosen.
 function loadFont(name: string) {
   const id = `font-${name.replace(/ /g, '-')}`
   if (document.getElementById(id)) return
@@ -42,9 +42,7 @@ export function FontFamilyProvider({ children }: { children: React.ReactNode }) 
   useEffect(() => {
     const { name, value } = FONT_FAMILIES[fontFamily]
     document.documentElement.style.setProperty('--font-read', value)
-    if (fontFamily !== 'DEFAULT' && fontFamily !== 'SYSTEM' && fontFamily !== 'GEIST') {
-      loadFont(name)
-    }
+    if (fontFamily !== 'DEFAULT') loadFont(name)
   }, [fontFamily])
 
   return (

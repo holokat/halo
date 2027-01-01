@@ -1,5 +1,6 @@
 import { handleApiRequest } from '../netlify/functions/api.mjs'
 import { handleNoteImage, withNoteMetadata } from './og'
+import { handleInviteImage, invitedBy, withInviteMetadata } from './og/invite'
 
 const CLIENT_API_CACHE_CONTROL = 'public, max-age=60, stale-while-revalidate=300'
 const STOCK_EDGE_CACHE_TTL_SECONDS = 15 * 60
@@ -21,9 +22,13 @@ export default {
     const pathname = url.pathname
     const response = pathname.startsWith('/og/notes/')
       ? await handleNoteImage(request, env, ctx)
-      : isBackendRoute(pathname)
-        ? await handleWorkerApiRequest(request, env, ctx)
-        : await withNoteMetadata(request, await env.ASSETS.fetch(request), ctx)
+      : pathname.startsWith('/og/invites/')
+        ? await handleInviteImage(request, env, ctx)
+        : isBackendRoute(pathname)
+          ? await handleWorkerApiRequest(request, env, ctx)
+          : invitedBy(url)
+            ? await withInviteMetadata(request, await env.ASSETS.fetch(request))
+            : await withNoteMetadata(request, await env.ASSETS.fetch(request), ctx)
 
     return withProductionSecurityHeaders(response, url.hostname)
   }

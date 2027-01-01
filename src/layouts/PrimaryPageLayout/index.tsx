@@ -1,4 +1,6 @@
 import DayLine from '@/components/Shell/DayLine'
+import { HaloWordmark } from '@/components/HaloMark'
+import NavIcon from '@/components/Shell/NavIcon'
 import { useFeedNav } from '@/components/Shell/useFeedNav'
 import { useScrolledAway } from '@/hooks/useScrolledAway'
 import { cn } from '@/lib/utils'
@@ -122,21 +124,19 @@ function PhoneTop({ showFeeds }: { showFeeds: boolean }) {
   return (
     <div className="q-top" data-away={away}>
       <div className="q-top-line">
-        <button type="button" className="q-home" onClick={() => navigate('home')}>
-          halo
+        <button type="button" className="q-home" aria-label="Halo" onClick={() => navigate('home')}>
+          <HaloWordmark />
         </button>
         {showFeeds && (
-          <div className="flex gap-5 text-[15px]">
+          <div className="q-feeds">
             {feeds.map((feed) => (
-              <button
+              <NavIcon
                 key={feed.id}
-                type="button"
-                className="q-w min-h-11"
-                aria-current={feed.active ? 'page' : undefined}
+                icon={feed.id}
+                label={feed.label}
+                active={feed.active}
                 onClick={feed.go}
-              >
-                {feed.label}
-              </button>
+              />
             ))}
           </div>
         )}

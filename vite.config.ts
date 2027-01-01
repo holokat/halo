@@ -83,9 +83,11 @@ export default defineConfig({
     react(),
     reloadWhenContextsChange(),
     VitePWA({
-      registerType: 'autoUpdate',
+      // A new version waits for the next visit: see src/lib/app-update.ts.
+      registerType: 'prompt',
+      injectRegister: 'script',
       workbox: {
-        skipWaiting: true,
+        skipWaiting: false,
         clientsClaim: true,
         // Keep the app itself ready offline. Languages, pictures for link previews and the 9 MB
         // spam model are kept the first time they are used instead.
@@ -145,25 +147,25 @@ export default defineConfig({
         short_name: 'Halo',
         icons: [
           {
-            src: '/pwa-512x512.png?v=4',
+            src: '/pwa-512x512.png?v=5',
             sizes: '512x512',
             type: 'image/png',
             purpose: 'any'
           },
           {
-            src: '/pwa-192x192.png?v=4',
+            src: '/pwa-192x192.png?v=5',
             sizes: '192x192',
             type: 'image/png',
             purpose: 'any'
           },
           {
-            src: '/pwa-512x512.png?v=4',
+            src: '/pwa-512x512.png?v=5',
             sizes: '512x512',
             type: 'image/png',
             purpose: 'maskable'
           },
           {
-            src: '/pwa-192x192.png?v=4',
+            src: '/pwa-192x192.png?v=5',
             sizes: '192x192',
             type: 'image/png',
             purpose: 'maskable'
@@ -171,8 +173,8 @@ export default defineConfig({
         ],
         start_url: '/',
         display: 'standalone',
-        background_color: '#0b0b0c',
-        theme_color: '#0b0b0c',
+        background_color: '#191919',
+        theme_color: '#191919',
         description: packageJson.description
       }
     })

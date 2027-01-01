@@ -1,3 +1,6 @@
+import BackArrow from '@/components/BackArrow'
+import '@/styles/login.css'
+import LightningAddressField from '@/components/LightningAddressField'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -8,6 +11,7 @@ import {
   TInterestCategoryId
 } from '@/lib/custom-feed'
 import { createProfileDraftEvent } from '@/lib/draft-event'
+import { normalizeLightningAddress } from '@/lib/lightning-address'
 import { formatHandleValue } from '@/lib/onboarding'
 import Uploader from '@/components/PostEditor/Uploader'
 import { generateImageByPubkey } from '@/lib/pubkey'
@@ -15,7 +19,7 @@ import { useNostr } from '@/providers/NostrProvider'
 import { TCustomFeed } from '@/types'
 import { getPublicKey, generateSecretKey } from 'nostr-tools'
 import { nsecEncode, npubEncode } from 'nostr-tools/nip19'
-import { ReactNode, useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -47,12 +51,15 @@ export default function SignupProfile({
   back,
   onProfileComplete,
   inviterPubkey,
-  signupKeys
+  signupKeys,
+  onMaking
 }: {
   back: () => void
   onProfileComplete: (result: TSignupProfileResult) => Promise<void> | void
   inviterPubkey?: string
   signupKeys: TSignupKeys
+  /** Told when the account and its first feed start and stop being made. */
+  onMaking?: (making: boolean) => void
 }) {
   const { t } = useTranslation()
   const { startNewAccount, publish, updateProfileEvent } = useNostr()
@@ -60,6 +67,7 @@ export default function SignupProfile({
   const [displayName, setDisplayName] = useState('')
   const [username, setUsername] = useState('')
   const [about, setAbout] = useState('')
+  const [lightning, setLightning] = useState('')
   const [avatar, setAvatar] = useState('')
   const [uploadingAvatar, setUploadingAvatar] = useState(false)
   const [selectedInterests, setSelectedInterests] = useState<TInterestCategoryId[]>([])
@@ -67,6 +75,13 @@ export default function SignupProfile({
   const [isPreparingAccount, setIsPreparingAccount] = useState(false)
   const signupAccountReadyRef = useRef(false)
   const signupAccountPromiseRef = useRef<Promise<void> | null>(null)
+
+  const isMaking = step === 'loading'
+  useEffect(() => {
+    if (!isMaking) return
+    onMaking?.(true)
+    return () => onMaking?.(false)
+  }, [isMaking, onMaking])
 
   const ensureSignupAccountReady = useCallback(async () => {
     if (signupAccountReadyRef.current) {
@@ -136,6 +151,11 @@ export default function SignupProfile({
       profileContent.about = trimmedAbout
     }
 
+    const lightningAddress = normalizeLightningAddress(lightning)
+    if (lightningAddress) {
+      profileContent.lud16 = lightningAddress
+    }
+
     if (avatar) {
       profileContent.picture = avatar
     }
@@ -192,15 +212,6 @@ export default function SignupProfile({
     setAvatar(url)
   }
 
-  const footer = (next: ReactNode, previous: () => void) => (
-    <div className="q-row mt-8">
-      {next}
-      <button type="button" className="q-w" onClick={previous}>
-        {t('Back')}
-      </button>
-    </div>
-  )
-
   if (step === 'identity') {
     return (
       <form
@@ -210,7 +221,8 @@ export default function SignupProfile({
           continueFromIdentity()
         }}
       >
-        <h2 className="q-title-sm">What should we call you?</h2>
+        <BackArrow onClick={back} />
+        <h2 className="l-title">What should we call you?</h2>
         <p className="mt-1 text-muted-foreground">It does not have to be your real name.</p>
         <div className="mt-8 grid gap-6">
           <div className="grid gap-2">
@@ -242,12 +254,11 @@ export default function SignupProfile({
             />
           </div>
         </div>
-        {footer(
-          <button type="submit" className="q-act" disabled={!displayName.trim()}>
+        <div className="l-new mt-8">
+          <button type="submit" className="l-go" disabled={!displayName.trim()}>
             {t('Continue')}
-          </button>,
-          back
-        )}
+          </button>
+        </div>
       </form>
     )
   }
@@ -255,7 +266,8 @@ export default function SignupProfile({
   if (step === 'photo') {
     return (
       <div className="animate-in fade-in duration-300">
-        <h2 className="q-title-sm">Welcome, {displayName.trim()}</h2>
+        <BackArrow onClick={() => setStep('identity')} />
+        <h2 className="l-title">Welcome, {displayName.trim()}</h2>
         <p className="mt-1 text-muted-foreground">Add a photo so people recognize you.</p>
         <Uploader
           beforeUpload={ensureSignupAccountReady}
@@ -275,17 +287,16 @@ export default function SignupProfile({
               : t('Choose a photo', { defaultValue: 'Choose a photo' })}
           </span>
         </Uploader>
-        {footer(
+        <div className="l-new mt-8">
           <button
             type="button"
-            className="q-act"
+            className="l-go"
             disabled={uploadingAvatar || isPreparingAccount}
             onClick={() => setStep('bio')}
           >
             {avatar ? t('Continue') : t('Skip for now', { defaultValue: 'Skip for now' })}
-          </button>,
-          () => setStep('identity')
-        )}
+          </button>
+        </div>
       </div>
     )
   }
@@ -293,7 +304,8 @@ export default function SignupProfile({
   if (step === 'bio') {
     return (
       <div className="animate-in fade-in duration-300">
-        <h2 className="q-title-sm">Say something about yourself</h2>
+        <BackArrow onClick={() => setStep('photo')} />
+        <h2 className="l-title">Say something about yourself</h2>
         <p className="mt-1 text-muted-foreground">A line or two is plenty.</p>
         <div className="mt-8 grid gap-2">
           <Label htmlFor="signup-about-textarea">About you</Label>
@@ -304,12 +316,25 @@ export default function SignupProfile({
             onChange={(event) => setAbout(event.target.value)}
           />
         </div>
-        {footer(
-          <button type="button" className="q-act" onClick={() => setStep('interests')}>
-            {about.trim() ? t('Continue') : t('Skip for now', { defaultValue: 'Skip for now' })}
-          </button>,
-          () => setStep('photo')
-        )}
+        <div className="mt-6">
+          <LightningAddressField
+            id="signup-lightning-input"
+            value={lightning}
+            onChange={setLightning}
+          />
+        </div>
+        <div className="l-new mt-8">
+          <button
+            type="button"
+            className="l-go"
+            disabled={!!lightning.trim() && !normalizeLightningAddress(lightning)}
+            onClick={() => setStep('interests')}
+          >
+            {about.trim() || lightning.trim()
+              ? t('Continue')
+              : t('Skip for now', { defaultValue: 'Skip for now' })}
+          </button>
+        </div>
       </div>
     )
   }
@@ -317,7 +342,8 @@ export default function SignupProfile({
   if (step === 'interests') {
     return (
       <div className="animate-in fade-in duration-300">
-        <h2 className="q-title-sm">What do you want to read about?</h2>
+        <BackArrow onClick={() => setStep('bio')} />
+        <h2 className="l-title">What do you want to read about?</h2>
         <p className="mt-1 text-muted-foreground" role="status">
           {selectedInterests.length < 3
             ? `Pick ${3 - selectedInterests.length} ${selectedInterests.length === 0 ? 'or more' : 'more'}.`
@@ -335,25 +361,52 @@ export default function SignupProfile({
             </button>
           ))}
         </div>
-        {footer(
+        <div className="l-new mt-8">
           <button
             type="button"
-            className="q-act"
+            className="l-go"
             onClick={() => void finishOnboarding()}
             disabled={selectedInterests.length < 3}
           >
             {t('Continue')}
-          </button>,
-          () => setStep('bio')
-        )}
+          </button>
+        </div>
       </div>
     )
   }
 
   return (
-    <div className="py-16 animate-in fade-in duration-300" role="status">
-      <h2 className="q-title-sm">Making your first feed</h2>
-      <p className="mt-1 text-muted-foreground">This takes a few seconds.</p>
+    <MakingFeed
+      topics={INTEREST_CATEGORIES.filter(({ id }) => selectedInterests.includes(id)).map(
+        ({ label }) => label
+      )}
+    />
+  )
+}
+
+/** One ring reaches the halo per beat (--beat in login.css), and one topic lights up with it. */
+const BEAT_MS = 800
+
+function MakingFeed({ topics }: { topics: string[] }) {
+  const [lit, setLit] = useState(0)
+
+  useEffect(() => {
+    const timer = setInterval(() => setLit((current) => current + 1), BEAT_MS)
+    return () => clearInterval(timer)
+  }, [])
+
+  return (
+    <div className="animate-in fade-in duration-300">
+      <h2 className="l-title" role="status">
+        Making your first feed
+      </h2>
+      <div className="l-making" aria-hidden>
+        {topics.map((topic, index) => (
+          <span key={topic} data-lit={lit % topics.length === index}>
+            {topic}
+          </span>
+        ))}
+      </div>
     </div>
   )
 }

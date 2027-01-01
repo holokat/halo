@@ -19,7 +19,7 @@
   --margin-w: 21vw;
   --face: 50px;
   --gap: 34px;
-  --read: calc(var(--font-size, 15px) * 1.6);
+  --read: calc(var(--font-size, 15px) * 1.27);
 }
 @media (max-width: 1180px) {
   :root {
@@ -43,7 +43,7 @@
     --photo-w: 100vw;
     --face: 36px;
     --gap: 12px;
-    --read: calc(var(--font-size, 15px) * 1.34);
+    --read: calc(var(--font-size, 15px) * 1.14);
   }
 }
 
@@ -93,19 +93,106 @@
 .q-home {
   justify-self: start;
   margin-inline-start: var(--edge);
-  padding: 8px 0;
-  font-weight: 500;
-  font-size: 19px;
-  letter-spacing: -0.01em;
+  padding: 10px 0;
+}
+.q-home svg {
+  display: block;
+  height: 21px;
+  width: auto;
 }
 .q-nav,
 .q-tools {
   display: flex;
   align-items: center;
-  gap: clamp(18px, 2vw, 38px);
+  gap: clamp(6px, 1vw, 18px);
+}
+.q-nav {
+  margin-inline-start: -11px;
 }
 .q-tools {
   justify-self: end;
+  margin-inline-end: -11px;
+}
+/* A place in the bar: an icon, solid when you are there, with its name below on hover. */
+.q-i {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 45px;
+  height: 45px;
+  color: var(--soft);
+  transition: color 0.2s;
+}
+.q-i:hover,
+.q-i[data-state='open'],
+.q-i[aria-current='page'] {
+  color: var(--ink);
+}
+.q-i svg {
+  flex: none;
+  transition: transform 0.3s var(--go);
+}
+.q-i:focus-visible {
+  outline-offset: -4px;
+  border-radius: 12px;
+}
+.q-i-me:focus-visible {
+  outline-offset: -3px;
+  border-radius: 50%;
+}
+/* An open window has the word. */
+body[data-scroll-locked] .q-i::after {
+  opacity: 0 !important;
+}
+.q-i:active svg {
+  transform: scale(0.86);
+}
+.q-i b {
+  font-weight: 500;
+  font-size: 14px;
+  color: var(--pencil);
+  font-variant-numeric: tabular-nums;
+}
+.q-i::after {
+  content: attr(data-tip);
+  position: absolute;
+  top: calc(100% - 2px);
+  left: 50%;
+  transform: translate(-50%, -4px);
+  color: var(--ink);
+  font-size: 13px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.15s,
+    transform 0.25s var(--go);
+}
+.q-tools .q-i:last-child::after {
+  left: auto;
+  inset-inline-end: 11px;
+  transform: translateY(-4px);
+}
+.q-i:focus-visible::after {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+.q-tools .q-i:last-child:focus-visible::after {
+  transform: none;
+}
+@media (hover: hover) {
+  .q-i:hover::after {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  .q-tools .q-i:last-child:hover::after {
+    transform: none;
+  }
+}
+.q-i[data-state='open']::after {
+  opacity: 0;
 }
 .q-w {
   color: var(--soft);
@@ -136,11 +223,6 @@
   text-underline-offset: 0.3em;
   color: var(--ink);
 }
-@media (max-width: 1360px) and (min-width: 769px) {
-  .q-nav .q-wide {
-    display: none;
-  }
-}
 
 /* The left of the page says where you are. */
 .q-left {
@@ -157,7 +239,7 @@
   pointer-events: auto;
 }
 .q-day {
-  font: italic 400 19px/1.35 var(--font-read);
+  font: 400 15.5px/1.45 var(--font-read);
   color: var(--soft);
 }
 .q-side {
@@ -169,18 +251,39 @@
   padding: 7px 0;
   white-space: normal;
 }
+.q-back {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-inline-start: -10px;
+  color: var(--soft);
+  transition: color 0.2s;
+}
+.q-back:hover {
+  color: var(--ink);
+}
+.q-back svg {
+  transition: translate 0.25s var(--go);
+}
+.q-back:hover svg {
+  translate: -3px 0;
+}
+[dir='rtl'] .q-back:hover svg {
+  translate: 3px 0;
+}
 .q-side .q-back {
-  margin-bottom: 26px;
+  margin-block: -10px 16px;
 }
 
 .q-title {
-  font: 300 clamp(40px, 3.6vw, 68px) / 1.04 var(--font-read);
-  letter-spacing: -0.026em;
+  font: 600 clamp(32px, 2.4vw, 46px) / 1.1 var(--font-read);
+  letter-spacing: -0.02em;
   overflow-wrap: anywhere;
 }
 .q-title-sm {
-  font: 400 26px/1.2 var(--font-read);
-  letter-spacing: -0.012em;
+  font: 600 20px/1.3 var(--font-read);
+  letter-spacing: -0.01em;
 }
 .q-pagehead {
   width: var(--measure);
@@ -241,7 +344,7 @@
 }
 .qn-to {
   margin-top: 3px;
-  font: italic 400 18px/1.4 var(--font-read);
+  font: 400 15px/1.45 var(--font-read);
   color: var(--soft);
   overflow: hidden;
   display: -webkit-box;
@@ -261,8 +364,8 @@
 .qr {
   font-family: var(--font-read);
   font-size: var(--read);
-  line-height: 1.42;
-  font-weight: 380;
+  line-height: 1.5;
+  font-weight: 400;
   overflow-wrap: anywhere;
   text-wrap: pretty;
   /* A note reads in its own direction, whatever language the app is in. */
@@ -271,16 +374,9 @@
   -webkit-user-select: text;
 }
 .qr[data-short='true'] {
-  font-size: calc(var(--read) * 1.25);
-  line-height: 1.28;
-  letter-spacing: -0.008em;
-}
-.qr[data-tall='true']::first-letter {
-  float: inline-start;
-  font-size: 3.25em;
-  line-height: 0.72;
-  padding: 0.13em 0.08em 0 0;
-  font-weight: 400;
+  font-size: calc(var(--read) * 1.2);
+  line-height: 1.36;
+  letter-spacing: -0.01em;
 }
 .qr a,
 .qr .text-primary {
@@ -295,7 +391,7 @@
   text-decoration-color: currentColor;
 }
 .qn-more {
-  font: italic 400 20px/1.4 var(--font-read);
+  font: 400 16px/1.4 var(--font-read);
   color: var(--soft);
   margin-top: 8px;
   padding: 4px 0;
@@ -357,7 +453,8 @@
   display: flex;
   gap: 10px;
 }
-.qr > .qs:not(:last-child) {
+.qr > .qs:not(:last-child),
+:has(> .qs):not(.qr):has(+ .qr) {
   margin-bottom: 22px;
 }
 .qs-shot {
@@ -512,7 +609,7 @@
 }
 .qm-t,
 .qm-t .qr {
-  font: italic 400 calc(var(--read) * 0.77) / 1.4 var(--font-read);
+  font: 400 calc(var(--read) * 0.82) / 1.46 var(--font-read);
   overflow-wrap: anywhere;
 }
 .qm-t {
@@ -550,7 +647,7 @@
   opacity: 1;
 }
 .qm-q {
-  font: 400 16px/1.4 var(--font-read);
+  font: 400 14.5px/1.45 var(--font-read);
   color: var(--soft);
   text-decoration: underline;
   text-decoration-color: var(--pencil);
@@ -559,7 +656,7 @@
   margin: 4px 0;
 }
 .qm-pen {
-  font: italic 400 calc(var(--read) * 0.77) / 1.4 var(--font-read);
+  font: 400 calc(var(--read) * 0.82) / 1.46 var(--font-read);
   color: var(--soft);
   padding: 8px 0;
   opacity: 0;
@@ -588,7 +685,7 @@
   width: 100%;
   resize: none;
   background: none;
-  font: italic 400 calc(var(--read) * 0.77) / 1.4 var(--font-read);
+  font: 400 calc(var(--read) * 0.82) / 1.46 var(--font-read);
 }
 .qm-write .q-row {
   margin-top: 4px;
@@ -622,7 +719,7 @@
 .q-end {
   width: var(--measure);
   padding: 36px 0;
-  font: italic 400 22px/1.4 var(--font-read);
+  font: 400 17px/1.5 var(--font-read);
   color: var(--soft);
 }
 
@@ -702,8 +799,8 @@
   padding: 26px 0 30px;
 }
 .q-set > h2 {
-  font: 400 26px/1.2 var(--font-read);
-  letter-spacing: -0.012em;
+  font: 600 20px/1.3 var(--font-read);
+  letter-spacing: -0.01em;
   margin-bottom: 8px;
 }
 .q-person {
@@ -712,8 +809,8 @@
   padding: 40px 0 30px;
 }
 .q-person h1 {
-  font: 300 clamp(44px, 4.6vw, 88px) / 1.02 var(--font-read);
-  letter-spacing: -0.028em;
+  font: 600 clamp(34px, 3vw, 58px) / 1.08 var(--font-read);
+  letter-spacing: -0.024em;
   overflow-wrap: anywhere;
 }
 .q-portrait {
@@ -746,7 +843,7 @@
     flex-basis: 100%;
   }
   .q-side .q-back {
-    margin-bottom: 0;
+    margin-block: 0;
   }
   .q-page > .q-col,
   .q-page > .q-pagehead {
@@ -799,17 +896,14 @@
   }
   .q-feeds {
     display: flex;
-    gap: 22px;
-    overflow-x: auto;
-    scrollbar-width: none;
-    margin: 0 -20px;
-    padding: 0 20px;
+    gap: 4px;
+    margin-inline-end: -11px;
   }
-  .q-feeds::-webkit-scrollbar {
-    display: none;
+  .q-i::after {
+    content: none;
   }
   .q-title {
-    font-size: 38px;
+    font-size: 30px;
   }
   .q-pagehead {
     padding: 14px 0 18px;
@@ -821,7 +915,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 20px env(safe-area-inset-bottom);
+    padding: 0 9px env(safe-area-inset-bottom);
     height: calc(56px + env(safe-area-inset-bottom));
     background: var(--bg);
     font-size: 15px;
@@ -830,8 +924,9 @@
   .q-bar[data-away='true'] {
     transform: translateY(100%);
   }
-  .q-bar .q-w {
-    min-height: 48px;
+  .q-bar .q-i {
+    min-width: 52px;
+    height: 48px;
   }
   .qn {
     display: block;
@@ -910,7 +1005,7 @@
     margin-bottom: 18px;
   }
   .q-end {
-    font-size: 19px;
+    font-size: 16px;
   }
 }
 /* What a link leads to. */
@@ -952,7 +1047,7 @@
 }
 /* What came in while reading: a line in the margin, under whatever is there. */
 .q-fresh button {
-  font: italic 400 19px/1.35 var(--font-read);
+  font: 400 15.5px/1.45 var(--font-read);
   color: var(--soft);
   text-align: start;
   animation: q-come 0.6s var(--go);
@@ -1018,8 +1113,8 @@
   font: 400 calc(var(--read) * 1.1) / 1.5 var(--font-read);
 }
 .q-search-page input {
-  font: 300 clamp(40px, 3.6vw, 68px) / 1.1 var(--font-read);
-  letter-spacing: -0.026em;
+  font: 500 clamp(30px, 2.4vw, 46px) / 1.2 var(--font-read);
+  letter-spacing: -0.02em;
 }
 .q-search input::placeholder {
   color: hsl(var(--foreground) / 0.3);
@@ -1197,8 +1292,8 @@
   max-width: var(--measure);
 }
 .q-article h2 {
-  font: 380 calc(var(--read) * 1.36) / 1.16 var(--font-read);
-  letter-spacing: -0.016em;
+  font: 600 calc(var(--read) * 1.3) / 1.24 var(--font-read);
+  letter-spacing: -0.014em;
   overflow-wrap: anywhere;
 }
 /* The whole entry opens the article; names inside it still go to people. */
@@ -1246,13 +1341,12 @@
   margin-top: 1.05em;
 }
 .q-prose :is(h1, h2, h3, h4, h5, h6) {
-  font-weight: 400;
-  letter-spacing: -0.018em;
-  line-height: 1.14;
+  font-weight: 600;
+  letter-spacing: -0.014em;
+  line-height: 1.24;
 }
 .q-prose h1 {
-  font-size: clamp(38px, 3.4vw, 64px);
-  font-weight: 300;
+  font-size: clamp(30px, 2.4vw, 44px);
 }
 .q-prose h2 {
   font-size: 1.5em;
@@ -1272,7 +1366,6 @@
   text-decoration-color: currentColor;
 }
 .q-prose blockquote {
-  font-style: italic;
   color: var(--soft);
 }
 .q-prose ul {
@@ -1343,7 +1436,7 @@
 
 /* ------------------------------------------------------------------ writing */
 .q-write .tiptap {
-  font: 400 calc(var(--read) * 1.02) / 1.42 var(--font-read);
+  font: 400 var(--read) / 1.5 var(--font-read);
 }
 .q-write-line {
   display: flex;
@@ -1409,7 +1502,7 @@
   overflow-wrap: anywhere;
 }
 .qm-open {
-  font: italic 400 calc(var(--read) * 0.77) / 1.4 var(--font-read);
+  font: 400 calc(var(--read) * 0.82) / 1.46 var(--font-read);
 }
 .q-drop {
   position: absolute;
@@ -1419,7 +1512,7 @@
   place-items: center;
   border-radius: 10px;
   background: hsl(var(--secondary));
-  font: italic 400 24px/1.3 var(--font-read);
+  font: 500 20px/1.3 var(--font-read);
   color: var(--ink);
   pointer-events: none;
 }
@@ -1469,8 +1562,8 @@
   flex: 1;
 }
 .q-list h3 {
-  font: 400 calc(var(--read) * 1.1) / 1.24 var(--font-read);
-  letter-spacing: -0.01em;
+  font: 600 var(--read) / 1.3 var(--font-read);
+  letter-spacing: -0.008em;
   overflow-wrap: anywhere;
 }
 .q-list h3 button::after {
@@ -1532,15 +1625,15 @@
   padding: 34px 0 34px;
 }
 .q-piece h1 {
-  font: 300 clamp(40px, 4.4vw, 84px) / 1.04 var(--font-read);
-  letter-spacing: -0.028em;
+  font: 600 clamp(32px, 3vw, 56px) / 1.1 var(--font-read);
+  letter-spacing: -0.024em;
   overflow-wrap: anywhere;
 }
 .q-piece > p {
   width: var(--measure);
   margin-top: 20px;
   color: var(--soft);
-  font: italic 400 calc(var(--read) * 1.06) / 1.42 var(--font-read);
+  font: 400 calc(var(--read) * 1.04) / 1.5 var(--font-read);
 }
 .q-piece-photo {
   width: var(--photo-w);
@@ -1604,8 +1697,7 @@
 }
 .q-entry > span:first-child {
   color: var(--ink);
-  font: 400 calc(var(--read) * 1.14) / 1.3 var(--font-read);
-  letter-spacing: -0.01em;
+  font: 500 var(--read) / 1.35 var(--font-read);
 }
 .q-entry:hover > span:first-child {
   text-decoration: underline;
@@ -1662,7 +1754,7 @@
 .q-topics button {
   padding: 4px 0;
   color: var(--soft);
-  font: 400 calc(var(--read) * 1.14) / 1.3 var(--font-read);
+  font: 500 var(--read) / 1.35 var(--font-read);
   transition: color 0.2s;
 }
 .q-topics button:hover {
@@ -1690,8 +1782,8 @@
   margin-bottom: 18px;
 }
 .q-live-item h2 {
-  font: 400 calc(var(--read) * 1.2) / 1.25 var(--font-read);
-  letter-spacing: -0.012em;
+  font: 600 calc(var(--read) * 1.1) / 1.3 var(--font-read);
+  letter-spacing: -0.01em;
   overflow-wrap: anywhere;
 }
 .q-live-item h2 button:hover {

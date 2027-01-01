@@ -1,3 +1,4 @@
+import BackArrow from '@/components/BackArrow'
 import DayLine from '@/components/Shell/DayLine'
 import { useScrolledAway } from '@/hooks/useScrolledAway'
 import { cn } from '@/lib/utils'
@@ -52,11 +53,7 @@ const SecondaryPageLayout = forwardRef(
       }
     }, [])
 
-    const back = !hideBackButton && (
-      <button type="button" className="q-w q-back" onClick={() => (onClose ? onClose() : pop())}>
-        {t('Back', { defaultValue: 'Back' })}
-      </button>
-    )
+    const back = !hideBackButton && <BackArrow onClick={() => (onClose ? onClose() : pop())} />
 
     const head = (title || controls) && (
       <div className="q-pagehead">

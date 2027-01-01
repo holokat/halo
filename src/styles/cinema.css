@@ -137,27 +137,29 @@
 .c-words,
 .c-words .qr,
 .c-words .qr[data-short='true'] {
-  font: 400 40px/1.18 var(--font-read);
-  letter-spacing: -0.018em;
+  font: 500 32px/1.25 var(--font-read);
+  letter-spacing: -0.016em;
 }
 .c-note[data-size='m'] :is(.c-words, .qr, .qr[data-short='true']) {
-  font-size: 29px;
-  line-height: 1.28;
-  letter-spacing: -0.012em;
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 1.36;
+  letter-spacing: -0.008em;
 }
 .c-note[data-size='s'] :is(.c-words, .qr, .qr[data-short='true']) {
-  font-size: 22px;
-  line-height: 1.42;
+  font-size: 18.5px;
+  font-weight: 400;
+  line-height: 1.5;
   letter-spacing: 0;
 }
 .c-room:is([data-framed='true'], [data-busy='true']) .c-note[data-size='l'] :is(.c-words, .qr) {
-  font-size: 32px;
+  font-size: 26px;
 }
 .c-room:is([data-framed='true'], [data-busy='true']) .c-note[data-size='m'] :is(.c-words, .qr) {
-  font-size: 25px;
+  font-size: 21px;
 }
 .c-room:is([data-framed='true'], [data-busy='true']) .c-note[data-size='s'] :is(.c-words, .qr) {
-  font-size: 19px;
+  font-size: 17px;
 }
 .c-words .q-link {
   display: none;

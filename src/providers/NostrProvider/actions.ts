@@ -26,6 +26,7 @@ import {
   getRelayListFromEvent
 } from '@/lib/event-metadata'
 import { formatPubkey, pubkeyToNpub } from '@/lib/pubkey'
+import { answerWithin, SIGNER_ANSWERS_WITHIN_MS, SwitchAccountError } from '@/lib/switch-account'
 import client from '@/services/client.service'
 import inboxRelayRecommendationsService from '@/services/inbox-relay-recommendations.service'
 import indexedDb from '@/services/indexed-db.service'
@@ -54,6 +55,9 @@ import { Nip07Signer } from './nip-07.signer'
 import { NostrConnectionSigner } from './nostrConnection.signer'
 import { NpubSigner } from './npub.signer'
 import { NsecSigner } from './nsec.signer'
+
+/** An extension is there as soon as the page is, so a longer wait only hides that it is missing. */
+const EXTENSION_ANSWERS_WITHIN_MS = 1500
 
 type TNostrActionDeps = {
   tRef: MutableRefObject<TFunction>
@@ -133,6 +137,8 @@ export function createNostrActions({
   setOpenLoginDialog,
   addDeletedEvent
 }: TNostrActionDeps) {
+  let switchAttempt = 0
+
   const hasNostrLoginHash = () => {
     return window.location.hash && window.location.hash.startsWith('#nostr-login')
   }
@@ -160,7 +166,13 @@ export function createNostrActions({
     }
   }
 
-  const switchAccount = async (act: TAccountPointer | null) => {
+  /**
+   * The signer is asked first and nothing changes until it has agreed, so a switch that fails leaves
+   * you where you were and keeps the other account in the list. Throws a SwitchAccountError.
+   */
+  const switchAccount = async (act: TAccountPointer | null, password?: string) => {
+    const attempt = ++switchAttempt
+    const isLatest = () => attempt === switchAttempt
     if (!act) {
       storage.switchAccount(null)
       activeAccountRef.current = null
@@ -169,7 +181,52 @@ export function createNostrActions({
       setSigner(null)
       return
     }
-    await loginWithAccountPointer(act)
+
+    const record = storage.findAccount(act)
+    if (!record) throw new SwitchAccountError('failed')
+
+    if (record.signerType === 'nip-07') {
+      const signer = new Nip07Signer()
+      await signer.init(EXTENSION_ANSWERS_WITHIN_MS).catch(() => {
+        throw new SwitchAccountError('no-extension')
+      })
+      // The extension signs as whoever it is set to, whatever Halo shows.
+      const active = await signer.getPublicKey()
+      if (active !== record.pubkey) throw new SwitchAccountError('extension-elsewhere', active)
+      if (isLatest()) login(signer, record)
+      return
+    }
+
+    if (record.signerType === 'bunker' && record.bunker && record.bunkerClientSecretKey) {
+      const signer = new BunkerSigner(record.bunkerClientSecretKey)
+      const active = await answerWithin(
+        signer.login(record.bunker, false),
+        SIGNER_ANSWERS_WITHIN_MS
+      )
+      if (active !== record.pubkey) throw new SwitchAccountError('failed', active)
+      if (isLatest()) login(signer, record)
+      return
+    }
+
+    if (record.signerType === 'ncryptsec' && record.ncryptsec) {
+      if (!password) throw new SwitchAccountError('needs-password')
+      const signer = new NsecSigner()
+      try {
+        signer.login(nip49.decrypt(record.ncryptsec, password))
+      } catch {
+        throw new SwitchAccountError('wrong-password')
+      }
+      if (isLatest()) login(signer, record)
+      return
+    }
+
+    // Keys kept here and read-only accounts need nobody's answer.
+    if (!(await loginWithAccountPointer(record))) throw new SwitchAccountError('failed')
+  }
+
+  /** Forget a switch that is still waiting for an answer. */
+  const cancelSwitch = () => {
+    switchAttempt++
   }
 
   /** Starts an account with the key Halo has just made. People can't sign in by pasting a key. */
@@ -843,6 +900,7 @@ export function createNostrActions({
     login,
     removeAccount,
     switchAccount,
+    cancelSwitch,
     startNewAccount,
     npubLogin,
     nip07Login,

@@ -3,12 +3,14 @@ import ProfileBanner from '@/components/ProfileBanner'
 import ProfileGalleryManager from '@/components/ProfileGalleryManager'
 import Username from '@/components/Username'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import LightningAddressField from '@/components/LightningAddressField'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import SecondaryPageLayout from '@/layouts/SecondaryPageLayout'
 import { useLoadOwnList } from '@/hooks/useLoadOwnList'
 import { createProfileDraftEvent } from '@/lib/draft-event'
+import { normalizeLightningAddress } from '@/lib/lightning-address'
 import { generateImageByPubkey } from '@/lib/pubkey'
 import { toProfile } from '@/lib/link'
 import { SecondaryPageLink, useSecondaryPage } from '@/PageManager'
@@ -27,6 +29,7 @@ const ProfileEditorPage = forwardRef(({ index }: { index?: number }, ref) => {
   const [username, setUsername] = useState<string>('')
   const [about, setAbout] = useState<string>('')
   const [website, setWebsite] = useState<string>('')
+  const [lightning, setLightning] = useState<string>('')
   const [hasChanged, setHasChanged] = useState(false)
   const [saving, setSaving] = useState(false)
   const [uploadingBanner, setUploadingBanner] = useState(false)
@@ -43,12 +46,14 @@ const ProfileEditorPage = forwardRef(({ index }: { index?: number }, ref) => {
       setUsername(profile.original_username ?? '')
       setAbout(profile.about ?? '')
       setWebsite(profile.website ?? '')
+      setLightning(profile.lightning ?? '')
     } else {
       setBanner('')
       setAvatar('')
       setUsername('')
       setAbout('')
       setWebsite('')
+      setLightning('')
     }
   }, [profile])
 
@@ -57,7 +62,11 @@ const ProfileEditorPage = forwardRef(({ index }: { index?: number }, ref) => {
 
   if (!account || !profile) return null
 
+  const lightningAddress = normalizeLightningAddress(lightning)
+  const isLightningWrong = !!lightning.trim() && !lightningAddress
+
   const save = async () => {
+    if (isLightningWrong) return
     setSaving(true)
     setHasChanged(false)
 
@@ -74,6 +83,10 @@ const ProfileEditorPage = forwardRef(({ index }: { index?: number }, ref) => {
         banner,
         picture: avatar
       }
+
+      if (lightningAddress) newProfileContent.lud16 = lightningAddress
+      // An address Halo couldn't read was never shown here, so clearing nothing must not lose it.
+      else if (profile.lightning) delete newProfileContent.lud16
 
       // Remove legacy gallery from kind 0 (we're using kind 30001 now)
       delete newProfileContent.gallery
@@ -197,8 +210,20 @@ const ProfileEditorPage = forwardRef(({ index }: { index?: number }, ref) => {
             }}
           />
         </Item>
+        <LightningAddressField
+          id="profile-lightning-input"
+          value={lightning}
+          onChange={(value) => {
+            setLightning(value)
+            setHasChanged(true)
+          }}
+        />
         <div className="q-row mt-0">
-          <button type="submit" className="q-act" disabled={saving || !hasChanged}>
+          <button
+            type="submit"
+            className="q-act"
+            disabled={saving || !hasChanged || isLightningWrong}
+          >
             {saving ? t('Saving', { defaultValue: 'Saving' }) : t('Save')}
           </button>
           <button type="button" className="q-w" onClick={() => pop()}>

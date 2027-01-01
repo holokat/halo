@@ -4,9 +4,9 @@ export class Nip07Signer implements ISigner {
   private signer: TNip07 | undefined
   private pubkey: string | null = null
 
-  async init() {
+  async init(waitMs = 5000) {
     const checkInterval = 100
-    const maxAttempts = 50
+    const maxAttempts = Math.ceil(waitMs / checkInterval)
 
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
       if (window.nostr) {

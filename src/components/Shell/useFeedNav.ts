@@ -3,7 +3,7 @@ import { useFeed } from '@/providers/FeedProvider'
 import { useNostr } from '@/providers/NostrProvider'
 import { useTranslation } from 'react-i18next'
 
-/** The three feeds, as words. Saved and Following ask you to log in when you need to. */
+/** The three everyday feeds. Saved and Following ask you to log in when you need to. */
 export function useFeedNav() {
   const { t } = useTranslation()
   const { navigate, current, display } = usePrimaryPage()

@@ -60,16 +60,20 @@ const KeysSettingsPage = forwardRef(({ index }: { index?: number }, ref) => {
   return (
     <SettingsLayout ref={ref} index={index} page="keys" title={t('Keys')}>
       <p className="qr">
-        {t('Your public key is like your username. Your private key is like your password.')}
+        {t('KeysExplained', {
+          defaultValue:
+            'Your Account ID is like your username. Your private key is like your password.'
+        })}
       </p>
       {!pubkey ? (
         <div className="q-end">{t('Sign in to view key details for your account.')}</div>
       ) : (
         <>
-          <SettingsSection title={t('Public Key')}>
+          <SettingsSection title={t('Account ID', { defaultValue: 'Account ID' })}>
             <p className="text-muted-foreground">{t('Safe to share with others.')}</p>
             <p className="my-3 select-text break-all">{npub}</p>
-            {npub && copyButton(npub, 'public', t('Copy public key'))}
+            {npub &&
+              copyButton(npub, 'public', t('Copy Account ID', { defaultValue: 'Copy Account ID' }))}
           </SettingsSection>
           <SettingsSection title={t('Private Key')}>
             <p className="text-muted-foreground">
