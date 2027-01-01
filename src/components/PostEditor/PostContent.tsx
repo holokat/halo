@@ -24,6 +24,7 @@ import postEditorCache, { ImageAttachment } from '@/services/post-editor-cache.s
 import scheduledPostsService, { type TScheduledPost } from '@/services/scheduled-posts.service'
 import { TLocalPostDraft, TPollCreateData } from '@/types'
 import { IconChart3 } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconChart3'
+import { IconEyeOpen as IconEyeOpenFilled } from '@central-icons-react/round-filled-radius-2-stroke-1.5/IconEyeOpen'
 import { IconEyeOpen } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconEyeOpen'
 import type { JSONContent } from '@tiptap/react'
 import { Event, kinds, nip19 } from 'nostr-tools'
@@ -744,9 +745,11 @@ export default function PostContent({
           title={previewLabel}
           aria-label={previewLabel}
           aria-pressed={isPreviewing}
+          // Keeps the press from leaving a ring around the eye.
+          onMouseDown={(e) => e.preventDefault()}
           onClick={() => setIsPreviewing(!isPreviewing)}
         >
-          <IconEyeOpen />
+          {isPreviewing ? <IconEyeOpenFilled /> : <IconEyeOpen />}
         </button>
       )}
       <DraftsButton

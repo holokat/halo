@@ -128,3 +128,44 @@ test('feeds never judge people somebody follows, but a manual mark still wins', 
   assert.equal(hideFeedSpam(note(pitch, 'b'), { ...defaults, isFollowed }), true)
   assert.equal(hideFeedSpam(ad, { ...defaults, isFollowed, markedPubkeys: new Set(['a']) }), true)
 })
+
+// Strangers asking for money need no link. The wording here is not in the training examples.
+const investor =
+  'We are looking for an investor who can lend 90,000 US dollars to our holding company.\n\n' +
+  'We will open an animated film studio with the 90,000 US dollars you lend to our holding company, and we will increase your money within a few months.\n\n'
+const appeal =
+  "Please don't scroll past. My children are hungry and we live in a tent. Please donate to help my family, every donation saves us."
+
+test('pleas for money are hidden without a link or a contact', () => {
+  for (const body of [
+    investor.repeat(3),
+    investor + 'Send a message to my Telegram username for details.',
+    investor.repeat(60),
+    appeal,
+    'Hello, I am a private lender. We offer loans from $5,000 to $900,000 at 3% interest. Contact me on WhatsApp.'
+  ]) {
+    assert.equal(haloSpamDecision(note(body)), 'hide', body.slice(0, 60))
+    assert.equal(partitionReplySpam([note(body)], checks).hidden.length, 1)
+  }
+  // Somebody you follow may really need help.
+  const followed = { ...defaults, isFollowed: (key: string) => key === 'a' }
+  assert.equal(hideFeedSpam(note(appeal), followed), false)
+  assert.equal(partitionReplySpam([note(appeal)], { ...checks, ...followed }).visible.length, 1)
+  assert.equal(hideFeedSpam(note(appeal), { ...defaults, enabled: false }), false)
+})
+
+test('talking about money, loans, charity or a war is not a plea', () => {
+  for (const body of [
+    'We closed our seed round today. Thank you to the investors who believed in us.',
+    'Riot Platforms secures $100M bitcoin-backed loan from Coinbase',
+    'I donated 50,000 sats to OpenSats this morning. The developers deserve it.',
+    'Aid trucks were stopped again on the road to Gaza, and hospitals have no fuel.',
+    'Please help me find this food! I ate it in Seoul and forgot the name.',
+    'My kids are always hungry after swimming. Two pizzas gone in ten minutes.',
+    'Could someone please help me identify this mushroom in my garden?',
+    'Is this a scam? ' + investor,
+    'Beware of accounts sending this: ' + appeal
+  ]) {
+    assert.equal(haloSpamDecision(note(body)), 'show', body)
+  }
+})

@@ -29,9 +29,6 @@ const SettingsPage = lazy(() => import('./pages/secondary/SettingsPage'))
 const SettingsGroupPage = lazy(() => import('./pages/secondary/SettingsGroupPage'))
 const ScheduledPage = lazy(() => import('./pages/secondary/ScheduledPage'))
 const ScheduledPostsPage = lazy(() => import('./pages/secondary/ScheduledPostsPage'))
-const ListsIndexPage = lazy(() => import('./pages/secondary/ListsIndexPage'))
-const ListPage = lazy(() => import('./pages/secondary/ListPage'))
-const ListEditorPage = lazy(() => import('./pages/secondary/ListEditorPage'))
 const LiveStreamPage = lazy(() => import('./pages/secondary/LiveStreamPage'))
 
 // Loading fallback component
@@ -91,9 +88,6 @@ const SuspendedSettingsPage = withSuspense(SettingsPage, 'SettingsPage')
 const SuspendedSettingsGroupPage = withSuspense(SettingsGroupPage, 'SettingsGroupPage')
 const SuspendedScheduledPage = withSuspense(ScheduledPage, 'ScheduledPage')
 const SuspendedScheduledPostsPage = withSuspense(ScheduledPostsPage, 'ScheduledPostsPage')
-const SuspendedListsIndexPage = withSuspense(ListsIndexPage, 'ListsIndexPage')
-const SuspendedListPage = withSuspense(ListPage, 'ListPage')
-const SuspendedListEditorPage = withSuspense(ListEditorPage, 'ListEditorPage')
 const SuspendedLiveStreamPage = withSuspense(LiveStreamPage, 'LiveStreamPage')
 
 const ROUTES = [
@@ -126,10 +120,6 @@ const ROUTES = [
   { path: '/settings/scheduled', element: <SuspendedScheduledPostsPage /> },
   { path: '/mutes', element: <SuspendedMuteListPage /> },
   { path: '/profile-editor', element: <SuspendedProfileEditorPage /> },
-  { path: '/lists', element: <SuspendedListsIndexPage /> },
-  { path: '/lists/create', element: <SuspendedListEditorPage /> },
-  { path: '/lists/:listId', element: <SuspendedListPage listId="" /> },
-  { path: '/lists/:listId/edit', element: <SuspendedListEditorPage listId="" /> },
   { path: '/live/:naddr', element: <SuspendedLiveStreamPage naddr="" /> }
 ]
 

@@ -29,7 +29,6 @@ import {
 import { formatPubkey, pubkeyToNpub } from '@/lib/pubkey'
 import { answerWithin, SIGNER_ANSWERS_WITHIN_MS, SwitchAccountError } from '@/lib/switch-account'
 import client from '@/services/client.service'
-import inboxRelayRecommendationsService from '@/services/inbox-relay-recommendations.service'
 import indexedDb from '@/services/indexed-db.service'
 import storage from '@/services/local-storage.service'
 import noteStatsService from '@/services/note-stats.service'
@@ -89,23 +88,6 @@ type TNostrActionDeps = {
   setNip44Supported: Dispatch<SetStateAction<boolean>>
   setOpenLoginDialog: Dispatch<SetStateAction<boolean>>
   addDeletedEvent: (event: Event) => void
-}
-
-function getDefaultInboxRelayUrls(nextRelayList: TRelayList | null, accountPubkey?: string | null) {
-  const fallbackRelayUrls = Array.from(
-    new Set((nextRelayList?.read.length ? nextRelayList.read : DEFAULT_READ_RELAY_URLS).slice(0, 3))
-  )
-
-  if (!accountPubkey) {
-    return fallbackRelayUrls
-  }
-
-  return inboxRelayRecommendationsService
-    .getAutoPickInboxRelayUrls(accountPubkey, fallbackRelayUrls)
-    .catch((error) => {
-      console.error('Failed to auto-pick inbox relays:', error)
-      return fallbackRelayUrls
-    })
 }
 
 export function createNostrActions({
@@ -334,7 +316,7 @@ export function createNostrActions({
         return login(browserNsecSigner, accountRecord)
       }
     } else if (accountRecord.signerType === 'nip-07') {
-      const nip07Signer = new Nip07Signer()
+      const nip07Signer = new Nip07Signer(accountRecord.pubkey)
       await nip07Signer.init()
       return login(nip07Signer, accountRecord)
     } else if (accountRecord.signerType === 'bunker') {
@@ -506,7 +488,9 @@ export function createNostrActions({
     client.setPreferredReadRelays(relayList.read)
     client.setPreferredWriteRelays(relayList.write)
 
-    let inboxRelayEvent =
+    // Halo never fills this in by itself: it can't show private messages, and a signer would rightly
+    // ask why somebody's messages should go elsewhere. It can be set under Settings, Relays.
+    const inboxRelayEvent =
       (await client.refreshInboxRelayListEvent(account.pubkey).catch((error) => {
         console.warn('Failed to refresh inbox relay list event:', error)
         return null
@@ -514,36 +498,6 @@ export function createNostrActions({
       storedInboxRelayEvent ??
       null
     if (signal.aborted) return
-
-    const hasPublishedInboxRelays =
-      inboxRelayEvent?.tags.some(([tagName]) => tagName === 'relay') ?? false
-
-    if (
-      (!inboxRelayEvent || !hasPublishedInboxRelays) &&
-      signerRef.current?.supportsNip44() &&
-      account.signerType !== 'npub'
-    ) {
-      // Publishing defaults replaces whatever is there, so first make sure nothing is.
-      const published = await client.findOwnList(account.pubkey, ExtendedKind.INBOX_RELAYS)
-      const defaultInboxRelayUrls =
-        published.event || !published.confirmed
-          ? []
-          : await getDefaultInboxRelayUrls(relayList, account.pubkey)
-      if (signal.aborted) return
-      if (published.event) inboxRelayEvent = published.event
-      if (defaultInboxRelayUrls.length > 0) {
-        try {
-          const signed = await signerRef.current.signEvent(
-            createInboxRelayListDraftEvent(defaultInboxRelayUrls)
-          )
-          if (signal.aborted || signed.pubkey !== account.pubkey) return
-          inboxRelayEvent = signed
-          await client.publishEvent(BIG_RELAY_URLS, inboxRelayEvent)
-        } catch (error) {
-          console.warn('Failed to publish default inbox relay list:', error)
-        }
-      }
-    }
 
     if (inboxRelayEvent) {
       await client.updateInboxRelayListCache(inboxRelayEvent)

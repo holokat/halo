@@ -10,7 +10,7 @@ import { SimpleUserAvatar } from '@/components/UserAvatar'
 import { SimpleUsername } from '@/components/Username'
 import PrimaryPageLayout from '@/layouts/PrimaryPageLayout'
 import { toProfile, toSettings } from '@/lib/link'
-import { usePrimaryPage, useSecondaryPage } from '@/PageManager'
+import { useSecondaryPage } from '@/PageManager'
 import { useNostr } from '@/providers/NostrProvider'
 import { forwardRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -18,7 +18,6 @@ import { useTranslation } from 'react-i18next'
 const MePage = forwardRef((_, ref) => {
   const { t } = useTranslation()
   const { push } = useSecondaryPage()
-  const { navigate } = usePrimaryPage()
   const { pubkey } = useNostr()
   const [loginDialogOpen, setLoginDialogOpen] = useState(false)
   const [logoutDialogOpen, setLogoutDialogOpen] = useState(false)
@@ -60,7 +59,6 @@ const MePage = forwardRef((_, ref) => {
           label={t('Your profile', { defaultValue: 'Your profile' })}
           onClick={() => push(toProfile(pubkey))}
         />
-        <SettingsListItem label={t('Lists')} onClick={() => navigate('lists')} />
         <SettingsListItem label={t('Settings')} onClick={() => push(toSettings())} />
         <SettingsListItem label={t('Switch account')} onClick={() => setLoginDialogOpen(true)} />
         <SettingsListItem label={t('Logout')} onClick={() => setLogoutDialogOpen(true)} />

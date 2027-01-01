@@ -19,7 +19,7 @@ export default function Header({ onWrite }: { onWrite: () => void }) {
   const feeds = useFeedNav()
   const away = useScrolledAway(`${current}-${display}-${currentIndex}`)
 
-  const at = (name: 'lists' | 'explore' | 'notifications') => current === name && display
+  const at = (name: 'explore' | 'notifications') => current === name && display
 
   return (
     <header className="q-head" data-away={away}>
@@ -34,12 +34,6 @@ export default function Header({ onWrite }: { onWrite: () => void }) {
             onClick={feed.go}
           />
         ))}
-        <NavIcon
-          icon="lists"
-          label={t('Lists')}
-          active={at('lists')}
-          onClick={() => navigate('lists')}
-        />
       </nav>
       <div className="q-tools">
         <NavIcon

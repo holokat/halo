@@ -53,6 +53,12 @@ export function PageManager({ maxStackSize = 5 }: { maxStackSize?: number }) {
         '/notes' + window.location.pathname + window.location.search + window.location.hash
       )
     }
+    // Lists have no page for now. Links that offer to follow a whole list still open their window.
+    const { pathname, search } = window.location
+    const isListOffer = new URLSearchParams(search).get('preview') === '1'
+    if (/^\/lists(\/|$)/.test(pathname) && !isListOffer) {
+      window.history.replaceState(null, '', '/')
+    }
     window.history.pushState(null, '', window.location.href)
     if (window.location.pathname !== '/') {
       const url = window.location.pathname + window.location.search + window.location.hash

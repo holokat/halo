@@ -1,6 +1,8 @@
 import { deleteDraftEventCache } from '@/lib/draft-event'
 import client from '@/services/client.service'
-import scheduledPostsService, { scheduledPostsChangedEventName } from '@/services/scheduled-posts.service'
+import scheduledPostsService, {
+  scheduledPostsChangedEventName
+} from '@/services/scheduled-posts.service'
 import { TDraftEvent, TAccountPointer, TPublishOptions } from '@/types'
 import { TFunction } from 'i18next'
 import { MutableRefObject, useCallback, useEffect } from 'react'
@@ -28,12 +30,8 @@ export function useScheduledPostsProcessor({
   scheduledPostProcessingIdsRef,
   scheduledPostFailureToastAtRef
 }: TScheduledPostsDeps) {
-  const processScheduledPosts = useCallback(async () => {
+  const sendDuePosts = useCallback(async () => {
     if (!isInitialized || !account || account.signerType === 'npub') {
-      return
-    }
-
-    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
       return
     }
 
@@ -47,6 +45,7 @@ export function useScheduledPostsProcessor({
       let draftEvent: TDraftEvent | null = null
 
       try {
+        if (!(await scheduledPostsService.isStillWaiting(scheduledPost.id))) continue
         const activeAccount = activeAccountRef.current
         if (!activeAccount || activeAccount.pubkey !== scheduledPost.accountPubkey) {
           continue
@@ -81,7 +80,23 @@ export function useScheduledPostsProcessor({
         scheduledPostProcessingIdsRef.current.delete(scheduledPost.id)
       }
     }
-  }, [account, activeAccountRef, isInitialized, publish, scheduledPostFailureToastAtRef, scheduledPostProcessingIdsRef, t])
+  }, [
+    account,
+    activeAccountRef,
+    isInitialized,
+    publish,
+    scheduledPostFailureToastAtRef,
+    scheduledPostProcessingIdsRef,
+    t
+  ])
+
+  // Halo can be open in several tabs, in front or not. Only one of them sends at a time.
+  const processScheduledPosts = useCallback(async () => {
+    if (!navigator.locks) return sendDuePosts()
+    await navigator.locks.request('halo:scheduled-posts', { ifAvailable: true }, (lock) =>
+      lock ? sendDuePosts() : undefined
+    )
+  }, [sendDuePosts])
 
   useEffect(() => {
     if (!isInitialized) return
@@ -184,9 +199,10 @@ export function useScheduledPostsProcessor({
           new URL('../../workers/scheduled-posts-ticker.worker.ts', import.meta.url),
           { type: 'module' }
         )
-        worker.onmessage = (event: MessageEvent<{ type: 'tick'; atMs: number; reason: string }>) => {
+        worker.onmessage = (
+          event: MessageEvent<{ type: 'tick'; atMs: number; reason: string }>
+        ) => {
           if (event.data?.type !== 'tick') return
-          if (document.visibilityState !== 'visible') return
           queueRun()
         }
         worker.onerror = (event) => {
@@ -195,9 +211,7 @@ export function useScheduledPostsProcessor({
           worker = null
           clearMainThreadTimers()
           heartbeatIntervalId = window.setInterval(() => {
-            if (document.visibilityState === 'visible') {
-              queueRun()
-            }
+            queueRun()
           }, SCHEDULED_POSTS_HEARTBEAT_MS)
           scheduleMainThreadNextRun()
         }
@@ -210,9 +224,7 @@ export function useScheduledPostsProcessor({
 
     if (!worker) {
       heartbeatIntervalId = window.setInterval(() => {
-        if (document.visibilityState === 'visible') {
-          queueRun()
-        }
+        queueRun()
       }, SCHEDULED_POSTS_HEARTBEAT_MS)
       scheduleMainThreadNextRun()
     }

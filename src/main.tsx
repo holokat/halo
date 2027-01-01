@@ -7,10 +7,12 @@ import { createRoot } from 'react-dom/client'
 import App from './App.tsx'
 import { ErrorBoundary } from './components/ErrorBoundary.tsx'
 import { keepAppUpToDate } from './lib/app-update'
+import { ignoreStrayDrops } from './lib/stray-drops'
 import client from './services/client.service'
 import storage from './services/local-storage.service'
 
 keepAppUpToDate()
+ignoreStrayDrops()
 
 const setVh = () => {
   // Use visualViewport if available for more accurate height on mobile

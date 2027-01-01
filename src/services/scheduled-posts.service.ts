@@ -51,6 +51,8 @@ export type TScheduledPost = {
   payload: TScheduledPostPayload
 }
 
+const heldName = (id: string) => `halo:scheduled-post:${id}`
+
 function cloneValue<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T
 }
@@ -244,6 +246,15 @@ class ScheduledPostsService {
     this.emitChange()
   }
 
+  /** Looks again at what is saved, as another tab may have sent or opened it a moment ago. */
+  async isStillWaiting(id: string) {
+    const locks = await navigator.locks?.query()
+    if (locks?.held?.some(({ name }) => name === heldName(id))) return false
+    this.scheduledPosts = null
+    this.ensureLoaded()
+    return !!this.scheduledPosts!.some((post) => post.id === id)
+  }
+
   getScheduledPosts() {
     this.ensureLoaded()
     return cloneValue(this.scheduledPosts ?? [])
@@ -315,7 +326,12 @@ class ScheduledPostsService {
   holdScheduledPost(id: string) {
     this.held.add(id)
     this.emitChange()
+    // A lock is seen by Halo's other tabs too, and goes by itself when this tab closes.
+    let letGo = () => {}
+    const until = new Promise<void>((resolve) => (letGo = resolve))
+    void navigator.locks?.request(heldName(id), { mode: 'shared' }, () => until)
     return () => {
+      letGo()
       this.held.delete(id)
       this.emitChange()
     }

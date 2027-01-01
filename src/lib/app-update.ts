@@ -15,7 +15,8 @@ let reloading = false
 /** True from the moment the page is on its way out, so nothing needs to be shown on it. */
 export const isReloading = () => reloading
 
-function reload() {
+/** What is being written is kept, and is there again afterwards. */
+export function reload() {
   if (reloading) return
   reloading = true
   window.location.reload()
@@ -30,7 +31,8 @@ function reloadOnce() {
   reload()
 }
 
-const isMissingPart = (reason: unknown) =>
+/** Whether this went wrong because the page is from before the last release. */
+export const isMissingPart = (reason: unknown) =>
   /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module/i.test(
     reason instanceof Error ? reason.message : String(reason ?? '')
   )

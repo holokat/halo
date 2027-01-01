@@ -3,26 +3,25 @@ import { EmbeddedUrlParser, parseContent } from '@/lib/content-parser'
 import { useEffect, useState } from 'react'
 
 const WAIT_MS = 700
+const MEDIA = new Set(['image', 'images', 'media', 'youtube'])
 
-type TFound = { photos: string[]; link?: string }
+type TFound = { media: string[]; link?: string }
 
-/** The photos and the link somebody typed or pasted into the words of a note. */
+/** The photos, videos and the link somebody typed or pasted into the words of a note. */
 export function useTypedAlong(text: string): TFound {
-  const [found, setFound] = useState<TFound>({ photos: [] })
+  const [found, setFound] = useState<TFound>({ media: [] })
 
   useEffect(() => {
     // An address is only complete once nothing has been added to it for a moment.
     const timer = setTimeout(() => {
       const nodes = text.includes('://') ? parseContent(text, [EmbeddedUrlParser]) : []
-      const photos = nodes.flatMap((node) =>
-        node.type === 'image' || node.type === 'images' ? [node.data].flat() : []
+      const media = nodes.flatMap((node) =>
+        MEDIA.has(node.type) ? ([node.data].flat() as string[]) : []
       )
       // A note shows the card of its last link only.
       const link = nodes.findLast((node) => node.type === 'url')?.data as string | undefined
       setFound((current) =>
-        current.link === link && current.photos.join() === photos.join()
-          ? current
-          : { photos, link }
+        current.link === link && current.media.join() === media.join() ? current : { media, link }
       )
     }, WAIT_MS)
     return () => clearTimeout(timer)

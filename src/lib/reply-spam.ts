@@ -1,4 +1,5 @@
 import { canClassifySpam, coordinatedReplies, haloSpamDecision } from './halo-spam'
+import { isMoneyPlea } from './spam-pleas'
 import { Event } from 'nostr-tools'
 
 export const REPLY_SPAM_SCORE_THRESHOLD = 0.85
@@ -92,6 +93,15 @@ export function partitionReplySpam(
     // post needs corroboration from the original author model for strangers.
     if (enabled && checkContent && canClassifySpam(event)) {
       const decision = haloSpamDecision(event)
+      // Somebody you follow may really need help. Only strangers are hidden for asking.
+      if (
+        decision === 'hide' &&
+        (setHasPubkey(followedPubkeys, pubkey) || isFollowed?.(pubkey)) &&
+        isMoneyPlea(event)
+      ) {
+        visible.push(event)
+        return
+      }
       if (decision === 'hide' || coordinated?.has(event)) {
         hidden.push(event)
         return

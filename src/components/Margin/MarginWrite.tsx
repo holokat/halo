@@ -1,3 +1,4 @@
+import { KeptMap } from '@/lib/kept-map'
 import ImagePreview from '@/components/PostEditor/ImagePreview'
 import { UploadProgressList } from '@/components/PostEditor/post-content/shared'
 import WriteTools from '@/components/WriteTools'
@@ -16,7 +17,7 @@ import { useTranslation } from 'react-i18next'
 
 type TDraft = { text: string; images: ImageAttachment[] }
 
-const drafts = new Map<string, TDraft>()
+const drafts = new KeptMap<TDraft>('replies')
 
 /** Answer a note without leaving it. Enter sends. Photos, GIFs and speech work here too. */
 export default function MarginWrite({

@@ -159,3 +159,10 @@ export function isMedia(url: string) {
     return false
   }
 }
+
+export const YOUTUBE_ID_PATTERNS = [
+  /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([^&\n?#]+)/,
+  /youtube\.com\/watch\?.*v=([^&\n?#]+)/,
+  /youtube\.com\/shorts\/([^&\n?#]+)/,
+  /youtube\.com\/live\/([^&\n?#]+)/
+]

@@ -33,7 +33,7 @@ import mentionSuggestion from './Mention/suggestion'
 import Gif from './Gif'
 import gifSuggestion from './Gif/suggestion'
 import Preview from './Preview'
-import ImagePreview from '../ImagePreview'
+import ImagePreview, { AlongFigure } from '../ImagePreview'
 import { TypedLink, useTypedAlong } from '../TypedAlong'
 import { LiveMarks } from './LiveMarks'
 import QuotedNote from './QuotedNote'
@@ -263,7 +263,7 @@ const PostTextarea = forwardRef<
             editor.commands.focus()
           }}
         >
-          <Preview content={previewContent} images={images} />
+          <Preview content={previewContent} images={images} withFace={!isMobileComposer} />
         </div>
       )
     }
@@ -273,12 +273,10 @@ const PostTextarea = forwardRef<
         <EditorContent className="tiptap" editor={editor} />
         {onRemoveImage && (
           <ImagePreview images={images} onRemove={onRemoveImage}>
-            {(typed.photos.length > 0 || typed.link) && (
+            {(typed.media.length > 0 || typed.link) && (
               <>
-                {typed.photos.map((url) => (
-                  <figure key={url}>
-                    <img src={url} alt="" loading="lazy" />
-                  </figure>
+                {typed.media.map((url, index) => (
+                  <AlongFigure key={`${url}-${index}`} image={{ url }} />
                 ))}
                 {typed.link && <TypedLink url={typed.link} />}
               </>

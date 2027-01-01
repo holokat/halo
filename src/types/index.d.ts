@@ -270,6 +270,8 @@ export type TImetaInfo = {
   mimeType?: string
   pubkey?: string
   gifLoop?: boolean
+  /** A still picture to show before a video plays. */
+  poster?: string
 }
 
 export type TPublishOptions = {

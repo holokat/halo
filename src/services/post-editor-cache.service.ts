@@ -1,3 +1,4 @@
+import { KeptMap } from '@/lib/kept-map'
 import { TPollCreateData } from '@/types'
 import { Content } from '@tiptap/react'
 import { Event } from 'nostr-tools'
@@ -28,11 +29,28 @@ type TPostSettings = {
 /** What is being written: a new note, an answer, or a scheduled note that is being changed. */
 export type TComposerKey = { defaultContent?: string; parentEvent?: Event; scheduledId?: string }
 
+/** This runs as the app starts, so it looks for itself and leaves the editor's code for later. */
+const hasWords = (content: unknown): boolean => {
+  if (typeof content === 'string') return !!content.trim()
+  if (Array.isArray(content)) return content.some(hasWords)
+  if (!content || typeof content !== 'object') return false
+  const {
+    type,
+    text,
+    content: inside
+  } = content as {
+    type?: string
+    text?: string
+    content?: unknown
+  }
+  return !!text?.trim() || type === 'mention' || type === 'emoji' || hasWords(inside)
+}
+
 class PostEditorCacheService {
   static instance: PostEditorCacheService
 
-  private postContentCache: Map<string, Content> = new Map()
-  private postSettingsCache: Map<string, TPostSettings> = new Map()
+  private postContentCache = new KeptMap<Content>('words')
+  private postSettingsCache = new KeptMap<TPostSettings>('settings')
 
   constructor() {
     if (!PostEditorCacheService.instance) {
@@ -55,6 +73,11 @@ class PostEditorCacheService {
 
   setPostSettingsCache(key: TComposerKey, settings: TPostSettings) {
     this.postSettingsCache.set(this.generateCacheKey(key), settings)
+  }
+
+  /** Whether a new note was being written when the page went away. */
+  hasUnfinishedNote() {
+    return hasWords(this.getPostContentCache()) || !!this.getPostSettingsCache()?.images?.length
   }
 
   clearPostCache(key: TComposerKey) {

@@ -1,7 +1,6 @@
 import { IconArrowBoxLeft } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconArrowBoxLeft'
 import { IconArrowBoxRight } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconArrowBoxRight'
 import { IconArrowLeftRight } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconArrowLeftRight'
-import { IconBulletList } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconBulletList'
 import { IconPeopleAdd } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconPeopleAdd'
 import { IconQrCode } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconQrCode'
 import { IconSettingsGear1 } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconSettingsGear1'
@@ -24,7 +23,7 @@ import {
 import { toProfile, toSettings } from '@/lib/link'
 import { pubkeyToNpub } from '@/lib/pubkey'
 import { cn } from '@/lib/utils'
-import { usePrimaryPage, useSecondaryPage } from '@/PageManager'
+import { useSecondaryPage } from '@/PageManager'
 import { useNostr } from '@/providers/NostrProvider'
 import { useScreenSize } from '@/providers/ScreenSizeProvider'
 import { ComponentType, useState } from 'react'
@@ -42,7 +41,6 @@ export default function AccountMenu() {
   const { t } = useTranslation()
   const { pubkey, checkLogin } = useNostr()
   const { isSmallScreen } = useScreenSize()
-  const { navigate } = usePrimaryPage()
   const { push } = useSecondaryPage()
   const [open, setOpen] = useState(false)
   const [loginOpen, setLoginOpen] = useState(false)
@@ -61,10 +59,6 @@ export default function AccountMenu() {
   }
 
   const settings = { icon: IconSettingsGear1, label: t('Settings'), run: () => push(toSettings()) }
-  // Lists has a tab wherever the bar has room for it.
-  const lists = isSmallScreen
-    ? [{ icon: IconBulletList, label: t('Lists'), run: () => navigate('lists') }]
-    : []
   const items: TItem[] = pubkey
     ? [
         {
@@ -72,7 +66,6 @@ export default function AccountMenu() {
           label: t('Your profile', { defaultValue: 'Your profile' }),
           run: () => push(toProfile(pubkey))
         },
-        ...lists,
         settings,
         {
           icon: IconPeopleAdd,
@@ -96,11 +89,7 @@ export default function AccountMenu() {
         { icon: IconArrowLeftRight, label: t('Switch account'), run: () => setLoginOpen(true) },
         { icon: IconArrowBoxLeft, label: t('Logout'), run: () => setLogoutOpen(true) }
       ]
-    : [
-        { icon: IconArrowBoxRight, label: t('Login'), run: () => void checkLogin() },
-        ...lists,
-        settings
-      ]
+    : [{ icon: IconArrowBoxRight, label: t('Login'), run: () => void checkLogin() }, settings]
 
   const trigger = pubkey ? (
     <SimpleUserAvatar userId={pubkey} className="size-9" />

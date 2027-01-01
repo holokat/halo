@@ -7,6 +7,7 @@ import Quoter from '@/components/Shell/Quoter'
 import ReadingLight from '@/components/Shell/ReadingLight'
 import { preloadRestOfApp } from '@/lib/idle-preload'
 import { useNostr } from '@/providers/NostrProvider'
+import postEditorCache from '@/services/post-editor-cache.service'
 import {
   cloneElement,
   useCallback,
@@ -37,8 +38,15 @@ export function PageManagerShell({
   currentPrimaryPage: TPrimaryPageName
   secondaryStack: TStackItem[]
 }) {
-  const { checkLogin } = useNostr()
+  const { checkLogin, pubkey } = useNostr()
   const [writing, setWriting] = useState(false)
+  // A page that reloaded while a note was being written opens it again, where it was left.
+  const wasWriting = useRef(postEditorCache.hasUnfinishedNote())
+  useEffect(() => {
+    if (!pubkey || !wasWriting.current) return
+    wasWriting.current = false
+    setWriting(true)
+  }, [pubkey])
   const write = useCallback(() => {
     void checkLogin(() => setWriting(true))
   }, [checkLogin])

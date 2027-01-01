@@ -2,6 +2,7 @@ import { simplifyUrl } from '@/lib/url'
 import { TDraftEvent, TMediaUploadServiceConfig } from '@/types'
 import client from './client.service'
 import storage from './local-storage.service'
+import { loadInBackground, loadWithoutReload } from '@/lib/background-load'
 import { getPersonalMediaBlossomServers } from '@/lib/personal-media-routing'
 
 type UploadOptions = {
@@ -9,6 +10,12 @@ type UploadOptions = {
   signal?: AbortSignal
   skipImageConversion?: boolean
 }
+
+const loadImageTool = () => import('browser-image-compression')
+const loadBlossom = () => import('blossom-client-sdk')
+/** Fetched as soon as somebody starts writing, so a file added later never has to wait for it. */
+export const preloadUploads = () =>
+  void loadInBackground(() => Promise.all([loadImageTool(), loadBlossom()]))
 
 export const UPLOAD_ABORTED_ERROR_MSG = 'Upload aborted'
 
@@ -84,7 +91,7 @@ class MediaUploadService {
         useWebWorker: true
       }
 
-      const { default: imageCompression } = await import('browser-image-compression')
+      const { default: imageCompression } = await loadWithoutReload(loadImageTool)
       const compressedFile = await imageCompression(namedFile, options)
 
       // Update filename to have .webp extension
@@ -167,7 +174,7 @@ class MediaUploadService {
     }
     const [mainServer, ...mirrorServers] = servers
 
-    const { BlossomClient } = await import('blossom-client-sdk')
+    const { BlossomClient } = await loadWithoutReload(loadBlossom)
     const auth = await BlossomClient.createUploadAuth(signer, file, {
       message: 'Uploading media file'
     })

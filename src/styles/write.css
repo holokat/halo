@@ -86,11 +86,14 @@
   transition: transform 0.6s cubic-bezier(0.2, 0.75, 0.2, 1);
 }
 .w-ring circle {
-  fill: none;
-  stroke: color-mix(in srgb, hsl(var(--primary)) calc(8% + var(--i) * 15.3%), hsl(var(--popover)));
+  --ring: color-mix(in srgb, hsl(var(--primary)) calc(8% + var(--i) * 15.3%), hsl(var(--popover)));
+  /* Filled, so a full note can spread the rings without gaps opening between them. */
+  fill: var(--ring);
+  stroke: var(--ring);
 }
 .w-ring:last-child circle {
   transform: none;
+  fill: none;
   stroke: hsl(var(--foreground));
 }
 .w-stage[data-state='listening'] .w-ring > g,
@@ -211,8 +214,63 @@
 .w-words .tiptap.ProseMirror:has(+ .w-along) {
   min-height: 0;
 }
-.w-preview .qs {
-  margin-top: 16px;
+/* The finished note, with everything in it small enough to see whole. */
+.w-preview {
+  --media-h: min(320px, 40vh);
+}
+.w-note {
+  display: flex;
+  gap: 14px;
+  font-size: 17px;
+  line-height: 1.5;
+}
+.w-note > div:last-child {
+  flex: 1;
+  min-width: 0;
+}
+.w-note .qn-who {
+  margin-bottom: 4px;
+}
+.w-note > .w-note-face {
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+.w-preview .qs[data-shape] {
+  width: 100%;
+  margin: 14px 0 0;
+  padding: 0;
+}
+.w-preview .qs[data-shape] .qs-shot {
+  width: min(100%, calc(var(--media-h) * var(--ratio)));
+  height: auto;
+  max-width: none;
+  max-height: none;
+  border-radius: 18px;
+}
+.w-preview .qs[data-shape='many'] {
+  align-items: center;
+  border-radius: 18px;
+}
+.w-preview .qs[data-shape='many'] .qs-shot {
+  --media-h: min(210px, 30vh);
+  width: min(86%, calc(var(--media-h) * var(--ratio)));
+}
+.w-preview .v.v {
+  width: fit-content;
+  container-type: normal;
+}
+.w-preview .v > video {
+  width: auto;
+  max-width: 100%;
+  max-height: var(--media-h);
+}
+@media (min-width: 769px) {
+  .w-preview {
+    overflow-y: auto;
+    max-height: calc(100vh - 220px);
+    scrollbar-width: none;
+  }
 }
 /* A menu over the note window is a shade lighter than the window, so its shape can be seen. */
 .w-pop {
