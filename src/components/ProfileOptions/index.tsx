@@ -1,3 +1,8 @@
+import { IconDotGrid1x3Horizontal } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconDotGrid1x3Horizontal'
+import { IconBell } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconBell'
+import { IconBellOff } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconBellOff'
+import { IconQrCode } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconQrCode'
+import { IconSquareBehindSquare1 } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconSquareBehindSquare1'
 import AccountCode from '@/components/AccountCode'
 import {
   DropdownMenu,
@@ -32,8 +37,13 @@ export default function ProfileOptions({ pubkey }: { pubkey: string }) {
     <>
       <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
         <DropdownMenuTrigger asChild>
-          <button type="button" className="q-w">
-            {t('More')}
+          <button
+            type="button"
+            className="q-i q-i-small"
+            data-tip={t('More')}
+            aria-label={t('More')}
+          >
+            <IconDotGrid1x3Horizontal size={20} />
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent>
@@ -48,6 +58,7 @@ export default function ProfileOptions({ pubkey }: { pubkey: string }) {
               }
             }}
           >
+            <IconSquareBehindSquare1 />
             {t('Copy Account ID', { defaultValue: 'Copy Account ID' })}
           </DropdownMenuItem>
           <DropdownMenuItem
@@ -56,6 +67,7 @@ export default function ProfileOptions({ pubkey }: { pubkey: string }) {
               openDialogFromMenu(setIsQrCodeOpen)
             }}
           >
+            <IconQrCode />
             {t('Show QR code')}
           </DropdownMenuItem>
           {!isSelf && (
@@ -68,6 +80,7 @@ export default function ProfileOptions({ pubkey }: { pubkey: string }) {
                   }}
                   className="text-destructive focus:text-destructive"
                 >
+                  <IconBell />
                   {t('Unmute user')}
                 </DropdownMenuItem>
               ) : (
@@ -78,6 +91,7 @@ export default function ProfileOptions({ pubkey }: { pubkey: string }) {
                   }}
                   className="text-destructive focus:text-destructive"
                 >
+                  <IconBellOff />
                   {t('Mute user')}
                 </DropdownMenuItem>
               )}

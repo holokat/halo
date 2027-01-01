@@ -1,5 +1,5 @@
 import Uploader from '@/components/PostEditor/Uploader'
-import ProfileBanner from '@/components/ProfileBanner'
+import PersonHalo from '@/components/PersonHalo'
 import ProfileGalleryManager from '@/components/ProfileGalleryManager'
 import Username from '@/components/Username'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -24,7 +24,6 @@ const ProfileEditorPage = forwardRef(({ index }: { index?: number }, ref) => {
   const { pop } = useSecondaryPage()
   const { account, profile, profileEvent, publish, updateProfileEvent } = useNostr()
   const loadOwnList = useLoadOwnList()
-  const [banner, setBanner] = useState<string>('')
   const [avatar, setAvatar] = useState<string>('')
   const [username, setUsername] = useState<string>('')
   const [about, setAbout] = useState<string>('')
@@ -32,7 +31,6 @@ const ProfileEditorPage = forwardRef(({ index }: { index?: number }, ref) => {
   const [lightning, setLightning] = useState<string>('')
   const [hasChanged, setHasChanged] = useState(false)
   const [saving, setSaving] = useState(false)
-  const [uploadingBanner, setUploadingBanner] = useState(false)
   const [uploadingAvatar, setUploadingAvatar] = useState(false)
   const defaultImage = useMemo(
     () => (account ? generateImageByPubkey(account.pubkey) : undefined),
@@ -41,14 +39,12 @@ const ProfileEditorPage = forwardRef(({ index }: { index?: number }, ref) => {
 
   useEffect(() => {
     if (profile) {
-      setBanner(profile.banner ?? '')
       setAvatar(profile.avatar ?? '')
       setUsername(profile.original_username ?? '')
       setAbout(profile.about ?? '')
       setWebsite(profile.website ?? '')
       setLightning(profile.lightning ?? '')
     } else {
-      setBanner('')
       setAvatar('')
       setUsername('')
       setAbout('')
@@ -73,6 +69,7 @@ const ProfileEditorPage = forwardRef(({ index }: { index?: number }, ref) => {
     try {
       const latest = await loadOwnList(kinds.Metadata, profileEvent)
       const oldProfileContent = latest ? JSON.parse(latest.content) : {}
+      // Anything not edited here, such as a banner other apps show, stays as it was.
       const newProfileContent = {
         ...oldProfileContent,
         display_name: username,
@@ -80,7 +77,6 @@ const ProfileEditorPage = forwardRef(({ index }: { index?: number }, ref) => {
         name: oldProfileContent.name ?? username,
         about,
         website,
-        banner,
         picture: avatar
       }
 
@@ -110,11 +106,6 @@ const ProfileEditorPage = forwardRef(({ index }: { index?: number }, ref) => {
     }
   }
 
-  const onBannerUploadSuccess = ({ url }: { url: string }) => {
-    setBanner(url)
-    setHasChanged(true)
-  }
-
   const onAvatarUploadSuccess = ({ url }: { url: string }) => {
     setAvatar(url)
     setHasChanged(true)
@@ -133,46 +124,25 @@ const ProfileEditorPage = forwardRef(({ index }: { index?: number }, ref) => {
           save()
         }}
       >
-        <div className="grid grid-cols-[112px_1fr] gap-4">
+        <div className="flex">
           <Uploader
             onUploadSuccess={onAvatarUploadSuccess}
             onUploadStart={() => setUploadingAvatar(true)}
             onUploadEnd={() => setUploadingAvatar(false)}
             className="cursor-pointer"
           >
-            <Avatar className="size-28">
-              <AvatarImage src={avatar} alt="" className="object-cover object-center" />
-              <AvatarFallback>
-                <img src={defaultImage} alt="" className="size-full" />
-              </AvatarFallback>
-            </Avatar>
-            <span className="q-word mt-2 inline-block">
+            <PersonHalo pubkey={account.pubkey}>
+              <Avatar>
+                <AvatarImage src={avatar} alt="" className="object-cover object-center" />
+                <AvatarFallback>
+                  <img src={defaultImage} alt="" className="size-full" />
+                </AvatarFallback>
+              </Avatar>
+            </PersonHalo>
+            <span className="q-word inline-block">
               {uploadingAvatar
                 ? t('Uploading', { defaultValue: 'Uploading' })
                 : t('Change photo', { defaultValue: 'Change photo' })}
-            </span>
-          </Uploader>
-          <Uploader
-            onUploadSuccess={onBannerUploadSuccess}
-            onUploadStart={() => setUploadingBanner(true)}
-            onUploadEnd={() => setUploadingBanner(false)}
-            className="min-w-0 cursor-pointer"
-          >
-            {banner ? (
-              <ProfileBanner
-                banner={banner}
-                pubkey={account.pubkey}
-                className="h-28 w-full rounded-lg object-cover"
-              />
-            ) : (
-              <div className="h-28 w-full rounded-lg bg-muted" />
-            )}
-            <span className="q-word mt-2 inline-block">
-              {uploadingBanner
-                ? t('Uploading', { defaultValue: 'Uploading' })
-                : banner
-                  ? t('Change banner', { defaultValue: 'Change banner' })
-                  : t('Add a banner', { defaultValue: 'Add a banner' })}
             </span>
           </Uploader>
         </div>

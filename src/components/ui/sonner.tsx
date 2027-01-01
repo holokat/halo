@@ -31,7 +31,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
       toastOptions={{
         classNames: {
           toast:
-            'group toast group-[.toaster]:!bg-foreground group-[.toaster]:!text-background group-[.toaster]:!border-0 group-[.toaster]:!shadow-none group-[.toaster]:!rounded-[10px] group-[.toaster]:!text-[15px] group-[.toaster]:!font-sans',
+            'group toast group-[.toaster]:!bg-foreground group-[.toaster]:!text-background group-[.toaster]:!border-0 group-[.toaster]:!shadow-none group-[.toaster]:!rounded-[18px] group-[.toaster]:!text-[15px] group-[.toaster]:!font-sans',
           description: 'group-[.toast]:!text-background/70',
           actionButton:
             'group-[.toast]:!bg-transparent group-[.toast]:!text-background group-[.toast]:!underline group-[.toast]:!underline-offset-4',

@@ -1,4 +1,5 @@
-import { SettingsSection } from '@/components/Settings'
+import RelayIcon from '@/components/RelayIcon'
+import { RemoveButton, SettingsSection } from '@/components/Settings'
 import { toRelay } from '@/lib/link'
 import { SecondaryPageLink } from '@/PageManager'
 import { normalizeUrl, simplifyUrl } from '@/lib/url'
@@ -276,7 +277,7 @@ export default function MailboxSetting({
       {lines('write')}
 
       <SettingsSection title={t('Message delivery')}>
-        <p className="mb-3 text-muted-foreground">
+        <p className="s-intro">
           {t(
             'These inbox relays are published so other Nostr apps know where to deliver private events.'
           )}
@@ -329,14 +330,13 @@ function RelayLine({
 
   return (
     <div className="q-line">
-      <SecondaryPageLink to={toRelay(url)} className="hover:underline">
-        {simplifyUrl(url)}
+      <SecondaryPageLink to={toRelay(url)} className="s-relay">
+        <RelayIcon url={url} className="size-8" />
+        <span>{simplifyUrl(url)}</span>
       </SecondaryPageLink>
       <div className="q-row">
         {children}
-        <button type="button" className="q-w" onClick={onRemove}>
-          {t('Remove')}
-        </button>
+        <RemoveButton name={simplifyUrl(url)} onClick={onRemove} />
       </div>
     </div>
   )

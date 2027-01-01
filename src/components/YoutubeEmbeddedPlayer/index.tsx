@@ -1,3 +1,5 @@
+import '@/styles/video.css'
+import { IconPlay } from '@central-icons-react/round-filled-radius-2-stroke-1.5/IconPlay'
 import { cn } from '@/lib/utils'
 import { MEDIA_STYLE } from '@/constants'
 import { useContentPolicy } from '@/providers/ContentPolicyProvider'
@@ -196,7 +198,7 @@ export default function YoutubeEmbeddedPlayer({
       ) : (
         <button
           type="button"
-          className="q-video-start"
+          className="q-video-start v-press"
           aria-label={t('Play YouTube video', { defaultValue: 'Play YouTube video' })}
           onPointerEnter={warmUpPlayer}
           onClick={(e) => {
@@ -210,7 +212,9 @@ export default function YoutubeEmbeddedPlayer({
             loading="lazy"
             decoding="async"
           />
-          <span>{t('Play', { defaultValue: 'Play' })}</span>
+          <span className="v-halo">
+            <IconPlay />
+          </span>
         </button>
       )}
     </div>

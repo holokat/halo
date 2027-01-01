@@ -1,0 +1,76 @@
+/* The top of a profile: a photo in its halo, and the halo's rings trailing off into the page. */
+.ph {
+  --size: 148px;
+  --band: 15px;
+  --step: 25px;
+  --them: hsl(var(--secondary));
+  position: relative;
+  width: var(--size);
+  height: var(--size);
+  margin-bottom: 26px;
+}
+.ph > i {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.ph-ring {
+  border: calc(var(--band) + 20px) solid
+    color-mix(in srgb, var(--them) calc(62% - var(--i) * 10.5%), var(--bg));
+  transform: translateX(calc((var(--i) + 1) * var(--step)));
+  transition: transform calc(0.3s + var(--i) * 0.07s) cubic-bezier(0.2, 1.2, 0.4, 1);
+  animation: ph-trail calc(0.55s + var(--i) * 0.08s) cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+[dir='rtl'] .ph {
+  --step: -25px;
+}
+@keyframes ph-trail {
+  from {
+    transform: none;
+  }
+}
+.ph-halo {
+  border: var(--band) solid var(--ink);
+  transition: border-color 0.35s;
+}
+.ph[data-worn='true'] .ph-halo {
+  border-color: var(--them);
+}
+.ph-photo {
+  position: absolute;
+  inset: var(--band);
+  border-radius: 50%;
+  background: var(--bg);
+}
+.ph-photo > * {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+@media (hover: hover) {
+  .ph:hover {
+    --step: 32px;
+  }
+  [dir='rtl'] .ph:hover {
+    --step: -32px;
+  }
+}
+@media (max-width: 768px) {
+  .ph {
+    --size: 116px;
+    --band: 12px;
+    --step: 20px;
+    margin-bottom: 20px;
+  }
+  [dir='rtl'] .ph {
+    --step: -20px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ph * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

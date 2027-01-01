@@ -91,7 +91,7 @@ export default function InviteShareWindow({ pubkey, open, setOpen }: TInviteShar
       ) : (
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogContent
-            style={{ borderRadius: 20 }}
+            style={{ borderRadius: 'var(--window-radius)' }}
             aria-describedby={undefined}
             className="w-[min(880px,94vw)] max-w-none overflow-hidden p-0 outline-none"
             onOpenAutoFocus={(e) => {

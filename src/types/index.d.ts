@@ -155,8 +155,6 @@ export type TPrimaryColor =
   | 'PINK'
   | 'ROSE'
 
-export type TFontFamily = keyof typeof import('@/constants').FONT_FAMILIES
-
 export type TPostButtonStyle = 'filled' | 'outlined'
 
 export type TLogoStyle = 'image' | 'text' | 'emoji'
@@ -191,6 +189,8 @@ export type TDraftEvent = Pick<Event, 'content' | 'created_at' | 'kind' | 'tags'
 
 export type TNip07 = {
   getPublicKey: () => Promise<string>
+  /** hal tells Halo what somebody called the identity they use here. It never asks anything. */
+  peekIdentity?: () => Promise<{ pubkey: string; name: string } | null>
   signEvent: (draftEvent: TDraftEvent) => Promise<VerifiedEvent>
   nip04?: {
     encrypt?: (pubkey: string, plainText: string) => Promise<string>

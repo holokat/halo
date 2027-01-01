@@ -71,6 +71,25 @@
       name="twitter:image:alt"
       content="The word halo in large white letters, its o rising up in coral steps to become a halo"
     />
+    <script>
+      // A file of the app that won't load would leave an empty page. Try once more in a moment.
+      addEventListener(
+        'error',
+        function (event) {
+          var file = event.target && (event.target.src || event.target.href)
+          if (!/\/assets\/index-/.test(file || '') || !navigator.onLine) return
+          try {
+            var key = 'halo:chunk-reload-attempted'
+            if (Date.now() - Number(sessionStorage.getItem(key) || 0) < 60000) return
+            sessionStorage.setItem(key, String(Date.now()))
+            setTimeout(function () {
+              location.reload()
+            }, 1500)
+          } catch (e) {}
+        },
+        true
+      )
+    </script>
   </head>
   <body>
     <div id="root"></div>

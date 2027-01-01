@@ -1,23 +1,11 @@
 import HideUntrustedContentButton from '@/components/HideUntrustedContentButton'
 import NotificationList from '@/components/NotificationList'
 import PrimaryPageLayout from '@/layouts/PrimaryPageLayout'
-import { usePrimaryPage } from '@/PageManager'
-
-import { forwardRef, useEffect, useRef } from 'react'
+import { forwardRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 const NotificationListPage = forwardRef((_, ref) => {
   const { t } = useTranslation()
-  const { current } = usePrimaryPage()
-  const firstRenderRef = useRef(true)
-  const notificationListRef = useRef<{ refresh: () => void }>(null)
-
-  useEffect(() => {
-    if (current === 'notifications' && !firstRenderRef.current) {
-      notificationListRef.current?.refresh()
-    }
-    firstRenderRef.current = false
-  }, [current])
 
   return (
     <PrimaryPageLayout
@@ -27,7 +15,7 @@ const NotificationListPage = forwardRef((_, ref) => {
       left={null}
       controls={<HideUntrustedContentButton type="notifications" />}
     >
-      <NotificationList ref={notificationListRef} />
+      <NotificationList />
     </PrimaryPageLayout>
   )
 })

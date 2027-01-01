@@ -18,6 +18,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { toProfile, toSettings } from '@/lib/link'
@@ -153,14 +154,15 @@ export default function AccountMenu() {
           >
             {trigger}
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" sideOffset={10} className="min-w-56">
+          <DropdownMenuContent align="end" sideOffset={10} className="min-w-56 max-w-72">
+            {pubkey && (
+              <DropdownMenuLabel className="text-base">
+                <SimpleUsername userId={pubkey} className="truncate" />
+              </DropdownMenuLabel>
+            )}
             {items.map((item) => (
-              <DropdownMenuItem
-                key={item.label}
-                className="gap-3 [&_svg]:size-[19px]"
-                onSelect={() => setTimeout(item.run, 0)}
-              >
-                <item.icon className="text-muted-foreground" />
+              <DropdownMenuItem key={item.label} onSelect={() => setTimeout(item.run, 0)}>
+                <item.icon />
                 {item.label}
               </DropdownMenuItem>
             ))}

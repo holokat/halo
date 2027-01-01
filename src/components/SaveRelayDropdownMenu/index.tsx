@@ -1,3 +1,8 @@
+import { askText } from '@/lib/ask'
+import { IconPlusLarge } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconPlusLarge'
+import { IconTrashCan } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconTrashCan'
+import { IconFolder1 } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconFolder1'
+import { IconServer1 } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconServer1'
 import {
   Drawer,
   DrawerContent,
@@ -119,6 +124,7 @@ function RelayItem({ urls }: { urls: string[] }) {
   if (isSmallScreen) {
     return (
       <DrawerMenuItem onClick={handleClick}>
+        {saved ? <IconTrashCan /> : <IconServer1 />}
         {saved
           ? t('Remove from saved relays', { defaultValue: 'Remove from saved relays' })
           : t('Saved relays', { defaultValue: 'Saved relays' })}
@@ -127,7 +133,8 @@ function RelayItem({ urls }: { urls: string[] }) {
   }
 
   return (
-    <DropdownMenuItem className="flex gap-2" onClick={handleClick}>
+    <DropdownMenuItem onClick={handleClick}>
+      {saved ? <IconTrashCan /> : <IconServer1 />}
       {saved
         ? t('Remove from saved relays', { defaultValue: 'Remove from saved relays' })
         : t('Saved relays', { defaultValue: 'Saved relays' })}
@@ -163,6 +170,7 @@ function RelaySetItem({ set, urls }: { set: TRelaySet; urls: string[] }) {
   if (isSmallScreen) {
     return (
       <DrawerMenuItem onClick={handleClick}>
+        {saved ? <IconTrashCan /> : <IconFolder1 />}
         {saved
           ? t('Remove from {{name}}', { name: set.name, defaultValue: 'Remove from {{name}}' })
           : set.name}
@@ -171,7 +179,8 @@ function RelaySetItem({ set, urls }: { set: TRelaySet; urls: string[] }) {
   }
 
   return (
-    <DropdownMenuItem key={set.id} className="flex gap-2" onClick={handleClick}>
+    <DropdownMenuItem key={set.id} onClick={handleClick}>
+      {saved ? <IconTrashCan /> : <IconFolder1 />}
       {saved
         ? t('Remove from {{name}}', { name: set.name, defaultValue: 'Remove from {{name}}' })
         : set.name}
@@ -185,20 +194,34 @@ function SaveToNewSet({ urls }: { urls: string[] }) {
   const { pubkey, startLogin } = useNostr()
   const { createRelaySet } = useFavoriteRelays()
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!pubkey) {
       startLogin()
       return
     }
-    const newSetName = prompt(t('Enter a name for the new relay set'))
+    const newSetName = await askText({
+      title: t('Save to a new relay set'),
+      label: t('Enter a name for the new relay set'),
+      yes: t('Save', { defaultValue: 'Save' })
+    })
     if (newSetName) {
       createRelaySet(newSetName, urls)
     }
   }
 
   if (isSmallScreen) {
-    return <DrawerMenuItem onClick={handleSave}>{t('Save to a new relay set')}</DrawerMenuItem>
+    return (
+      <DrawerMenuItem onClick={handleSave}>
+        <IconPlusLarge />
+        {t('Save to a new relay set')}
+      </DrawerMenuItem>
+    )
   }
 
-  return <DropdownMenuItem onClick={handleSave}>{t('Save to a new relay set')}</DropdownMenuItem>
+  return (
+    <DropdownMenuItem onClick={handleSave}>
+      <IconPlusLarge />
+      {t('Save to a new relay set')}
+    </DropdownMenuItem>
+  )
 }

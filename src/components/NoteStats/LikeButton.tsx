@@ -6,6 +6,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useNoteStatsById } from '@/hooks/useNoteStatsById'
+import { pop, ripple, scatter } from '@/lib/joy'
 import { getWeightedReactionCount, isStandardLikeEmoji } from '@/lib/reaction'
 import { cn } from '@/lib/utils'
 import { useNostr } from '@/providers/NostrProvider'
@@ -84,6 +85,7 @@ export default function LikeButton({ event }: { event: Event }) {
   const incrementTimerRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const indicatorFadeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const indicatorHideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const buttonRef = useRef<HTMLButtonElement>(null)
   const noteStats = useNoteStatsById(event.id)
   const { myLastReaction, likeCount } = useMemo(() => {
     const stats = noteStats || {}
@@ -178,6 +180,8 @@ export default function LikeButton({ event }: { event: Event }) {
           bonusCount
         })
         setLiking(false)
+        // After the heart has filled in.
+        requestAnimationFrame(() => celebrate(bonusCount))
 
         void publishTask
           .catch((error) => {
@@ -192,6 +196,14 @@ export default function LikeButton({ event }: { event: Event }) {
         publishInFlightRef.current = false
       }
     })
+  }
+
+  const celebrate = (bonusCount: number) => {
+    const heart = buttonRef.current?.querySelector('svg, img, span')
+    if (!heart) return
+    pop(heart, 1.45)
+    ripple(heart, { size: 54 + Math.min(60, bonusCount * 4) })
+    scatter(heart, 5 + bonusCount)
   }
 
   const unlike = async (reaction: TNoteReaction) => {
@@ -225,6 +237,11 @@ export default function LikeButton({ event }: { event: Event }) {
 
     chargeStateRef.current.bonusCount = nextBonusCount
     setBoostBonusCount(nextBonusCount)
+
+    if (nextBonusCount % 2 === 1 && buttonRef.current) {
+      const heart = buttonRef.current.querySelector('svg')
+      if (heart) ripple(heart, { size: 38 + Math.min(70, nextBonusCount * 4) })
+    }
 
     if (nextBonusCount > 1 && nextBonusCount % 3 === 0) {
       triggerHaptic(4)
@@ -341,9 +358,11 @@ export default function LikeButton({ event }: { event: Event }) {
     : t('Like')
   const trigger = (
     <button
+      ref={buttonRef}
       type="button"
       className="relative"
       data-act="like"
+      data-charging={isBoostActive}
       title={t('Like')}
       aria-label={label}
       disabled={liking}

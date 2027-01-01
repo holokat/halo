@@ -1,5 +1,6 @@
 import './index.css'
 import './styles/quiet.css'
+import './styles/joy.css'
 import './styles/cinema.css'
 
 import { Toaster } from '@/components/ui/sonner'
@@ -18,8 +19,6 @@ import { DistractionFreeModeProvider } from '@/providers/DistractionFreeModeProv
 import { FavoriteRelaysProvider } from '@/providers/FavoriteRelaysProvider'
 import { FeedProvider } from '@/providers/FeedProvider'
 import { FollowListProvider } from '@/providers/FollowListProvider'
-import { FontFamilyProvider } from '@/providers/FontFamilyProvider'
-import { FontSizeProvider } from '@/providers/FontSizeProvider'
 import { TitleFontSizeProvider } from '@/providers/TitleFontSizeProvider'
 import { KindFilterProvider } from '@/providers/KindFilterProvider'
 import { LayoutModeProvider } from '@/providers/LayoutModeProvider'
@@ -54,6 +53,8 @@ import { CollapseLongNotesProvider } from '@/providers/CollapseLongNotesProvider
 import { LiveStreamPopoutProvider } from '@/providers/LiveStreamPopoutProvider'
 import { SpamFilterProvider } from '@/providers/SpamFilterProvider'
 
+import AskWindow from './components/AskWindow'
+import NameOffer from './components/NameOffer'
 import { AppWithListPreview } from './components/AppWithListPreview'
 
 export default function App(): JSX.Element {
@@ -62,100 +63,98 @@ export default function App(): JSX.Element {
       <ColorPaletteProvider>
         <PageThemeProvider>
           <PrimaryColorProvider>
-            <FontSizeProvider>
-              <TitleFontSizeProvider>
-                <FontFamilyProvider>
-                  <RTLProvider>
-                    <ButtonRadiusProvider>
-                      <PostButtonStyleProvider>
-                        <CardRadiusProvider>
-                          <MediaRadiusProvider>
-                            <LayoutModeProvider>
-                              <MediaStyleProvider>
-                                <DeckViewProvider>
-                                  <CompactSidebarProvider>
-                                    <LogoStyleProvider>
-                                      <LogoFontSizeProvider>
-                                        <DistractionFreeModeProvider>
-                                          <MenuItemsProvider>
-                                            <ReadsVisibilityProvider>
-                                              <ListsVisibilityProvider>
-                                                <ScreenSizeProvider>
-                                                  <DeletedEventProvider>
-                                                    <NostrProvider>
-                                                      <ListsProvider>
-                                                        <TextOnlyModeProvider>
-                                                          <LowBandwidthModeProvider>
-                                                            <DisableAvatarAnimationsProvider>
-                                                              <CollapseLongNotesProvider>
-                                                                <NoteExpirationProvider>
-                                                                  <DefaultReactionEmojisProvider>
-                                                                    <FavoriteRelaysProvider>
-                                                                      <FollowListProvider>
-                                                                        <SpamFilterProvider>
-                                                                          <MuteListProvider>
-                                                                            <UserTrustProvider>
-                                                                              <ContentPolicyProvider>
-                                                                                <BookmarksProvider>
-                                                                                  <PinListProvider>
-                                                                                    <PinnedRepliesProvider>
-                                                                                      <CustomFeedsProvider>
-                                                                                        <NewsFeedSettingsProvider>
-                                                                                          <FeedProvider>
-                                                                                            <ReplyProvider>
-                                                                                              <MediaUploadServiceProvider>
-                                                                                                <KindFilterProvider>
-                                                                                                  <MediaOnlyProvider>
-                                                                                                    <UserPreferencesProvider>
-                                                                                                      <LiveStreamPopoutProvider>
-                                                                                                        <AppWithListPreview />
-                                                                                                        <Toaster />
-                                                                                                      </LiveStreamPopoutProvider>
-                                                                                                    </UserPreferencesProvider>
-                                                                                                  </MediaOnlyProvider>
-                                                                                                </KindFilterProvider>
-                                                                                              </MediaUploadServiceProvider>
-                                                                                            </ReplyProvider>
-                                                                                          </FeedProvider>
-                                                                                        </NewsFeedSettingsProvider>
-                                                                                      </CustomFeedsProvider>
-                                                                                    </PinnedRepliesProvider>
-                                                                                  </PinListProvider>
-                                                                                </BookmarksProvider>
-                                                                              </ContentPolicyProvider>
-                                                                            </UserTrustProvider>
-                                                                          </MuteListProvider>
-                                                                        </SpamFilterProvider>
-                                                                      </FollowListProvider>
-                                                                    </FavoriteRelaysProvider>
-                                                                  </DefaultReactionEmojisProvider>
-                                                                </NoteExpirationProvider>
-                                                              </CollapseLongNotesProvider>
-                                                            </DisableAvatarAnimationsProvider>
-                                                          </LowBandwidthModeProvider>
-                                                        </TextOnlyModeProvider>
-                                                      </ListsProvider>
-                                                    </NostrProvider>
-                                                  </DeletedEventProvider>
-                                                </ScreenSizeProvider>
-                                              </ListsVisibilityProvider>
-                                            </ReadsVisibilityProvider>
-                                          </MenuItemsProvider>
-                                        </DistractionFreeModeProvider>
-                                      </LogoFontSizeProvider>
-                                    </LogoStyleProvider>
-                                  </CompactSidebarProvider>
-                                </DeckViewProvider>
-                              </MediaStyleProvider>
-                            </LayoutModeProvider>
-                          </MediaRadiusProvider>
-                        </CardRadiusProvider>
-                      </PostButtonStyleProvider>
-                    </ButtonRadiusProvider>
-                  </RTLProvider>
-                </FontFamilyProvider>
-              </TitleFontSizeProvider>
-            </FontSizeProvider>
+            <TitleFontSizeProvider>
+              <RTLProvider>
+                <ButtonRadiusProvider>
+                  <PostButtonStyleProvider>
+                    <CardRadiusProvider>
+                      <MediaRadiusProvider>
+                        <LayoutModeProvider>
+                          <MediaStyleProvider>
+                            <DeckViewProvider>
+                              <CompactSidebarProvider>
+                                <LogoStyleProvider>
+                                  <LogoFontSizeProvider>
+                                    <DistractionFreeModeProvider>
+                                      <MenuItemsProvider>
+                                        <ReadsVisibilityProvider>
+                                          <ListsVisibilityProvider>
+                                            <ScreenSizeProvider>
+                                              <DeletedEventProvider>
+                                                <NostrProvider>
+                                                  <ListsProvider>
+                                                    <TextOnlyModeProvider>
+                                                      <LowBandwidthModeProvider>
+                                                        <DisableAvatarAnimationsProvider>
+                                                          <CollapseLongNotesProvider>
+                                                            <NoteExpirationProvider>
+                                                              <DefaultReactionEmojisProvider>
+                                                                <FavoriteRelaysProvider>
+                                                                  <FollowListProvider>
+                                                                    <SpamFilterProvider>
+                                                                      <MuteListProvider>
+                                                                        <UserTrustProvider>
+                                                                          <ContentPolicyProvider>
+                                                                            <BookmarksProvider>
+                                                                              <PinListProvider>
+                                                                                <PinnedRepliesProvider>
+                                                                                  <CustomFeedsProvider>
+                                                                                    <NewsFeedSettingsProvider>
+                                                                                      <FeedProvider>
+                                                                                        <ReplyProvider>
+                                                                                          <MediaUploadServiceProvider>
+                                                                                            <KindFilterProvider>
+                                                                                              <MediaOnlyProvider>
+                                                                                                <UserPreferencesProvider>
+                                                                                                  <LiveStreamPopoutProvider>
+                                                                                                    <AppWithListPreview />
+                                                                                                    <AskWindow />
+                                                                                                    <NameOffer />
+                                                                                                    <Toaster />
+                                                                                                  </LiveStreamPopoutProvider>
+                                                                                                </UserPreferencesProvider>
+                                                                                              </MediaOnlyProvider>
+                                                                                            </KindFilterProvider>
+                                                                                          </MediaUploadServiceProvider>
+                                                                                        </ReplyProvider>
+                                                                                      </FeedProvider>
+                                                                                    </NewsFeedSettingsProvider>
+                                                                                  </CustomFeedsProvider>
+                                                                                </PinnedRepliesProvider>
+                                                                              </PinListProvider>
+                                                                            </BookmarksProvider>
+                                                                          </ContentPolicyProvider>
+                                                                        </UserTrustProvider>
+                                                                      </MuteListProvider>
+                                                                    </SpamFilterProvider>
+                                                                  </FollowListProvider>
+                                                                </FavoriteRelaysProvider>
+                                                              </DefaultReactionEmojisProvider>
+                                                            </NoteExpirationProvider>
+                                                          </CollapseLongNotesProvider>
+                                                        </DisableAvatarAnimationsProvider>
+                                                      </LowBandwidthModeProvider>
+                                                    </TextOnlyModeProvider>
+                                                  </ListsProvider>
+                                                </NostrProvider>
+                                              </DeletedEventProvider>
+                                            </ScreenSizeProvider>
+                                          </ListsVisibilityProvider>
+                                        </ReadsVisibilityProvider>
+                                      </MenuItemsProvider>
+                                    </DistractionFreeModeProvider>
+                                  </LogoFontSizeProvider>
+                                </LogoStyleProvider>
+                              </CompactSidebarProvider>
+                            </DeckViewProvider>
+                          </MediaStyleProvider>
+                        </LayoutModeProvider>
+                      </MediaRadiusProvider>
+                    </CardRadiusProvider>
+                  </PostButtonStyleProvider>
+                </ButtonRadiusProvider>
+              </RTLProvider>
+            </TitleFontSizeProvider>
           </PrimaryColorProvider>
         </PageThemeProvider>
       </ColorPaletteProvider>

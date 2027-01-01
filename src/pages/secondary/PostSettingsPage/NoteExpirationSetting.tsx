@@ -1,3 +1,4 @@
+import { IconHourglass } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconHourglass'
 import { SettingRow } from '@/components/Settings'
 import {
   Select,
@@ -28,6 +29,7 @@ export default function NoteExpirationSetting() {
   return (
     <SettingRow
       id="note-expiration"
+      icon={IconHourglass}
       stack
       label={t('Default Note Expiration')}
       about={t('Set the default expiration time for your notes (NIP-40)')}
@@ -48,11 +50,11 @@ export default function NoteExpirationSetting() {
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="day">Day</SelectItem>
-            <SelectItem value="week">Week</SelectItem>
-            <SelectItem value="month">Month</SelectItem>
-            <SelectItem value="year">Year</SelectItem>
-            <SelectItem value="never">Never</SelectItem>
+            <SelectItem value="day">{t('Day', { defaultValue: 'Day' })}</SelectItem>
+            <SelectItem value="week">{t('Week', { defaultValue: 'Week' })}</SelectItem>
+            <SelectItem value="month">{t('Month', { defaultValue: 'Month' })}</SelectItem>
+            <SelectItem value="year">{t('Year', { defaultValue: 'Year' })}</SelectItem>
+            <SelectItem value="never">{t('Never', { defaultValue: 'Never' })}</SelectItem>
           </SelectContent>
         </Select>
       </div>

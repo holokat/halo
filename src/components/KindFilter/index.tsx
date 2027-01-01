@@ -7,6 +7,7 @@ import { ExtendedKind, POLL_KINDS } from '@/constants'
 import { useKindFilter } from '@/providers/KindFilterProvider'
 import { useMediaOnly } from '@/providers/MediaOnlyProvider'
 import { useScreenSize } from '@/providers/ScreenSizeProvider'
+import { IconSettingsSliderHor } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconSettingsSliderHor'
 import { kinds } from 'nostr-tools'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -87,7 +88,9 @@ export default function KindFilter({
   const trigger = (
     <button
       type="button"
-      className="q-w"
+      className="q-i q-i-small"
+      data-tip={t('Filter')}
+      aria-label={t('Filter')}
       data-on={isDifferentFromSaved || open}
       onClick={() => {
         if (isSmallScreen) {
@@ -95,7 +98,7 @@ export default function KindFilter({
         }
       }}
     >
-      {t('Filter')}
+      <IconSettingsSliderHor size={20} aria-hidden />
     </button>
   )
 

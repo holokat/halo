@@ -1,3 +1,4 @@
+import { IconClock } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconClock'
 import Note from '@/components/Note'
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from '@/components/ui/drawer'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -76,15 +77,17 @@ export function ScheduledBanner({
 
   return (
     <div className="q-write-line">
-      <div className="min-w-0">
+      <span className="flex min-w-0 items-center gap-2.5">
+        <IconClock className="size-5 shrink-0 text-primary" />
         <span className="truncate">
-          {t('Scheduled for {{time}}', {
-            time: formatScheduledDateTime(scheduledFor)
+          {t('Goes out {{time}}', {
+            time: formatScheduledDateTime(scheduledFor),
+            defaultValue: 'Goes out {{time}}'
           })}
         </span>
-      </div>
+      </span>
       <button type="button" className="q-w" onClick={onClear}>
-        {t('Clear')}
+        {t('Send now instead', { defaultValue: 'Send now instead' })}
       </button>
     </div>
   )

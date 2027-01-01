@@ -1,3 +1,4 @@
+import { IconCloudUpload } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconCloudUpload'
 import { SettingRow } from '@/components/Settings'
 import {
   Select,
@@ -34,7 +35,11 @@ export default function MediaUploadServiceSetting() {
 
   return (
     <>
-      <SettingRow id="media-upload-service-select" label={t('Media upload service')}>
+      <SettingRow
+        id="media-upload-service-select"
+        icon={IconCloudUpload}
+        label={t('Media upload service')}
+      >
         <Select
           defaultValue={DEFAULT_NIP_96_SERVICE}
           value={selectedValue}

@@ -14,8 +14,9 @@ import { useScreenSize } from '@/providers/ScreenSizeProvider'
 import storage from '@/services/local-storage.service'
 import postEditorCache from '@/services/post-editor-cache.service'
 import postEditor from '@/services/post-editor.service'
+import scheduledPostsService, { type TScheduledPost } from '@/services/scheduled-posts.service'
 import { Event } from 'nostr-tools'
-import { Dispatch, useCallback, useMemo, useState } from 'react'
+import { Dispatch, useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import PostContent from './PostContent'
@@ -29,6 +30,7 @@ export default function PostEditor({
   open,
   setOpen,
   openFrom,
+  scheduledPost,
   onPosted
 }: {
   defaultContent?: string
@@ -38,6 +40,8 @@ export default function PostEditor({
   open: boolean
   setOpen: Dispatch<boolean>
   openFrom?: string[]
+  /** A waiting note to change, laid out with openScheduledPost. */
+  scheduledPost?: TScheduledPost
   onPosted?: () => void
 }) {
   const { t } = useTranslation()
@@ -47,64 +51,74 @@ export default function PostEditor({
   const [additionalRelayUrls, setAdditionalRelayUrls] = useState<string[]>([])
   const draftOwnerPubkey = account?.pubkey ?? pubkey ?? null
 
+  const scheduledId = scheduledPost?.id
+  const cacheKey = useMemo(
+    () => ({ defaultContent, parentEvent, scheduledId }),
+    [defaultContent, parentEvent, scheduledId]
+  )
+
+  // Nothing is sent while it is being changed.
+  useEffect(() => {
+    if (open && scheduledId) return scheduledPostsService.holdScheduledPost(scheduledId)
+  }, [open, scheduledId])
+
+  /** Keeps what is being written as a draft. Returns whether there was anything to keep. */
+  const putAway = useCallback(() => {
+    const rawContent = postEditorCache.getPostContentCache(cacheKey)
+    const settings = postEditorCache.getPostSettingsCache(cacheKey)
+    const content = Array.isArray(rawContent)
+      ? { type: 'doc', content: rawContent }
+      : (rawContent ?? '')
+    const previewText =
+      typeof content === 'string' ? content.trim() : parseEditorJsonToText(content).trim()
+    const defaultText = defaultContent.trim()
+    const hasPollContent =
+      !!settings?.isPoll &&
+      normalizePollCreateData(settings.pollCreateData).options.some(
+        (option) => option.label.trim() || option.image
+      )
+    const hasMeaningfulDraft =
+      (previewText.length > 0 && previewText !== defaultText) ||
+      (settings?.images?.length ?? 0) > 0 ||
+      hasPollContent
+
+    if (!hasMeaningfulDraft || !draftOwnerPubkey) return false
+
+    storage.saveLocalPostDraft(
+      {
+        id: settings?.activeLocalDraftId ?? undefined,
+        content,
+        previewText,
+        images: settings?.images ?? [],
+        isNsfw: settings?.isNsfw ?? false,
+        isPoll: settings?.isPoll ?? false,
+        pollCreateData: normalizePollCreateData(settings?.pollCreateData),
+        addClientTag: settings?.addClientTag ?? true,
+        scheduledFor: settings?.scheduledFor ?? null,
+        minPow: settings?.minPow ?? 0
+      },
+      draftOwnerPubkey
+    )
+    return true
+  }, [cacheKey, defaultContent, draftOwnerPubkey])
+
   const handleClose = useCallback(
     ({ saveLocalDraft = true }: { saveLocalDraft?: boolean } = {}) => {
       if (!saveLocalDraft) onPosted?.()
-      if (!saveLocalDraft || parentEvent) {
+      // A scheduled note that isn't saved stays as it was.
+      if (scheduledId) postEditorCache.clearPostCache(cacheKey)
+      if (!saveLocalDraft || parentEvent || scheduledId) {
         setOpen(false)
         return
       }
 
-      const rawContent = postEditorCache.getPostContentCache({ defaultContent, parentEvent })
-      const settings = postEditorCache.getPostSettingsCache({ defaultContent, parentEvent })
-      const content = Array.isArray(rawContent)
-        ? { type: 'doc', content: rawContent }
-        : (rawContent ?? '')
-      const previewText =
-        typeof content === 'string' ? content.trim() : parseEditorJsonToText(content).trim()
-      const defaultText = defaultContent.trim()
-      const hasPollContent =
-        !!settings?.isPoll &&
-        normalizePollCreateData(settings.pollCreateData).options.some(
-          (option) => option.label.trim() || option.image
-        )
-      const hasMeaningfulDraft =
-        (previewText.length > 0 && previewText !== defaultText) ||
-        (settings?.images?.length ?? 0) > 0 ||
-        hasPollContent
-
-      if (!hasMeaningfulDraft) {
-        postEditorCache.clearPostCache({ defaultContent, parentEvent })
-        setOpen(false)
-        return
-      }
-
-      if (!draftOwnerPubkey) {
-        setOpen(false)
-        return
-      }
-
-      storage.saveLocalPostDraft(
-        {
-          id: settings?.activeLocalDraftId ?? undefined,
-          content,
-          previewText,
-          images: settings?.images ?? [],
-          isNsfw: settings?.isNsfw ?? false,
-          isPoll: settings?.isPoll ?? false,
-          pollCreateData: normalizePollCreateData(settings?.pollCreateData),
-          addClientTag: settings?.addClientTag ?? true,
-          scheduledFor: settings?.scheduledFor ?? null,
-          minPow: settings?.minPow ?? 0
-        },
-        draftOwnerPubkey
-      )
-
-      postEditorCache.clearPostCache({ defaultContent, parentEvent })
-      toast.success(t('Saved to drafts', { defaultValue: 'Saved to drafts' }))
+      const isKept = putAway()
+      // Without an account there is nowhere to keep it, so it stays in the window for now.
+      if (isKept || draftOwnerPubkey) postEditorCache.clearPostCache(cacheKey)
+      if (isKept) toast.success(t('Saved to drafts', { defaultValue: 'Saved to drafts' }))
       setOpen(false)
     },
-    [defaultContent, draftOwnerPubkey, parentEvent, setOpen, t]
+    [cacheKey, draftOwnerPubkey, onPosted, parentEvent, putAway, scheduledId, setOpen, t]
   )
 
   const handleOpenChange = useCallback(
@@ -128,6 +142,8 @@ export default function PostEditor({
         quotedEvent={quotedEvent}
         close={handleClose}
         openFrom={openFrom}
+        scheduledPost={scheduledPost}
+        onPutAway={putAway}
         isMobileComposer={isSmallScreen}
         isProtectedEvent={isProtectedEvent}
         additionalRelayUrls={additionalRelayUrls}
@@ -143,6 +159,8 @@ export default function PostEditor({
     openFrom,
     isSmallScreen,
     handleClose,
+    putAway,
+    scheduledPost,
     isProtectedEvent,
     additionalRelayUrls
   ])
@@ -166,9 +184,7 @@ export default function PostEditor({
             }
           }}
         >
-          <DrawerTitle className="sr-only">
-            Post editor
-          </DrawerTitle>
+          <DrawerTitle className="sr-only">Post editor</DrawerTitle>
           <DrawerDescription className="hidden" />
           {content}
         </DrawerContent>
@@ -179,7 +195,7 @@ export default function PostEditor({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
-        className="q-write max-w-[720px] p-0"
+        className="q-write max-w-[940px] overflow-hidden p-0"
         withoutClose
         onEscapeKeyDown={(e) => {
           if (postEditor.isSuggestionPopupOpen) {
@@ -189,20 +205,18 @@ export default function PostEditor({
         }}
       >
         <ScrollArea className="h-full max-h-screen">
-          <div className="space-y-5 px-8 py-7">
-            <DialogHeader>
-              <DialogTitle>
-                <Title
-                  parentEvent={parentEvent}
-                  openFrom={openFrom}
-                  setIsProtectedEvent={setIsProtectedEvent}
-                  setAdditionalRelayUrls={setAdditionalRelayUrls}
-                />
-              </DialogTitle>
-              <DialogDescription className="hidden" />
-            </DialogHeader>
-            {content}
-          </div>
+          <DialogHeader className="sr-only">
+            <DialogTitle>
+              <Title
+                parentEvent={parentEvent}
+                openFrom={openFrom}
+                setIsProtectedEvent={setIsProtectedEvent}
+                setAdditionalRelayUrls={setAdditionalRelayUrls}
+              />
+            </DialogTitle>
+            <DialogDescription className="hidden" />
+          </DialogHeader>
+          {content}
         </ScrollArea>
       </DialogContent>
     </Dialog>

@@ -18,9 +18,8 @@ export const useButtonRadius = () => {
 }
 
 export function ButtonRadiusProvider({ children }: { children: React.ReactNode }) {
-  const [buttonRadius, setButtonRadiusState] = useState<number>(
-    storage.getButtonRadius() ?? DEFAULT_BUTTON_RADIUS
-  )
+  // There is no setting for this any more, so a value saved back when there was one is not used.
+  const [buttonRadius, setButtonRadiusState] = useState<number>(DEFAULT_BUTTON_RADIUS)
 
   const setButtonRadius = (radius: number) => {
     if (!BUTTON_RADIUS_VALUES.includes(radius as any)) {

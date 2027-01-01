@@ -52,6 +52,39 @@ const reloadWhenContextsChange = (): Plugin => ({
 })
 
 // https://vite.dev/config/
+/** The saved files of the browser. This file itself runs in Node, which has none. */
+declare const caches: {
+  keys(): Promise<string[]>
+  open(
+    name: string
+  ): Promise<{ match(url: string, how: { ignoreSearch: boolean }): Promise<Response | undefined> }>
+}
+
+/**
+ * Runs inside the service worker, so it can't use anything from outside itself. A visit gets the
+ * page that is live now. The saved one, whose files are all saved with it, is for when there is no
+ * connection or it stalls.
+ */
+const openNewestPage = async ({ request }: { request: Request }) => {
+  const live = fetch(request)
+  live.catch(() => undefined)
+  try {
+    const page = await Promise.race([
+      live,
+      new Promise<undefined>((resolve) => setTimeout(() => resolve(undefined), 3000))
+    ])
+    if (page && page.status < 500) return page
+  } catch {
+    // No connection.
+  }
+  for (const name of await caches.keys()) {
+    if (!name.includes('precache')) continue
+    const saved = await (await caches.open(name)).match('/index.html', { ignoreSearch: true })
+    if (saved) return saved
+  }
+  return live
+}
+
 export default defineConfig({
   esbuild: {
     // Translation files are incrementally maintained and may contain duplicate keys.
@@ -83,7 +116,7 @@ export default defineConfig({
     react(),
     reloadWhenContextsChange(),
     VitePWA({
-      // A new version waits for the next visit: see src/lib/app-update.ts.
+      // Every visit opens the newest page. Open pages keep their files: see src/lib/app-update.ts.
       registerType: 'prompt',
       injectRegister: 'script',
       workbox: {
@@ -96,10 +129,19 @@ export default defineConfig({
           '**/assets/{ar,de,es,fa,fr,hi,it,ja,ko,pl,pt-BR,pt-PT,ru,th,zh}-*.js',
           'nspam/**',
           'og/**',
-          'voice/**'
+          'voice/**',
+          'translate/**'
         ],
         cleanupOutdatedCaches: true,
+        // Saved files start afresh under this name. Some browsers hold files saved in the moments after
+        // a release, when the home page was sent in their place, and would use them forever.
+        cacheId: 'halo-2',
+        importScripts: ['worker-rescue.js'],
+        // Pages come from openNewestPage, not straight from the saved copy.
+        navigateFallback: null,
+        directoryIndex: 'pages-are-not-served-from-here',
         runtimeCaching: [
+          { urlPattern: ({ request }) => request.mode === 'navigate', handler: openNewestPage },
           {
             urlPattern: /\/assets\/.*\.js$/,
             handler: 'CacheFirst',
@@ -122,20 +164,6 @@ export default defineConfig({
             urlPattern: /\/nspam\/.*/,
             handler: 'StaleWhileRevalidate',
             options: { cacheName: 'halo-nspam' }
-          },
-          {
-            urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/,
-            handler: 'StaleWhileRevalidate',
-            options: { cacheName: 'halo-font-css' }
-          },
-          {
-            urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'halo-fonts',
-              cacheableResponse: { statuses: [0, 200] },
-              expiration: { maxEntries: 30, maxAgeSeconds: 60 * 60 * 24 * 365 }
-            }
           }
         ]
       },

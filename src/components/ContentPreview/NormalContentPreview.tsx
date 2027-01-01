@@ -13,10 +13,6 @@ export default function NormalContentPreview({
   const emojiInfos = useMemo(() => getEmojiInfosFromEmojiTags(event?.tags), [event])
 
   return (
-    <Content
-      content={event.content}
-      className={className}
-      emojiInfos={emojiInfos}
-    />
+    <Content content={event.content} event={event} className={className} emojiInfos={emojiInfos} />
   )
 }

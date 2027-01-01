@@ -9,6 +9,7 @@ import { randomString } from '@/lib/random'
 import { getStorageJson, setStorageJson } from '@/services/local-storage/persistence'
 import { TDraftEvent, TPublishOptions, TPollCreateData, TSignerType } from '@/types'
 import dayjs from 'dayjs'
+import type { JSONContent } from '@tiptap/react'
 import { Event, kinds } from 'nostr-tools'
 import type { ImageAttachment } from './post-editor-cache.service'
 
@@ -23,6 +24,8 @@ export type TScheduledPostExpirationSetting = {
 
 export type TScheduledPostPayload = {
   text: string
+  /** The same words as the note window holds them, for changing the note later. */
+  content?: JSONContent
   images: ImageAttachment[]
   mentions: string[]
   parentEvent?: Event
@@ -116,6 +119,7 @@ function normalizeScheduledPost(post: Partial<TScheduledPost>): TScheduledPost |
     lastError: typeof post.lastError === 'string' ? post.lastError : undefined,
     payload: {
       text: typeof payload.text === 'string' ? payload.text : '',
+      content: payload.content?.type === 'doc' ? payload.content : undefined,
       images: Array.isArray(payload.images)
         ? payload.images
             .filter(
@@ -195,10 +199,20 @@ class ScheduledPostsService {
   static instance: ScheduledPostsService
 
   private scheduledPosts: TScheduledPost[] | null = null
+  /** A note that is open for changes waits, even when its time comes. */
+  private held = new Set<string>()
 
   constructor() {
     if (!ScheduledPostsService.instance) {
       ScheduledPostsService.instance = this
+      // Another tab may have scheduled, changed or sent one.
+      if (typeof window !== 'undefined') {
+        window.addEventListener('storage', ({ key }) => {
+          if (key !== StorageKey.SCHEDULED_POSTS) return
+          this.scheduledPosts = null
+          this.emitChange()
+        })
+      }
     }
 
     return ScheduledPostsService.instance
@@ -263,6 +277,50 @@ class ScheduledPostsService {
     return cloneValue(scheduledPost)
   }
 
+  /** Changes what a note says or when it goes out, and forgets earlier failed tries. */
+  updateScheduledPost(
+    id: string,
+    { payload, scheduledFor }: { payload?: TScheduledPostPayload; scheduledFor?: number }
+  ) {
+    this.ensureLoaded()
+    let isFound = false
+    this.scheduledPosts = sortScheduledPosts(
+      (this.scheduledPosts ?? []).map((post) => {
+        if (post.id !== id) return post
+        isFound = true
+        return (
+          normalizeScheduledPost({
+            ...post,
+            attempts: 0,
+            lastAttemptAt: undefined,
+            lastError: undefined,
+            payload: payload ? cloneValue(payload) : post.payload,
+            scheduledFor: scheduledFor ?? post.scheduledFor
+          }) ?? post
+        )
+      })
+    )
+    if (isFound) this.persist()
+    return isFound
+  }
+
+  /** Puts a note back that was just deleted. */
+  restoreScheduledPost(post: TScheduledPost) {
+    this.ensureLoaded()
+    if (this.scheduledPosts?.some(({ id }) => id === post.id)) return
+    this.scheduledPosts = sortScheduledPosts([...(this.scheduledPosts ?? []), cloneValue(post)])
+    this.persist()
+  }
+
+  holdScheduledPost(id: string) {
+    this.held.add(id)
+    this.emitChange()
+    return () => {
+      this.held.delete(id)
+      this.emitChange()
+    }
+  }
+
   removeScheduledPost(id: string) {
     this.ensureLoaded()
     this.scheduledPosts = (this.scheduledPosts ?? []).filter((post) => post.id !== id)
@@ -304,7 +362,7 @@ class ScheduledPostsService {
 
     return cloneValue(
       (this.scheduledPosts ?? []).filter((post) => {
-        if (post.accountPubkey !== accountPubkey) return false
+        if (post.accountPubkey !== accountPubkey || this.held.has(post.id)) return false
         if (post.scheduledFor > now) return false
         if (!post.lastAttemptAt) return true
 
@@ -318,7 +376,7 @@ class ScheduledPostsService {
 
     let nextRunAt: number | null = null
     for (const post of this.scheduledPosts ?? []) {
-      if (post.accountPubkey !== accountPubkey) continue
+      if (post.accountPubkey !== accountPubkey || this.held.has(post.id)) continue
 
       const retryReadyAt = post.lastAttemptAt
         ? post.lastAttemptAt + getScheduledPostRetryDelaySeconds(post.attempts)
@@ -378,6 +436,11 @@ class ScheduledPostsService {
             })
 
     if (payload.images.length > 0) {
+      // The note's text already gave its photos plain tags. What was attached knows more about them.
+      const attachedUrls = new Set(payload.images.map((image) => `url ${image.url}`))
+      draftEvent.tags = draftEvent.tags.filter(
+        ([name, ...items]) => name !== 'imeta' || !items.some((item) => attachedUrls.has(item))
+      )
       payload.images.forEach((image) => {
         draftEvent.tags.push(buildScheduledImageImetaTag(image))
       })

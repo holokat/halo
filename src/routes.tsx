@@ -27,6 +27,7 @@ const RelaySettingsPage = lazy(() => import('./pages/secondary/RelaySettingsPage
 const SearchPage = lazy(() => import('./pages/secondary/SearchPage'))
 const SettingsPage = lazy(() => import('./pages/secondary/SettingsPage'))
 const SettingsGroupPage = lazy(() => import('./pages/secondary/SettingsGroupPage'))
+const ScheduledPage = lazy(() => import('./pages/secondary/ScheduledPage'))
 const ScheduledPostsPage = lazy(() => import('./pages/secondary/ScheduledPostsPage'))
 const ListsIndexPage = lazy(() => import('./pages/secondary/ListsIndexPage'))
 const ListPage = lazy(() => import('./pages/secondary/ListPage'))
@@ -36,7 +37,7 @@ const LiveStreamPage = lazy(() => import('./pages/secondary/LiveStreamPage'))
 // Loading fallback component
 function PageLoadingFallback() {
   return (
-    <div className="flex flex-col gap-4 p-4">
+    <div className="q-late flex flex-col gap-4 p-4">
       <Skeleton className="h-8 w-48" />
       <Skeleton className="h-32 w-full" />
       <Skeleton className="h-24 w-full" />
@@ -88,6 +89,7 @@ const SuspendedRelaySettingsPage = withSuspense(RelaySettingsPage, 'RelaySetting
 const SuspendedSearchPage = withSuspense(SearchPage, 'SearchPage')
 const SuspendedSettingsPage = withSuspense(SettingsPage, 'SettingsPage')
 const SuspendedSettingsGroupPage = withSuspense(SettingsGroupPage, 'SettingsGroupPage')
+const SuspendedScheduledPage = withSuspense(ScheduledPage, 'ScheduledPage')
 const SuspendedScheduledPostsPage = withSuspense(ScheduledPostsPage, 'ScheduledPostsPage')
 const SuspendedListsIndexPage = withSuspense(ListsIndexPage, 'ListsIndexPage')
 const SuspendedListPage = withSuspense(ListPage, 'ListPage')
@@ -120,6 +122,7 @@ const ROUTES = [
   { path: '/settings/appearance', element: <SuspendedAppearanceSettingsPage /> },
   { path: '/settings/widgets', element: <SuspendedSettingsGroupPage group="advanced" /> },
   { path: '/settings/backup', element: <SuspendedBackupSettingsPage /> },
+  { path: '/scheduled', element: <SuspendedScheduledPage /> },
   { path: '/settings/scheduled', element: <SuspendedScheduledPostsPage /> },
   { path: '/mutes', element: <SuspendedMuteListPage /> },
   { path: '/profile-editor', element: <SuspendedProfileEditorPage /> },

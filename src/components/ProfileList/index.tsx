@@ -1,19 +1,13 @@
 import { useEffect, useRef, useState, useMemo } from 'react'
 import UserItem from '../UserItem'
-import { useFetchProfile, TLastActivityData } from '@/hooks'
+import { useFetchProfile } from '@/hooks'
 
 export default function ProfileList({
   pubkeys,
-  compactFollowButton,
-  searchQuery,
-  activityMap,
-  showLastActivity
+  searchQuery
 }: {
   pubkeys: string[]
-  compactFollowButton?: boolean
   searchQuery?: string
-  activityMap?: Map<string, TLastActivityData>
-  showLastActivity?: boolean
 }) {
   const [visiblePubkeys, setVisiblePubkeys] = useState<string[]>([])
   const bottomRef = useRef<HTMLDivElement>(null)
@@ -50,13 +44,7 @@ export default function ProfileList({
   return (
     <div className="q-col max-w-full pt-2">
       {visiblePubkeys.map((pubkey, index) => (
-        <FilteredUserItem
-          key={`${index}-${pubkey}`}
-          pubkey={pubkey}
-          searchQuery={searchQuery}
-          activityData={activityMap?.get(pubkey)}
-          showLastActivity={showLastActivity}
-        />
+        <FilteredUserItem key={`${index}-${pubkey}`} pubkey={pubkey} searchQuery={searchQuery} />
       ))}
       {pubkeys.length > visiblePubkeys.length && <div ref={bottomRef} />}
     </div>
@@ -64,19 +52,7 @@ export default function ProfileList({
 }
 
 // Wrapper component that handles filtering logic
-function FilteredUserItem({
-  pubkey,
-  compactFollowButton,
-  searchQuery,
-  activityData,
-  showLastActivity
-}: {
-  pubkey: string
-  compactFollowButton?: boolean
-  searchQuery?: string
-  activityData?: TLastActivityData
-  showLastActivity?: boolean
-}) {
+function FilteredUserItem({ pubkey, searchQuery }: { pubkey: string; searchQuery?: string }) {
   const { profile } = useFetchProfile(pubkey)
 
   // Only filter if there's a search query
@@ -106,7 +82,5 @@ function FilteredUserItem({
     return null
   }
 
-  return (
-    <UserItem pubkey={pubkey} activityData={activityData} showLastActivity={showLastActivity} />
-  )
+  return <UserItem pubkey={pubkey} />
 }

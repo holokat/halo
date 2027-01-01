@@ -11,7 +11,6 @@ export default function MediaPlayer({
   className,
   mustLoad = false,
   compactMedia = false,
-  isSingleMedia = true,
   isGifLike = false
 }: {
   src: string
@@ -19,7 +18,6 @@ export default function MediaPlayer({
   className?: string
   mustLoad?: boolean
   compactMedia?: boolean
-  isSingleMedia?: boolean
   isGifLike?: boolean
 }) {
   const { t } = useTranslation()
@@ -98,7 +96,6 @@ export default function MediaPlayer({
         src={src}
         className={compactMedia ? 'w-20 h-20 rounded overflow-hidden' : className}
         compactMedia={compactMedia}
-        isSingleMedia={isSingleMedia}
         isGifLike={isGifLike}
       />
     )

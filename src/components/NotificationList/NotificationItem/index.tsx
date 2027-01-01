@@ -16,10 +16,13 @@ import { RepostNotification } from './RepostNotification'
 
 export function NotificationItem({
   notification,
-  isNew = false
+  isNew = false,
+  fromAnyone = false
 }: {
   notification: Event
   isNew?: boolean
+  /** Show it even when its author is outside your network. */
+  fromAnyone?: boolean
 }) {
   const { pubkey } = useNostr()
   const { markedPubkeys } = useSpamFilter()
@@ -36,7 +39,7 @@ export function NotificationItem({
       mutePubkeySet,
       hideContentMentioningMutedUsers,
       hideNotificationsFromMutedUsers,
-      hideUntrustedNotifications,
+      hideUntrustedNotifications: hideUntrustedNotifications && !fromAnyone,
       isUserTrusted: isUserTrustedForInteractions,
       mutedWords,
       mutedTags,
@@ -49,6 +52,7 @@ export function NotificationItem({
     hideContentMentioningMutedUsers,
     hideNotificationsFromMutedUsers,
     hideUntrustedNotifications,
+    fromAnyone,
     isUserTrustedForInteractions,
     mutedWords,
     mutedTags

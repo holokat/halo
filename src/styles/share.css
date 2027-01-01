@@ -1,0 +1,115 @@
+/* Sharing a note: what the other person will see, and its link. */
+.n-share {
+  display: grid;
+  gap: 16px;
+  padding: 26px;
+}
+.n-preview {
+  position: relative;
+  aspect-ratio: 1200 / 630;
+  overflow: hidden;
+  border-radius: 20px;
+  background: hsl(var(--background));
+}
+.n-preview img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transition: opacity 0.35s;
+}
+.n-preview[data-status='loading'] img {
+  opacity: 0;
+}
+.n-preview > div {
+  position: absolute;
+  inset: 0;
+}
+/* The logo's rings rise while the picture is drawn. */
+.n-preview i {
+  position: absolute;
+  top: calc(50% - 44px);
+  left: calc(50% - 44px);
+  width: 88px;
+  height: 88px;
+  border: 15px solid
+    color-mix(in srgb, hsl(var(--primary)) calc(28% + var(--i) * 24%), hsl(var(--background)));
+  border-radius: 50%;
+  animation: n-rise 0.9s ease-in-out calc(var(--i) * -0.1s) infinite alternate;
+}
+@keyframes n-rise {
+  from {
+    transform: translateY(calc(30px - var(--i) * 4px));
+  }
+  to {
+    transform: translateY(calc(42px - var(--i) * 28px));
+  }
+}
+.n-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  min-height: 58px;
+  padding: 7px;
+  padding-inline-start: 18px;
+  border-radius: 20px;
+  background: hsl(var(--secondary));
+  text-align: start;
+  transition: background-color 0.2s;
+}
+.n-link:hover {
+  background: hsl(var(--accent));
+}
+.n-link svg {
+  color: var(--pencil);
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+.n-link span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.n-link b {
+  display: grid;
+  flex: none;
+  place-items: center;
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 14px;
+  background: var(--pencil);
+  color: hsl(var(--primary-foreground));
+  font-size: 15px;
+  font-weight: 600;
+  transition: transform 0.35s cubic-bezier(0.34, 1.7, 0.64, 1);
+}
+.n-link:active b {
+  transform: scale(0.94);
+}
+.n-send {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  border-radius: 16px;
+  font-weight: 500;
+  transition: color 0.2s;
+}
+.n-send svg {
+  width: 20px;
+  height: 20px;
+}
+.n-send:hover {
+  color: var(--pencil);
+}
+@media (prefers-reduced-motion: reduce) {
+  .n-preview i {
+    animation: none;
+    transform: translateY(calc(36px - var(--i) * 20px));
+  }
+}

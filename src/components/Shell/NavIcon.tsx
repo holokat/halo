@@ -8,6 +8,7 @@ import { IconMagnifyingGlass as SearchFilled } from '@central-icons-react/round-
 import { IconBell } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconBell'
 import { IconBookmark } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconBookmark'
 import { IconBulletList } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconBulletList'
+import { IconClock } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconClock'
 import { IconFeather } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconFeather'
 import { IconFire3 } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconFire3'
 import { IconGroup1 } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconGroup1'
@@ -24,6 +25,7 @@ const icons = {
   lists: [IconBulletList, ListsFilled],
   search: [IconMagnifyingGlass, SearchFilled],
   notifications: [IconBell, BellFilled],
+  scheduled: [IconClock, IconClock],
   write: [IconFeather, IconFeather],
   account: [IconPeopleCircle, IconPeopleCircle]
 } as const
@@ -48,6 +50,7 @@ export default function NavIcon({
       type="button"
       className="q-i"
       data-tip={label}
+      data-place={icon}
       aria-label={count ? `${label} (${count})` : label}
       aria-current={active ? 'page' : undefined}
       onClick={onClick}

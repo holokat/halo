@@ -1,11 +1,13 @@
-import { HaloWordmark } from '@/components/HaloMark'
+import HaloLogo from '@/components/HaloLogo'
 import { useScrolledAway } from '@/hooks/useScrolledAway'
 import { usePrimaryPage, useSecondaryPage } from '@/PageManager'
 import { useNostr } from '@/providers/NostrProvider'
 import { useNotification } from '@/providers/NotificationContext'
 import { useTranslation } from 'react-i18next'
 import AccountMenu from './AccountMenu'
+import HereRing from './HereRing'
 import NavIcon from './NavIcon'
+import ScheduledNav from './ScheduledNav'
 import { useFeedNav } from './useFeedNav'
 
 export default function Header({ onWrite }: { onWrite: () => void }) {
@@ -21,9 +23,7 @@ export default function Header({ onWrite }: { onWrite: () => void }) {
 
   return (
     <header className="q-head" data-away={away}>
-      <button type="button" className="q-home" aria-label="Halo" onClick={() => navigate('home')}>
-        <HaloWordmark />
-      </button>
+      <HaloLogo />
       <nav className="q-nav" aria-label={t('Main', { defaultValue: 'Main' })}>
         {feeds.map((feed) => (
           <NavIcon
@@ -55,9 +55,11 @@ export default function Header({ onWrite }: { onWrite: () => void }) {
           count={hasNewNotification ? newNotificationCount : undefined}
           onClick={() => checkLogin(() => navigate('notifications'))}
         />
+        <ScheduledNav />
         <NavIcon icon="write" label={t('Write', { defaultValue: 'Write' })} onClick={onWrite} />
         <AccountMenu />
       </div>
+      <HereRing />
     </header>
   )
 }

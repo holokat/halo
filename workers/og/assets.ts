@@ -1,6 +1,7 @@
 import { Buffer } from 'node:buffer'
 
 const MAX_AVATAR_BYTES = 256 * 1024
+const MAX_REDIRECTS = 3
 
 export function publicImageUrl(value: string): URL | null {
   try {
@@ -28,15 +29,33 @@ export function publicImageUrl(value: string): URL | null {
   }
 }
 
-export async function fetchAvatar(value: string, maxBytes = MAX_AVATAR_BYTES): Promise<string> {
+/** Many photo hosts send people on to their storage. Every address on the way has to be public. */
+async function fetchPublicImage(first: URL, signal: AbortSignal): Promise<Response | null> {
+  let url: URL | null = first
+  for (let i = 0; url && i <= MAX_REDIRECTS; i++) {
+    const response: Response = await fetch(url, {
+      redirect: 'manual',
+      signal,
+      headers: { Accept: 'image/*' }
+    })
+    if (![301, 302, 303, 307, 308].includes(response.status)) return response
+    const next = response.headers.get('Location')
+    await response.body?.cancel()
+    url = next && URL.canParse(next, url.href) ? publicImageUrl(new URL(next, url.href).href) : null
+  }
+  return null
+}
+
+export async function fetchAvatar(
+  value: string,
+  maxBytes = MAX_AVATAR_BYTES,
+  timeoutMs = 2000
+): Promise<string> {
   const url = publicImageUrl(value)
   if (!url) return ''
   try {
-    const response = await fetch(url, {
-      redirect: 'manual',
-      signal: AbortSignal.timeout(2000),
-      headers: { Accept: 'image/*' }
-    })
+    const response = await fetchPublicImage(url, AbortSignal.timeout(timeoutMs))
+    if (!response) return ''
     const type = (response.headers.get('Content-Type') ?? '').split(';')[0].trim().toLowerCase()
     if (
       !response.ok ||
@@ -62,10 +81,4 @@ export async function fetchAvatar(value: string, maxBytes = MAX_AVATAR_BYTES): P
   } catch {
     return ''
   }
-}
-
-export async function fetchHaloLogo(request: Request, assets: Fetcher) {
-  const response = await assets.fetch(new Request(new URL('/favicon-96x96.png', request.url)))
-  if (!response.ok) throw new Error('Halo logo asset unavailable')
-  return `data:image/png;base64,${Buffer.from(await response.arrayBuffer()).toString('base64')}`
 }

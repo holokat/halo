@@ -1,3 +1,4 @@
+import type { TScheduledPost } from '@/services/scheduled-posts.service'
 import { Event } from 'nostr-tools'
 import { Dispatch, lazy, Suspense, useState } from 'react'
 
@@ -15,6 +16,7 @@ export default function PostEditor(props: {
   open: boolean
   setOpen: Dispatch<boolean>
   openFrom?: string[]
+  scheduledPost?: TScheduledPost
   onPosted?: () => void
 }) {
   // Stays mounted after the first open, so closing can animate and drafts are kept.

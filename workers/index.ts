@@ -28,11 +28,28 @@ export default {
           ? await handleWorkerApiRequest(request, env, ctx)
           : invitedBy(url)
             ? await withInviteMetadata(request, await env.ASSETS.fetch(request))
-            : await withNoteMetadata(request, await env.ASSETS.fetch(request), ctx)
+            : pathname.startsWith('/assets/')
+              ? await getAppFile(request, env)
+              : await withNoteMetadata(request, await env.ASSETS.fetch(request), ctx)
 
     return withProductionSecurityHeaders(response, url.hostname)
   }
 } satisfies ExportedHandler<Env>
+
+/**
+ * For a moment after a release, a new file may not have reached every server yet, and a missing
+ * file is answered with the home page. Saved as a script, that page would break the app, so try
+ * again shortly, and otherwise say that the file is missing.
+ */
+async function getAppFile(request: Request, env: Env) {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    if (attempt) await new Promise((resolve) => setTimeout(resolve, 250 * attempt))
+    const response = await env.ASSETS.fetch(request)
+    if (!response.headers.get('content-type')?.includes('text/html')) return response
+    await response.body?.cancel()
+  }
+  return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } })
+}
 
 function getCanonicalRedirect(url: URL) {
   const isApex = url.hostname === CANONICAL_HOSTNAME

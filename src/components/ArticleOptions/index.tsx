@@ -1,3 +1,6 @@
+import { IconCode } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconCode'
+import { IconHashtag } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconHashtag'
+import { IconChainLink1 } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconChainLink1'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -92,13 +95,25 @@ export default function ArticleOptions({ event }: ArticleOptionsProps) {
               <DrawerDescription className="hidden" />
             </DrawerHeader>
             <div className="px-6 pb-8">
-              <button onClick={handleCopyUrl} className="q-item">
+              <button
+                onClick={handleCopyUrl}
+                className="q-item flex items-center gap-4 [&_svg]:size-[21px] [&_svg]:opacity-75"
+              >
+                <IconChainLink1 />
                 {t('Copy link')}
               </button>
-              <button onClick={handleCopyEventId} className="q-item">
+              <button
+                onClick={handleCopyEventId}
+                className="q-item flex items-center gap-4 [&_svg]:size-[21px] [&_svg]:opacity-75"
+              >
+                <IconHashtag />
                 {t('Copy Event ID')}
               </button>
-              <button onClick={handleViewRawSource} className="q-item">
+              <button
+                onClick={handleViewRawSource}
+                className="q-item flex items-center gap-4 [&_svg]:size-[21px] [&_svg]:opacity-75"
+              >
+                <IconCode />
                 {t('View Raw Source')}
               </button>
             </div>
@@ -129,6 +144,7 @@ export default function ArticleOptions({ event }: ArticleOptionsProps) {
               runMenuAction(handleCopyUrl)
             }}
           >
+            <IconChainLink1 />
             {t('Copy link')}
           </DropdownMenuItem>
           <DropdownMenuItem
@@ -137,6 +153,7 @@ export default function ArticleOptions({ event }: ArticleOptionsProps) {
               runMenuAction(handleCopyEventId)
             }}
           >
+            <IconHashtag />
             {t('Copy Event ID')}
           </DropdownMenuItem>
           <DropdownMenuItem
@@ -145,6 +162,7 @@ export default function ArticleOptions({ event }: ArticleOptionsProps) {
               runMenuAction(handleViewRawSource)
             }}
           >
+            <IconCode />
             {t('View Raw Source')}
           </DropdownMenuItem>
         </DropdownMenuContent>

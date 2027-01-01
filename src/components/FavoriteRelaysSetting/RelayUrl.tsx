@@ -1,3 +1,5 @@
+import { RemoveButton } from '@/components/Settings'
+import RelayIcon from '@/components/RelayIcon'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { isWebsocketUrl, normalizeUrl, simplifyUrl } from '@/lib/url'
@@ -84,14 +86,13 @@ export default function RelayUrls({ relaySetId }: { relaySetId: string }) {
 }
 
 function RelayUrl({ url, onRemove }: { url: string; onRemove: () => void }) {
-  const { t } = useTranslation()
-
   return (
     <div className="q-line">
-      <span>{simplifyUrl(url)}</span>
-      <button type="button" className="q-w" onClick={onRemove}>
-        {t('Remove')}
-      </button>
+      <span className="s-relay">
+        <RelayIcon url={url} className="size-8" />
+        <span>{simplifyUrl(url)}</span>
+      </span>
+      <RemoveButton name={simplifyUrl(url)} onClick={onRemove} />
     </div>
   )
 }

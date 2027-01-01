@@ -1,7 +1,5 @@
-import { Card } from '@/components/ui/card'
 import { transformCustomEmojisInContent } from '@/lib/draft-event'
 import { createFakeEvent } from '@/lib/event'
-import { cn } from '@/lib/utils'
 import type { ImageAttachment } from '@/services/post-editor-cache.service'
 import { useMemo } from 'react'
 import Content from '../../Content'
@@ -29,12 +27,12 @@ export default function Preview({
   const allTags = useMemo(() => [...emojiTags, ...imetaTags], [emojiTags, imetaTags])
 
   return (
-    <Card className={cn('p-3', className)}>
+    <div className={className}>
       <Content
         event={createFakeEvent({ content: processedContent, tags: allTags })}
-        className="pointer-events-none h-full"
+        className="pointer-events-none"
         mustLoadMedia
       />
-    </Card>
+    </div>
   )
 }

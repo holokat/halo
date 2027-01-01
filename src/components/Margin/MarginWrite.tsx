@@ -6,6 +6,7 @@ import { useAttachments } from '@/hooks/useAttachments'
 import { useFileDrop } from '@/hooks/useFileDrop'
 import { usePublishReply } from '@/hooks/usePublishReply'
 import { useVoiceTyping } from '@/hooks/useVoiceTyping'
+import { isCalm } from '@/lib/joy'
 import { useScreenSize } from '@/providers/ScreenSizeProvider'
 import type { ImageAttachment } from '@/services/post-editor-cache.service'
 import { afterText, type TSpoken } from '@/services/voice/words'
@@ -66,7 +67,8 @@ export default function MarginWrite({
   }, [text, images, event.id])
 
   useLayoutEffect(() => {
-    input.current?.focus({ preventScroll: !isSmallScreen })
+    input.current?.focus({ preventScroll: true })
+    form.current?.scrollIntoView({ block: 'nearest', behavior: isCalm() ? 'auto' : 'smooth' })
   }, [quote])
 
   const withQuote = () => (quote ? `> ${quote}\n\n${text.trim()}` : text.trim())

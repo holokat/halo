@@ -1,29 +1,26 @@
-import { MEDIA_STYLE } from '@/constants'
 import { isShortMp4LoopCandidateUrl, shouldLoopShortMp4Duration } from '@/lib/short-mp4-loop'
 import { cn, isInViewport, isPartiallyInViewport } from '@/lib/utils'
 import { useContentPolicy } from '@/providers/ContentPolicyProvider'
-import { useMediaStyle } from '@/providers/MediaStyleProvider'
+import { useScreenSize } from '@/providers/ScreenSizeProvider'
 import { useUserPreferences } from '@/providers/UserPreferencesProvider'
 import mediaManager from '@/services/media-manager.service'
 import { useEffect, useRef, useState } from 'react'
 import ExternalLink from '../ExternalLink'
+import VideoFrame from './VideoFrame'
 
 export default function VideoPlayer({
   src,
   className,
   compactMedia = false,
-  isSingleMedia = true,
   isGifLike = false
 }: {
   src: string
   className?: string
   compactMedia?: boolean
-  isSingleMedia?: boolean
   isGifLike?: boolean
 }) {
-  const { mediaStyle } = useMediaStyle()
-  const isFullWidth = mediaStyle === MEDIA_STYLE.FULL_WIDTH && isSingleMedia
   const { autoplay } = useContentPolicy()
+  const { isSmallScreen } = useScreenSize()
   const { muteMedia, updateMuteMedia } = useUserPreferences()
   const [error, setError] = useState(false)
   const [shortMp4Loop, setShortMp4Loop] = useState(false)
@@ -34,6 +31,9 @@ export default function VideoPlayer({
   const containerRef = useRef<HTMLDivElement>(null)
   const rendersAsGifLike = isGifLike || shortMp4Loop
   const rendersAsGifLikeRef = useRef(rendersAsGifLike)
+  const [shape, setShape] = useState<number>()
+  // The frame hugs the picture, so a tall video has no bars beside it.
+  const width = compactMedia || !shape ? undefined : `calc(${isSmallScreen ? 80 : 70}vh * ${shape})`
   const hideControls = rendersAsGifLike || shortMp4CheckPending
 
   useEffect(() => {
@@ -130,7 +130,6 @@ export default function VideoPlayer({
 
     video.muted = true
     video.loop = true
-    video.controls = false
 
     if (isPartiallyInViewport(container)) {
       void video.play().catch(() => undefined)
@@ -142,50 +141,45 @@ export default function VideoPlayer({
   }
 
   return (
-    <div ref={containerRef}>
-      <video
-        ref={videoRef}
-        playsInline
-        className={cn(
-          compactMedia
-            ? 'w-20 h-20 object-cover'
-            : isFullWidth
-              ? 'w-full border'
-              : 'max-h-[80vh] sm:max-h-[60vh] border',
-          className
-        )}
-        style={{ borderRadius: 'var(--media-radius, 12px)' }}
-        src={src}
-        preload="metadata"
-        loop={rendersAsGifLike}
-        autoPlay={rendersAsGifLike}
-        onClick={(e) => e.stopPropagation()}
-        onLoadedMetadata={(event) => {
-          if (isGifLike || !isShortMp4LoopCandidateUrl(src)) {
+    <div ref={containerRef} className={className} style={{ maxWidth: width }}>
+      <VideoFrame videoRef={videoRef} bare={hideControls} small={compactMedia}>
+        <video
+          ref={videoRef}
+          playsInline
+          className={cn(
+            compactMedia ? '!h-20 !w-20 !object-cover' : 'max-h-[80vh] sm:max-h-[70vh]'
+          )}
+          src={src}
+          preload="metadata"
+          loop={rendersAsGifLike}
+          autoPlay={rendersAsGifLike}
+          onLoadedMetadata={(event) => {
+            const { videoWidth, videoHeight } = event.currentTarget
+            if (videoWidth && videoHeight) setShape(videoWidth / videoHeight)
+            if (isGifLike || !isShortMp4LoopCandidateUrl(src)) {
+              setShortMp4CheckPending(false)
+              return
+            }
+
+            const shouldLoop = shouldLoopShortMp4Duration(event.currentTarget.duration)
+            rendersAsGifLikeRef.current = shouldLoop
+            setShortMp4Loop(shouldLoop)
             setShortMp4CheckPending(false)
-            return
-          }
 
-          const shouldLoop = shouldLoopShortMp4Duration(event.currentTarget.duration)
-          rendersAsGifLikeRef.current = shouldLoop
-          setShortMp4Loop(shouldLoop)
-          setShortMp4CheckPending(false)
-
-          if (shouldLoop) {
-            event.currentTarget.muted = true
-            event.currentTarget.loop = true
-            event.currentTarget.controls = false
-          }
-        }}
-        onPlay={(event) => {
-          if (!rendersAsGifLikeRef.current) {
-            mediaManager.play(event.currentTarget)
-          }
-        }}
-        controls={!hideControls}
-        muted={rendersAsGifLike || muteMedia}
-        onError={() => setError(true)}
-      />
+            if (shouldLoop) {
+              event.currentTarget.muted = true
+              event.currentTarget.loop = true
+            }
+          }}
+          onPlay={(event) => {
+            if (!rendersAsGifLikeRef.current) {
+              mediaManager.play(event.currentTarget)
+            }
+          }}
+          muted={rendersAsGifLike || muteMedia}
+          onError={() => setError(true)}
+        />
+      </VideoFrame>
     </div>
   )
 }

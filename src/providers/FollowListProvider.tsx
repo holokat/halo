@@ -12,6 +12,9 @@ type TFollowListContext = {
   follow: (pubkey: string) => Promise<void>
   followMultiple: (pubkeys: string[]) => Promise<void>
   unfollow: (pubkey: string) => Promise<void>
+  /** Gives back what it took out, so it can be undone with `restoreFollows`. */
+  unfollowMultiple: (pubkeys: string[]) => Promise<string[][]>
+  restoreFollows: (tags: string[][]) => Promise<void>
 }
 
 const FollowListContext = createContext<TFollowListContext | undefined>(undefined)
@@ -170,13 +173,48 @@ export function FollowListProvider({ children }: { children: React.ReactNode }) 
     })
   }
 
+  const unfollowMultiple = async (pubkeys: string[]) => {
+    const removed: string[][] = []
+    if (!accountPubkey || pubkeys.length === 0) return removed
+
+    const leaving = new Set(pubkeys)
+    await queueFollowListMutation(async (currentFollowListEvent) => {
+      if (!currentFollowListEvent) return null
+
+      const kept = currentFollowListEvent.tags.filter((tag) => {
+        const isLeaving = tag[0] === 'p' && leaving.has(tag[1])
+        if (isLeaving) removed.push(tag)
+        return !isLeaving
+      })
+      if (!removed.length) return null
+      return await signEvent(createFollowListDraftEvent(kept, currentFollowListEvent.content))
+    })
+    return removed
+  }
+
+  const restoreFollows = async (tags: string[][]) => {
+    if (!accountPubkey || tags.length === 0) return
+
+    await queueFollowListMutation(async (currentFollowListEvent) => {
+      const current = currentFollowListEvent?.tags ?? []
+      const known = new Set(current.filter(([name]) => name === 'p').map(([, pubkey]) => pubkey))
+      const missing = tags.filter(([, pubkey]) => !known.has(pubkey))
+      if (!missing.length) return null
+      return await signEvent(
+        createFollowListDraftEvent([...current, ...missing], currentFollowListEvent?.content)
+      )
+    })
+  }
+
   return (
     <FollowListContext.Provider
       value={{
         followings,
         follow,
         followMultiple,
-        unfollow
+        unfollow,
+        unfollowMultiple,
+        restoreFollows
       }}
     >
       {children}

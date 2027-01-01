@@ -1,3 +1,5 @@
+import { useLoadOwnList } from '@/hooks/useLoadOwnList'
+import { complain } from '@/lib/ask'
 import { createMuteListDraftEvent } from '@/lib/draft-event'
 import { getPubkeysFromPTags } from '@/lib/tag'
 import { BIG_RELAY_URLS } from '@/constants'
@@ -54,6 +56,7 @@ export const useMuteList = () => {
 }
 
 export function MuteListProvider({ children }: { children: React.ReactNode }) {
+  const loadOwnList = useLoadOwnList()
   const { t } = useTranslation()
   const {
     pubkey: accountPubkey,
@@ -191,28 +194,8 @@ export function MuteListProvider({ children }: { children: React.ReactNode }) {
     return event
   }
 
-  const checkMuteListEvent = (muteListEvent: Event | null) => {
-    if (!muteListEvent) {
-      const result = confirm(
-        t('MuteListNotFoundConfirmation', {
-          defaultValue:
-            'Halo could not find your mute list. Create a new one? If you have muted people before, choose Cancel, because this would replace your old list.'
-        })
-      )
-
-      if (!result) {
-        throw new Error('Mute list not found')
-      }
-    }
-  }
-
-  // Fetch the latest mute list from relays (not cache) to prevent overwrites
-  const fetchLatestMuteList = async () => {
-    if (!accountPubkey) return null
-
-    const { event } = await client.findOwnList(accountPubkey, kinds.Mutelist, muteListEvent)
-    return event
-  }
+  /** The newest list, looked for on the relays, because publishing replaces the whole of it. */
+  const fetchLatestMuteList = () => loadOwnList(kinds.Mutelist, muteListEvent)
 
   const mutePubkey = async (pubkey: string) => {
     if (!accountPubkey || changing) return
@@ -221,7 +204,6 @@ export function MuteListProvider({ children }: { children: React.ReactNode }) {
     try {
       // Always fetch the latest version from relays to avoid overwrites
       const latestMuteListEvent = await fetchLatestMuteList()
-      checkMuteListEvent(latestMuteListEvent)
 
       const latestPublicTags = latestMuteListEvent?.tags ?? []
       const { tags: latestPrivateTags, readable } = latestMuteListEvent
@@ -247,7 +229,7 @@ export function MuteListProvider({ children }: { children: React.ReactNode }) {
       setPublicTags(latestPublicTags)
       setPrivateTags(newPrivateTags)
     } catch (error) {
-      toast.error(t('Failed to mute user') + ': ' + (error as Error).message)
+      complain(t('Failed to mute user'), error)
     } finally {
       setChanging(false)
     }
@@ -289,7 +271,7 @@ export function MuteListProvider({ children }: { children: React.ReactNode }) {
       setPublicTags(newPublicTags)
       setPrivateTags(newPrivateTags)
     } catch (error) {
-      toast.error(t('Failed to unmute user') + ': ' + (error as Error).message)
+      complain(t('Failed to unmute user'), error)
     } finally {
       setChanging(false)
     }
@@ -364,7 +346,7 @@ export function MuteListProvider({ children }: { children: React.ReactNode }) {
       console.error('Error adding muted word:', error)
       setPublicTags(previousPublicTags)
       setPrivateTags(previousPrivateTags)
-      toast.error(t('Failed to add muted word') + ': ' + (error as Error).message)
+      complain(t('Failed to add muted word'), error)
     } finally {
       setChanging(false)
     }
@@ -413,7 +395,7 @@ export function MuteListProvider({ children }: { children: React.ReactNode }) {
       console.error('Error removing muted word:', error)
       setPublicTags(previousPublicTags)
       setPrivateTags(previousPrivateTags)
-      toast.error(t('Failed to remove muted word') + ': ' + (error as Error).message)
+      complain(t('Failed to remove muted word'), error)
     } finally {
       setChanging(false)
     }
@@ -446,7 +428,7 @@ export function MuteListProvider({ children }: { children: React.ReactNode }) {
       setPublicTags(newPublicTags)
       setPrivateTags(latestPrivateTags)
     } catch (error) {
-      toast.error(t('Failed to make muted word public') + ': ' + (error as Error).message)
+      complain(t('Failed to make muted word public'), error)
     } finally {
       setChanging(false)
     }
@@ -519,7 +501,7 @@ export function MuteListProvider({ children }: { children: React.ReactNode }) {
     } catch (error) {
       setPublicTags(previousPublicTags)
       setPrivateTags(previousPrivateTags)
-      toast.error(t('Failed to add muted tag') + ': ' + (error as Error).message)
+      complain(t('Failed to add muted tag'), error)
     } finally {
       setChanging(false)
     }
@@ -567,7 +549,7 @@ export function MuteListProvider({ children }: { children: React.ReactNode }) {
     } catch (error) {
       setPublicTags(previousPublicTags)
       setPrivateTags(previousPrivateTags)
-      toast.error(t('Failed to remove muted tag') + ': ' + (error as Error).message)
+      complain(t('Failed to remove muted tag'), error)
     } finally {
       setChanging(false)
     }
@@ -600,7 +582,7 @@ export function MuteListProvider({ children }: { children: React.ReactNode }) {
       setPublicTags(newPublicTags)
       setPrivateTags(latestPrivateTags)
     } catch (error) {
-      toast.error(t('Failed to make muted hashtag public') + ': ' + (error as Error).message)
+      complain(t('Failed to make muted hashtag public'), error)
     } finally {
       setChanging(false)
     }
@@ -636,7 +618,7 @@ export function MuteListProvider({ children }: { children: React.ReactNode }) {
       setPublicTags(latestPublicTags)
       setPrivateTags(newPrivateTags)
     } catch (error) {
-      toast.error(t('Failed to add muted thread') + ': ' + (error as Error).message)
+      complain(t('Failed to add muted thread'), error)
     } finally {
       setChanging(false)
     }
@@ -674,7 +656,7 @@ export function MuteListProvider({ children }: { children: React.ReactNode }) {
       setPublicTags(newPublicTags)
       setPrivateTags(newPrivateTags)
     } catch (error) {
-      toast.error(t('Failed to remove muted thread') + ': ' + (error as Error).message)
+      complain(t('Failed to remove muted thread'), error)
     } finally {
       setChanging(false)
     }

@@ -18,6 +18,9 @@ import {
   requestPromise
 } from './indexed-db/transactions'
 
+/** How long to wait for the browser to open the database before going on without it. */
+const OPEN_LIMIT_MS = 3000
+
 class IndexedDbService {
   static instance: IndexedDbService
   static getInstance(): IndexedDbService {
@@ -31,24 +34,42 @@ class IndexedDbService {
   private db: IDBDatabase | null = null
   private initPromise: Promise<void> | null = null
 
+  /**
+   * Opens the database. Everything stored here can be fetched again, so when the browser will not
+   * open it (a full disk, a private window, an older tab holding on to it) Halo carries on without.
+   */
   init(): Promise<void> {
     if (!this.initPromise) {
-      this.initPromise = new Promise((resolve, reject) => {
-        const request = window.indexedDB.open(INDEXED_DB_NAME, INDEXED_DB_VERSION)
-
-        request.onerror = (event) => {
-          reject(event)
-        }
-
-        request.onsuccess = () => {
-          this.db = request.result
+      this.initPromise = new Promise((resolve) => {
+        const carryOn = (reason: unknown) => {
+          console.warn('Halo is running without its saved copies:', reason)
           resolve()
         }
+        const timer = setTimeout(() => carryOn('the database took too long to open'), OPEN_LIMIT_MS)
 
-        request.onupgradeneeded = () => {
-          const db = request.result
-          applyIndexedDbSchema(db)
-          this.db = db
+        try {
+          const request = window.indexedDB.open(INDEXED_DB_NAME, INDEXED_DB_VERSION)
+
+          request.onerror = () => {
+            clearTimeout(timer)
+            carryOn(request.error)
+          }
+
+          request.onsuccess = () => {
+            clearTimeout(timer)
+            this.db = request.result
+            // A newer Halo in another tab cannot open the database while this one holds it.
+            this.db.onversionchange = () => {
+              this.db?.close()
+              this.db = null
+            }
+            resolve()
+          }
+
+          request.onupgradeneeded = () => applyIndexedDbSchema(request.result)
+        } catch (error) {
+          clearTimeout(timer)
+          carryOn(error)
         }
       })
       const cleanupTimer = setTimeout(() => this.cleanUp(), 1000 * 60) // 1 minute
@@ -57,67 +78,84 @@ class IndexedDbService {
     return this.initPromise
   }
 
+  /** Runs `work`, or gives back `otherwise` when the browser cannot read or save. */
   private async withStore<T>(
     storeName: string,
     mode: IDBTransactionMode,
-    work: (store: IDBObjectStore, transaction: IDBTransaction) => Promise<T> | T
+    work: (store: IDBObjectStore, transaction: IDBTransaction) => Promise<T> | T,
+    otherwise: T
   ): Promise<T> {
     await this.init()
-    if (!this.db) {
-      throw new Error('database not initialized')
-    }
+    if (!this.db) return otherwise
 
-    const { transaction, store } = openIndexedDbStore(this.db, storeName, mode)
-
+    let opened: ReturnType<typeof openIndexedDbStore> | undefined
     try {
-      const result = await work(store, transaction)
-      commitTransaction(transaction)
+      opened = openIndexedDbStore(this.db, storeName, mode)
+      const result = await work(opened.store, opened.transaction)
+      commitTransaction(opened.transaction)
       return result
     } catch (error) {
-      abortTransaction(transaction)
-      throw error
+      console.warn(`Halo could not use its saved ${storeName}:`, error)
+      try {
+        if (opened) abortTransaction(opened.transaction)
+      } catch {
+        // The browser had already ended it.
+      }
+      return otherwise
     }
-  }
-
-  private async getDb(): Promise<IDBDatabase> {
-    await this.init()
-    if (!this.db) {
-      throw new Error('database not initialized')
-    }
-    return this.db
   }
 
   private async readRecordValue<T>(storeName: string, key: IDBValidKey) {
-    return this.withStore(storeName, 'readonly', async (store) => {
-      const record = await requestPromise<TIndexedDbRecord<T> | undefined>(store.get(key))
-      return record?.value ?? null
-    })
+    return this.withStore(
+      storeName,
+      'readonly',
+      async (store) => {
+        const record = await requestPromise<TIndexedDbRecord<T> | undefined>(store.get(key))
+        return record?.value ?? null
+      },
+      null
+    )
   }
 
   private async writeRecordValue<T>(storeName: string, key: IDBValidKey, value: T): Promise<void> {
-    return this.withStore(storeName, 'readwrite', async (store) => {
-      await requestPromise(store.put({ key: String(key), value, addedAt: Date.now() }))
-    })
+    return this.withStore(
+      storeName,
+      'readwrite',
+      async (store) => {
+        await requestPromise(store.put({ key: String(key), value, addedAt: Date.now() }))
+      },
+      undefined
+    )
   }
 
   private async deleteRecordValue(storeName: string, key: IDBValidKey): Promise<void> {
-    return this.withStore(storeName, 'readwrite', async (store) => {
-      await requestPromise(store.delete(key))
-    })
+    return this.withStore(
+      storeName,
+      'readwrite',
+      async (store) => {
+        await requestPromise(store.delete(key))
+      },
+      undefined
+    )
   }
 
   private async readManyRecordValues<T>(
     storeName: string,
     keys: readonly string[]
   ): Promise<(T | null)[]> {
-    return this.withStore(storeName, 'readonly', async (store) => {
-      return Promise.all(
-        keys.map(async (key) => {
-          const record = await requestPromise<TIndexedDbRecord<T> | undefined>(store.get(key))
-          return record?.value ?? null
-        })
-      )
-    })
+    return this.withStore(
+      storeName,
+      'readonly',
+      async (store) => {
+        return Promise.all(
+          keys.map(async (key) => {
+            const record = await requestPromise<TIndexedDbRecord<T> | undefined>(store.get(key))
+            return record?.value ?? null
+          })
+        )
+      },
+      keys.map(() => null)
+    )
   }
 
   private async writeManyRecordValues<T>(
@@ -128,13 +166,18 @@ class IndexedDbService {
       return
     }
 
-    await this.withStore(storeName, 'readwrite', async (store) => {
-      await Promise.all(
-        entries.map(({ key, value }) =>
-          requestPromise(store.put({ key, value, addedAt: Date.now() }))
+    await this.withStore(
+      storeName,
+      'readwrite',
+      async (store) => {
+        await Promise.all(
+          entries.map(({ key, value }) =>
+            requestPromise(store.put({ key, value, addedAt: Date.now() }))
+          )
         )
-      )
-    })
+      },
+      undefined
+    )
   }
 
   async putNullReplaceableEvent(pubkey: string, kind: number, d?: string) {
@@ -142,15 +185,20 @@ class IndexedDbService {
     if (!storeName) {
       return Promise.reject('store name not found')
     }
-    return this.withStore(storeName, 'readwrite', async (store) => {
-      const key = this.getReplaceableEventKey(pubkey, d)
-      const oldValue = await requestPromise<TIndexedDbRecord<Event> | undefined>(store.get(key))
-      if (oldValue) {
-        return oldValue.value
-      }
-      await requestPromise(store.put({ key, value: null, addedAt: Date.now() }))
-      return null
-    })
+    return this.withStore(
+      storeName,
+      'readwrite',
+      async (store) => {
+        const key = this.getReplaceableEventKey(pubkey, d)
+        const oldValue = await requestPromise<TIndexedDbRecord<Event> | undefined>(store.get(key))
+        if (oldValue) {
+          return oldValue.value
+        }
+        await requestPromise(store.put({ key, value: null, addedAt: Date.now() }))
+        return null
+      },
+      null
+    )
   }
 
   async putReplaceableEvent(event: Event): Promise<Event> {
@@ -158,15 +206,20 @@ class IndexedDbService {
     if (!storeName) {
       return Promise.reject('store name not found')
     }
-    return this.withStore(storeName, 'readwrite', async (store) => {
-      const key = this.getReplaceableEventKeyFromEvent(event)
-      const oldValue = await requestPromise<TIndexedDbRecord<Event> | undefined>(store.get(key))
-      if (oldValue?.value && oldValue.value.created_at >= event.created_at) {
-        return oldValue.value
-      }
-      await requestPromise(store.put({ key, value: event, addedAt: Date.now() }))
-      return event
-    })
+    return this.withStore(
+      storeName,
+      'readwrite',
+      async (store) => {
+        const key = this.getReplaceableEventKeyFromEvent(event)
+        const oldValue = await requestPromise<TIndexedDbRecord<Event> | undefined>(store.get(key))
+        if (oldValue?.value && oldValue.value.created_at >= event.created_at) {
+          return oldValue.value
+        }
+        await requestPromise(store.put({ key, value: event, addedAt: Date.now() }))
+        return event
+      },
+      event
+    )
   }
 
   async getReplaceableEvent(
@@ -179,13 +232,20 @@ class IndexedDbService {
       return Promise.reject('store name not found')
     }
     const key = this.getReplaceableEventKey(pubkey, d)
-    return this.withStore(storeName, 'readonly', async (store) => {
-      const record = await requestPromise<TIndexedDbRecord<Event | null> | undefined>(store.get(key))
-      if (!record) {
-        return undefined
-      }
-      return record.value
-    })
+    return this.withStore(
+      storeName,
+      'readonly',
+      async (store) => {
+        const record = await requestPromise<TIndexedDbRecord<Event | null> | undefined>(
+          store.get(key)
+        )
+        if (!record) {
+          return undefined
+        }
+        return record.value
+      },
+      undefined
+    )
   }
 
   async getReplaceableEventByCoordinate(coordinate: string): Promise<Event | undefined | null> {
@@ -212,18 +272,25 @@ class IndexedDbService {
     if (!storeName) {
       return Promise.reject('store name not found')
     }
-    return this.withStore(storeName, 'readonly', async (store) => {
-      return Promise.all(
-        pubkeys.map(async (pubkey) => {
-          const key = this.getReplaceableEventKey(pubkey)
-          const record = await requestPromise<TIndexedDbRecord<Event | null> | undefined>(store.get(key))
-          if (!record) {
-            return undefined
-          }
-          return record.value
-        })
-      )
-    })
+    return this.withStore(
+      storeName,
+      'readonly',
+      async (store) => {
+        return Promise.all(
+          pubkeys.map(async (pubkey) => {
+            const key = this.getReplaceableEventKey(pubkey)
+            const record = await requestPromise<TIndexedDbRecord<Event | null> | undefined>(
+              store.get(key)
+            )
+            if (!record) {
+              return undefined
+            }
+            return record.value
+          })
+        )
+      },
+      pubkeys.map(() => undefined)
+    )
   }
 
   async getMuteDecryptedTags(id: string): Promise<string[][] | null> {
@@ -235,25 +302,30 @@ class IndexedDbService {
   }
 
   async iterateProfileEvents(callback: (event: Event) => Promise<void>): Promise<void> {
-    return this.withStore(StoreNames.PROFILE_EVENTS, 'readwrite', async (store) => {
-      await new Promise<void>((resolve, reject) => {
-        const request = store.openCursor()
-        request.onsuccess = (event) => {
-          const cursor = (event.target as IDBRequest<IDBCursorWithValue | null>).result
-          if (cursor) {
-            const value = (cursor.value as TIndexedDbRecord<Event>).value
-            if (value) {
-              void callback(value)
+    return this.withStore(
+      StoreNames.PROFILE_EVENTS,
+      'readwrite',
+      async (store) => {
+        await new Promise<void>((resolve, reject) => {
+          const request = store.openCursor()
+          request.onsuccess = (event) => {
+            const cursor = (event.target as IDBRequest<IDBCursorWithValue | null>).result
+            if (cursor) {
+              const value = (cursor.value as TIndexedDbRecord<Event>).value
+              if (value) {
+                void callback(value)
+              }
+              cursor.continue()
+            } else {
+              resolve()
             }
-            cursor.continue()
-          } else {
-            resolve()
           }
-        }
 
-        request.onerror = (event) => reject(event)
-      })
-    })
+          request.onerror = (event) => reject(event)
+        })
+      },
+      undefined
+    )
   }
 
   async putFollowingFavoriteRelays(pubkey: string, relays: [string, string[]][]): Promise<void> {
@@ -290,34 +362,59 @@ class IndexedDbService {
 
   // GIF cache methods
   async putGif(gif: any): Promise<void> {
-    return this.withStore(StoreNames.GIF_CACHE, 'readwrite', async (store) => {
-      await requestPromise(store.put(gif))
-    })
+    return this.withStore(
+      StoreNames.GIF_CACHE,
+      'readwrite',
+      async (store) => {
+        await requestPromise(store.put(gif))
+      },
+      undefined
+    )
   }
 
   async putManyGifs(gifs: any[]): Promise<void> {
     if (gifs.length === 0) return
-    await this.withStore(StoreNames.GIF_CACHE, 'readwrite', async (store) => {
-      await Promise.all(gifs.map((gif) => requestPromise(store.put(gif))))
-    })
+    await this.withStore(
+      StoreNames.GIF_CACHE,
+      'readwrite',
+      async (store) => {
+        await Promise.all(gifs.map((gif) => requestPromise(store.put(gif))))
+      },
+      undefined
+    )
   }
 
   async getAllGifs(): Promise<any[]> {
-    return this.withStore(StoreNames.GIF_CACHE, 'readonly', async (store) => {
-      return requestPromise<any[]>(store.getAll()).then((result) => result || [])
-    })
+    return this.withStore(
+      StoreNames.GIF_CACHE,
+      'readonly',
+      async (store) => {
+        return requestPromise<any[]>(store.getAll()).then((result) => result || [])
+      },
+      []
+    )
   }
 
   async getGifCount(): Promise<number> {
-    return this.withStore(StoreNames.GIF_CACHE, 'readonly', async (store) => {
-      return requestPromise<number>(store.count())
-    })
+    return this.withStore(
+      StoreNames.GIF_CACHE,
+      'readonly',
+      async (store) => {
+        return requestPromise<number>(store.count())
+      },
+      0
+    )
   }
 
   async clearGifCache(): Promise<void> {
-    return this.withStore(StoreNames.GIF_CACHE, 'readwrite', async (store) => {
-      await requestPromise(store.clear())
-    })
+    return this.withStore(
+      StoreNames.GIF_CACHE,
+      'readwrite',
+      async (store) => {
+        await requestPromise(store.clear())
+      },
+      undefined
+    )
   }
 
   private async cleanUp() {
@@ -329,7 +426,10 @@ class IndexedDbService {
     const stores = [
       { name: StoreNames.PROFILE_EVENTS, expirationTimestamp: Date.now() - 1000 * 60 * 60 * 24 }, // 1 day
       { name: StoreNames.RELAY_LIST_EVENTS, expirationTimestamp: Date.now() - 1000 * 60 * 60 * 24 }, // 1 day
-      { name: StoreNames.INBOX_RELAY_LIST_EVENTS, expirationTimestamp: Date.now() - 1000 * 60 * 60 * 24 }, // 1 day
+      {
+        name: StoreNames.INBOX_RELAY_LIST_EVENTS,
+        expirationTimestamp: Date.now() - 1000 * 60 * 60 * 24
+      }, // 1 day
       {
         name: StoreNames.FOLLOW_LIST_EVENTS,
         expirationTimestamp: Date.now() - 1000 * 60 * 60 * 24 // 1 day
@@ -420,7 +520,9 @@ class IndexedDbService {
     return this.writeRecordValue(StoreNames.NOTE_STATS, eventId, noteStats)
   }
 
-  async putManyNoteStats(entries: { eventId: string; noteStats: Record<string, any> }[]): Promise<void> {
+  async putManyNoteStats(
+    entries: { eventId: string; noteStats: Record<string, any> }[]
+  ): Promise<void> {
     return this.writeManyRecordValues(
       StoreNames.NOTE_STATS,
       entries.map(({ eventId, noteStats }) => ({ key: eventId, value: noteStats }))

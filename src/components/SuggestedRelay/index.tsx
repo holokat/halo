@@ -1,3 +1,5 @@
+import { IconPlusMedium } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconPlusMedium'
+import RelayIcon from '@/components/RelayIcon'
 import RelayHealthBadge from '@/components/RelayHealthBadge'
 import { toRelay } from '@/lib/link'
 import { simplifyUrl } from '@/lib/url'
@@ -22,21 +24,23 @@ export default function SuggestedRelay({
 
   return (
     <div className="q-line">
-      <span>
-        <SecondaryPageLink to={toRelay(url)} className="hover:underline">
+      <SecondaryPageLink to={toRelay(url)} className="s-relay">
+        <RelayIcon url={url} className="size-8" />
+        <span>
           {simplifyUrl(url)}
-        </SecondaryPageLink>
-        {why && <span className="block text-muted-foreground">{why}</span>}
-      </span>
+          {why && <span className="block text-muted-foreground">{why}</span>}
+        </span>
+      </SecondaryPageLink>
       <div className="q-row">
         {health && <RelayHealthBadge url={url} result={health} />}
         <button
           type="button"
-          className="q-w"
+          className="s-remove"
+          title={t('Add')}
           onClick={onAdd}
           aria-label={t('Add {{name}}', { name: simplifyUrl(url), defaultValue: 'Add {{name}}' })}
         >
-          {t('Add')}
+          <IconPlusMedium />
         </button>
       </div>
     </div>

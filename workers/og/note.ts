@@ -1,3 +1,4 @@
+import { haloHue } from '../../src/lib/halo-color'
 import { nip19, type Event, type Filter } from 'nostr-tools'
 
 // Only public content kinds. Never render DMs, gift wraps, or private lists.
@@ -12,6 +13,10 @@ export type NoteCard = {
   author: string
   handle: string
   avatar: string
+  /** Their halo's colour, the same as in the app. */
+  hue: number
+  /** The first picture of the note, if it may be shown. */
+  photo: string
   date: string
   text: string
   truncated: boolean
@@ -141,6 +146,7 @@ export function createNoteCard(event: Event, profileEvent?: Event): NoteCard {
     const type = mediaUrls.get(cleanUrl) || (isVoice ? 'Audio' : mediaType(cleanUrl))
     if (!type) return url
     media.add(type)
+    mediaUrls.set(cleanUrl, type)
     return ''
   })
   // Keep references readable without guessing identities or loading quoted notes.
@@ -168,6 +174,8 @@ export function createNoteCard(event: Event, profileEvent?: Event): NoteCard {
     handle: truncateText(field('nip05') || (field('name') ? `@${field('name')}` : shortNpub), 64)
       .text,
     avatar: field('picture'),
+    hue: haloHue(event.pubkey),
+    photo: sensitive ? '' : ([...mediaUrls].find(([, type]) => type === 'Image')?.[0] ?? ''),
     date: new Date(event.created_at * 1000).toLocaleDateString('en-US', {
       timeZone: 'UTC',
       year: 'numeric',
@@ -179,12 +187,4 @@ export function createNoteCard(event: Event, profileEvent?: Event): NoteCard {
     media: [...media],
     sensitive
   }
-}
-
-export function noteGradient(id: string) {
-  const seed = Number.parseInt(id.slice(0, 8), 16) >>> 0
-  const hue = seed % 360
-  const second = (hue + 45 + ((seed >>> 8) % 65)) % 360
-  const third = (hue + 135 + ((seed >>> 16) % 65)) % 360
-  return `radial-gradient(ellipse at 15% 10%, hsl(${second} 95% 68%), transparent 65%), radial-gradient(ellipse at 90% 90%, hsl(${third} 95% 65%), transparent 65%), linear-gradient(${115 + (seed % 65)}deg, hsl(${hue} 88% 58%), hsl(${second} 92% 56%))`
 }

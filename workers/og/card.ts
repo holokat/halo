@@ -1,47 +1,82 @@
-import { escapeHtml, noteGradient, type NoteCard } from './note'
+import { HALO_WORD } from '../../src/components/HaloMark/artwork'
+import { escapeHtml, type NoteCard } from './note'
 
 export const CARD_WIDTH = 1200
 export const CARD_HEIGHT = 630
 
-export function renderNoteCard(card: NoteCard, logoDataUri: string, avatarDataUri = '') {
+const RINGS = 8
+
+/** The rings rise from the corner in the author's own colour, and the last one is their halo. */
+function renderRings(hue: number) {
+  return Array.from({ length: RINGS }, (_, index) => {
+    const t = index / (RINGS - 1)
+    const amount = Math.round(100 * Math.min(1, 0.14 + index * 0.123))
+    return `<circle cx="230" cy="${Math.round(690 - t * 450)}" r="${Math.round(184 - t * 32)}" fill="none" stroke-width="${Math.round(92 - t * 46)}" stroke="color-mix(in srgb, hsl(${hue} 92% 66%) ${amount}%, #191919)"/>`
+  }).join('')
+}
+
+/** Few words are set large, like a poster, and more words step down to stay readable. */
+function sizeOf(length: number, hasPhoto: boolean) {
+  const steps = hasPhoto
+    ? [
+        [36, 66],
+        [80, 54],
+        [150, 43],
+        [260, 34]
+      ]
+    : [
+        [40, 82],
+        [90, 64],
+        [170, 50],
+        [290, 40]
+      ]
+  return steps.find(([limit]) => length <= limit)?.[1] ?? (hasPhoto ? 29 : 33)
+}
+
+/** What a shared note looks like: its words, and whoever said them in their halo. */
+export function renderNoteCard(card: NoteCard, avatarDataUri = '', photoDataUri = '') {
   const initials = Array.from(card.author).slice(0, 2).join('').toUpperCase()
   const avatar = avatarDataUri
-    ? `<img class="avatar" src="${escapeHtml(avatarDataUri)}" alt="" />`
-    : `<div class="avatar initials">${escapeHtml(initials)}</div>`
+    ? `<img class="face" src="${escapeHtml(avatarDataUri)}" alt="" />`
+    : `<div class="face initials">${escapeHtml(initials)}</div>`
+  // A photo without words speaks for itself.
+  const text = photoDataUri && card.text === 'Image note' ? `A photo by ${card.author}` : card.text
+  const length = Array.from(text).length
+  const size = sizeOf(length, !!photoDataUri)
+  const room = photoDataUri ? 400 : 390
+  const lines = Math.floor(room / (size * (size > 45 ? 1.12 : 1.3)))
+  const { width, height, letters, ring } = HALO_WORD
   // All external assets are fetched and bounded by the Worker, then inlined.
   // The screenshot browser never navigates to note content or loads remote media.
   return `<!doctype html><html lang="en"><head><meta charset="utf-8" />
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; script-src 'unsafe-inline'" />
 <style>
-* { box-sizing: border-box; }
-html,body { margin:0; width:1200px; height:630px; overflow:hidden; }
-body { font-family:Arial,'Noto Sans','Noto Sans CJK JP',sans-serif; color:#fafafa; -webkit-font-smoothing:antialiased; }
-.canvas { width:1200px; height:630px; padding:52px 70px; display:flex; align-items:center; background:${noteGradient(card.id)}; }
-.card { width:100%; max-height:526px; padding:36px 42px 28px; border-radius:32px; background:rgba(12,10,19,.94); box-shadow:0 24px 64px rgba(0,0,0,.18),0 4px 16px rgba(0,0,0,.12); }
-.header { display:flex; gap:18px; align-items:center; margin-bottom:28px; }
-.avatar { width:72px; height:72px; flex-shrink:0; border-radius:50%; object-fit:cover; outline:1px solid rgba(255,255,255,.1); }
-.initials { display:flex; align-items:center; justify-content:center; background:#34313d; color:#ddd; font-size:25px; font-weight:600; }
-.identity { min-width:0; flex:1; }
-.author { font-size:29px; font-weight:700; line-height:1.25; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
-.handle { margin-top:6px; font-size:20px; color:#aaa5b4; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
-.date { align-self:flex-start; padding-top:8px; color:#aaa5b4; font-size:18px; font-variant-numeric:tabular-nums; white-space:nowrap; }
-.text { margin:0; font-size:34px; line-height:1.38; letter-spacing:-.35px; overflow-wrap:anywhere; white-space:pre-wrap; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:5; overflow:hidden; max-height:235px; }
-.text.medium { font-size:31px; line-height:1.4; max-height:217px; }
-.text.long { font-size:28px; line-height:1.4; max-height:196px; }
-.footer { display:flex; gap:16px; align-items:center; margin-top:28px; padding-top:20px; border-top:1px solid rgba(255,255,255,.12); min-height:52px; }
-.labels { display:flex; align-items:center; gap:10px; flex:1; }
-.badge { border-radius:10px; padding:7px 12px; font-size:17px; font-weight:500; background:rgba(255,255,255,.08); color:#d3cedd; }
-.continue { font-size:17px; color:#aaa5b4; }
-.brand { display:flex; align-items:center; gap:9px; opacity:.5; font-size:18px; color:#ddd8e4; white-space:nowrap; }
-.brand img { width:30px; height:30px; border-radius:8px; }
-</style></head><body><div class="canvas"><article class="card">
-<header class="header">${avatar}<div class="identity"><div class="author" dir="auto">${escapeHtml(card.author)}</div><div class="handle" dir="auto">${escapeHtml(card.handle)}</div></div><time class="date">${escapeHtml(card.date)}</time></header>
-<p class="text ${card.text.length > 300 ? 'long' : card.text.length > 180 ? 'medium' : ''}" dir="auto">${escapeHtml(card.text)}</p>
-<footer class="footer"><div class="labels">${card.media.map((media) => `<span class="badge">${media}</span>`).join('')}<span class="continue" ${card.truncated ? '' : 'hidden'}>Continue reading</span></div><div class="brand"><img src="${escapeHtml(logoDataUri)}" alt="" />haloapp.fyi</div></footer>
-</article></div><script>
+*{box-sizing:border-box}
+html,body{margin:0;width:${CARD_WIDTH}px;height:${CARD_HEIGHT}px;overflow:hidden;background:#191919;color:#f4f4f2}
+body{--them:hsl(${card.hue} 92% 66%);font-family:Inter,'Helvetica Neue',Arial,'Noto Sans','Noto Sans CJK JP',sans-serif;-webkit-font-smoothing:antialiased}
+.art{position:absolute;inset:0 0 0 auto;width:460px;height:${CARD_HEIGHT}px}
+.art svg{display:block}
+.art .face{position:absolute;left:101px;top:111px;width:258px;height:258px}
+.photo{position:absolute;inset:0 0 0 auto;width:560px;height:${CARD_HEIGHT}px;object-fit:cover}
+.face{flex:none;border-radius:50%;object-fit:cover}
+.initials{display:flex;align-items:center;justify-content:center;background:#191919;color:var(--them);font-size:84px;font-weight:700}
+.words{position:absolute;inset:0 auto 0 64px;width:${photoDataUri ? 530 : 660}px;padding:56px 0 54px;display:flex;flex-direction:column}
+.text{margin:0;font-size:${size}px;font-weight:${size > 45 ? 700 : 500};line-height:${size > 45 ? 1.12 : 1.3};letter-spacing:${size > 45 ? '-.03em' : '-.012em'};text-wrap:pretty;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:${lines};overflow:hidden}
+.continue{margin-top:14px;font-size:27px;font-weight:600;color:var(--them)}
+.by{display:flex;align-items:center;gap:18px;margin-top:auto;padding-top:26px}
+.by .face{width:72px;height:72px;border:7px solid var(--them);font-size:22px}
+.by>div:not(.face){min-width:0;flex:1}
+.author{font-size:32px;font-weight:700;line-height:1.25;letter-spacing:-.02em;color:var(--them);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.by svg{flex:none;height:40px;width:auto}
+</style></head><body>
+${photoDataUri ? `<img class="photo" src="${escapeHtml(photoDataUri)}" alt="" />` : `<div class="art"><svg width="460" height="${CARD_HEIGHT}" viewBox="0 0 460 ${CARD_HEIGHT}">${renderRings(card.hue)}</svg>${avatar}</div>`}
+<div class="words"><p class="text" dir="auto">${escapeHtml(text)}</p>
+<span class="continue" ${card.truncated ? '' : 'hidden'}>Continue reading</span>
+<footer class="by">${photoDataUri ? avatar : ''}<div><div class="author" dir="auto">${escapeHtml(card.author)}</div></div><svg viewBox="0 0 ${width} ${height}" style="overflow:visible"><path fill="currentColor" d="${letters}"/><circle cx="${ring.x}" cy="${ring.y}" r="${ring.radius}" fill="none" stroke="currentColor" stroke-width="${ring.weight}"/></svg></footer></div>
+<script>
 // Pixel overflow can happen with wide glyphs or many short paragraphs even
 // before the character budget. Check the actual layout before screenshotting.
 const text=document.querySelector('.text');
-if(text.scrollHeight>text.clientHeight+1){document.querySelector('.continue').hidden=false;}
+if(text.scrollHeight>text.clientHeight+${Math.ceil(size * 0.25)}){document.querySelector('.continue').hidden=false;}
 </script></body></html>`
 }

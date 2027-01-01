@@ -1,3 +1,4 @@
+import { askConfirm, askText, CancelledError } from '@/lib/ask'
 import {
   ApplicationDataKey,
   BIG_RELAY_URLS,
@@ -318,7 +319,12 @@ export function createNostrActions({
       }
     } else if (accountRecord.signerType === 'ncryptsec') {
       if (accountRecord.ncryptsec) {
-        const password = prompt(tRef.current('Enter the password to decrypt your ncryptsec'))
+        const password = await askText({
+          title: tRef.current('Unlock your key', { defaultValue: 'Unlock your key' }),
+          label: tRef.current('Enter the password to decrypt your ncryptsec'),
+          yes: tRef.current('Unlock', { defaultValue: 'Unlock' }),
+          isSecret: true
+        })
         if (!password) {
           return null
         }
@@ -706,14 +712,18 @@ export function createNostrActions({
 
     if (event.kind !== kinds.Application && event.pubkey !== currentAccount.pubkey) {
       const eventAuthor = await client.fetchProfile(event.pubkey)
-      const result = confirm(
-        tRef.current(
+      const result = await askConfirm({
+        title: tRef.current('Publish as somebody else?', {
+          defaultValue: 'Publish as somebody else?'
+        }),
+        text: tRef.current(
           'You are about to publish an event signed by [{{eventAuthorName}}]. You are currently logged in as [{{currentUsername}}]. Are you sure?',
           { eventAuthorName: eventAuthor?.username, currentUsername: profileRef.current?.username }
-        )
-      )
+        ),
+        yes: tRef.current('Publish', { defaultValue: 'Publish' })
+      })
       if (!result) {
-        throw new Error(tRef.current('Cancelled'))
+        throw new CancelledError(tRef.current('Cancelled'))
       }
     }
 

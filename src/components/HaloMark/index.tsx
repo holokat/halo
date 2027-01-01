@@ -27,6 +27,7 @@ export function HaloWordmark({ className }: TLogo) {
     <svg viewBox={`0 0 ${width} ${height}`} className={className} aria-hidden focusable="false">
       <path fill="currentColor" d={letters} />
       <circle
+        className="logo-ring"
         cx={ring.x}
         cy={ring.y}
         r={ring.radius}

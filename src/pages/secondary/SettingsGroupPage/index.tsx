@@ -1,6 +1,6 @@
-import { SETTINGS_PAGES, SettingsLayout, type TSettingsPage } from '@/components/Settings'
-import SettingsListItem from '@/components/SettingsListItem'
-import { useSecondaryPage } from '@/PageManager'
+import { SettingsLayout, type TSettingsPage } from '@/components/Settings'
+import SettingsEntry from '@/components/Settings/SettingsEntry'
+import { useSettingsSummary } from '@/components/Settings/useSettingsSummary'
 import { forwardRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -15,21 +15,14 @@ const GROUPS: Record<TSettingsGroup, { title: string; pages: TSettingsPage[] }> 
 const SettingsGroupPage = forwardRef(
   ({ index, group }: { index?: number; group: TSettingsGroup }, ref) => {
     const { t } = useTranslation()
-    const { push } = useSecondaryPage()
+    const summary = useSettingsSummary()
     const { title, pages } = GROUPS[group]
 
     return (
       <SettingsLayout ref={ref} index={index} title={t(title, { defaultValue: title })}>
-        {SETTINGS_PAGES.filter(({ key }) => pages.includes(key)).map(
-          ({ key, label, about, to }) => (
-            <SettingsListItem
-              key={key}
-              label={t(label, { defaultValue: label })}
-              description={t(about, { defaultValue: about })}
-              onClick={() => push(to())}
-            />
-          )
-        )}
+        {pages.map((page) => (
+          <SettingsEntry key={page} page={page} summary={summary[page]} />
+        ))}
       </SettingsLayout>
     )
   }

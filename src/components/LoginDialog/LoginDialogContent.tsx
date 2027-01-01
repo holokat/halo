@@ -31,7 +31,7 @@ export default function LoginDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent
-        style={{ borderRadius: 20 }}
+        style={{ borderRadius: 'var(--window-radius)' }}
         onOpenAutoFocus={(e) => {
           e.preventDefault()
           ;(e.currentTarget as HTMLElement).focus()

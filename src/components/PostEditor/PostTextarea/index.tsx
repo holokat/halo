@@ -1,18 +1,17 @@
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { parseEditorJsonToText } from '@/lib/tiptap'
 import { getComposerFocusPosition, normalizeComposerQuotes } from '@/lib/composer-quotes'
 import { cn } from '@/lib/utils'
 import type { TSpoken } from '@/services/voice/words'
 import customEmojiService from '@/services/custom-emoji.service'
 import postEditorCache, { type ImageAttachment } from '@/services/post-editor-cache.service'
-import { TEmoji, TLocalPostDraft } from '@/types'
+import { TEmoji } from '@/types'
 import { HardBreak } from '@tiptap/extension-hard-break'
 import History from '@tiptap/extension-history'
 import Paragraph from '@tiptap/extension-paragraph'
 import Placeholder from '@tiptap/extension-placeholder'
 import Text from '@tiptap/extension-text'
 import { TextSelection } from '@tiptap/pm/state'
-import type { Content, JSONContent } from '@tiptap/react'
+import type { Content } from '@tiptap/react'
 import { EditorContent, useEditor } from '@tiptap/react'
 import Document from '@tiptap/extension-document'
 import { Event } from 'nostr-tools'
@@ -22,8 +21,7 @@ import {
   SetStateAction,
   useEffect,
   useImperativeHandle,
-  useMemo,
-  useState
+  useMemo
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PasteFiles } from './PasteFiles'
@@ -36,7 +34,8 @@ import Gif from './Gif'
 import gifSuggestion from './Gif/suggestion'
 import Preview from './Preview'
 import ImagePreview from '../ImagePreview'
-import LocalDrafts from './LocalDrafts'
+import { TypedLink, useTypedAlong } from '../TypedAlong'
+import { LiveMarks } from './LiveMarks'
 import QuotedNote from './QuotedNote'
 
 export type TPostTextareaHandle = {
@@ -45,6 +44,7 @@ export type TPostTextareaHandle = {
   insertEmoji: (emoji: string | TEmoji) => void
   insertMention: (userId: string, position?: 'start' | 'end') => void
   replaceContent: (content: Content) => void
+  focus: () => void
   /** Types settled speech where the cursor is. */
   typeSpokenWords: (spoken: TSpoken) => void
   /** Shows speech that may still change. */
@@ -66,10 +66,11 @@ const PostTextarea = forwardRef<
     onFiles?: (files: File[]) => void
     images?: ImageAttachment[]
     onRemoveImage?: (index: number) => void
-    localDrafts?: TLocalPostDraft[]
-    activeLocalDraftId?: string | null
-    onSelectLocalDraft?: (draft: TLocalPostDraft) => void
-    onDeleteLocalDraft?: (draftId: string) => void
+    /** Show the note exactly as others will see it. */
+    isPreviewing?: boolean
+    onLeavePreview?: () => void
+    /** Set while a scheduled note is being changed. */
+    scheduledId?: string
   }
 >(
   (
@@ -86,15 +87,15 @@ const PostTextarea = forwardRef<
       onFiles,
       images = [],
       onRemoveImage,
-      localDrafts = [],
-      activeLocalDraftId,
-      onSelectLocalDraft,
-      onDeleteLocalDraft
+      isPreviewing = false,
+      onLeavePreview,
+      scheduledId
     },
     ref
   ) => {
     const { t } = useTranslation()
-    const [tabValue, setTabValue] = useState('edit')
+    const cacheKey = { defaultContent, parentEvent, scheduledId }
+    const typed = useTypedAlong(text)
     const composerPlaceholder = placeholder ?? t('Enter text, paste or upload media')
     const editorClassName = cn(
       isMobileComposer
@@ -124,6 +125,7 @@ const PostTextarea = forwardRef<
           suggestion: gifSuggestion
         }),
         SpokenWords,
+        LiveMarks,
         PasteFiles.configure({ onFiles: (files) => onFiles?.(files) })
       ],
       editorProps: {
@@ -146,20 +148,19 @@ const PostTextarea = forwardRef<
           return parseEditorJsonToText(content.toJSON())
         }
       },
-      content: normalizeComposerQuotes(
-        postEditorCache.getPostContentCache({ defaultContent, parentEvent })
-      ),
+      content: normalizeComposerQuotes(postEditorCache.getPostContentCache(cacheKey)),
       onUpdate(props) {
         setText(parseEditorJsonToText(props.editor.getJSON()))
-        postEditorCache.setPostContentCache({ defaultContent, parentEvent }, props.editor.getJSON())
+        postEditorCache.setPostContentCache(cacheKey, props.editor.getJSON())
       },
       onCreate(props) {
         setText(parseEditorJsonToText(props.editor.getJSON()))
-        postEditorCache.setPostContentCache({ defaultContent, parentEvent }, props.editor.getJSON())
+        postEditorCache.setPostContentCache(cacheKey, props.editor.getJSON())
       }
     })
 
     useImperativeHandle(ref, () => ({
+      focus: () => editor?.commands.focus('end'),
       appendText: (text: string, addNewline = false) => {
         if (editor) {
           let chain = editor
@@ -249,81 +250,42 @@ const PostTextarea = forwardRef<
       return () => window.clearTimeout(timerId)
     }, [editor, isMobileComposer])
 
-    const showDraftTab = !!onSelectLocalDraft && !!onDeleteLocalDraft && !parentEvent
-    const draftTriggerLabel = t('Drafts', { defaultValue: 'Drafts' })
-
-    const handleSelectDraft = (draft: TLocalPostDraft) => {
-      if (!editor) return
-
-      editor.commands.setContent(
-        normalizeComposerQuotes(draft.content as JSONContent | string) ?? '',
-        true
-      )
-      onSelectLocalDraft?.(draft)
-      setTabValue('edit')
-
-      window.requestAnimationFrame(() => {
-        if (!editor.isDestroyed) {
-          editor.chain().focus(getComposerFocusPosition(editor.state.doc)).run()
-        }
-      })
-    }
-
     if (!editor) {
       return null
     }
 
+    if (isPreviewing) {
+      return (
+        <div
+          className="w-preview"
+          onClick={() => {
+            onLeavePreview?.()
+            editor.commands.focus()
+          }}
+        >
+          <Preview content={previewContent} images={images} />
+        </div>
+      )
+    }
+
     return (
-      <div className="space-y-2">
-        <Tabs defaultValue="edit" value={tabValue} onValueChange={(v) => setTabValue(v)}>
-          <TabsList>
-            <TabsTrigger value="edit">{t('Edit')}</TabsTrigger>
-            <TabsTrigger value="preview">{t('Preview')}</TabsTrigger>
-            {showDraftTab ? (
-              <TabsTrigger value="drafts" className="gap-2">
-                <span>{draftTriggerLabel}</span>
-                {localDrafts.length > 0 && (
-                  <span className="tabular-nums">{localDrafts.length}</span>
-                )}
-              </TabsTrigger>
-            ) : null}
-          </TabsList>
-          <TabsContent value="edit" className="mt-2">
-            <div className="space-y-3">
-              <EditorContent className="tiptap" editor={editor} />
-              {onRemoveImage && (
-                <ImagePreview
-                  images={images}
-                  onRemove={onRemoveImage}
-                  mode={isMobileComposer ? 'mobile' : 'default'}
-                />
-              )}
-            </div>
-          </TabsContent>
-          <TabsContent
-            value="preview"
-            className="mt-2"
-            onClick={() => {
-              setTabValue('edit')
-              editor.commands.focus()
-            }}
-          >
-            <Preview content={previewContent} images={images} className={className} />
-          </TabsContent>
-          {showDraftTab ? (
-            <TabsContent value="drafts" className="mt-2">
-              <LocalDrafts
-                drafts={localDrafts}
-                activeDraftId={activeLocalDraftId}
-                onSelectDraft={handleSelectDraft}
-                onDeleteDraft={(draftId) => {
-                  onDeleteLocalDraft?.(draftId)
-                }}
-              />
-            </TabsContent>
-          ) : null}
-        </Tabs>
-      </div>
+      <>
+        <EditorContent className="tiptap" editor={editor} />
+        {onRemoveImage && (
+          <ImagePreview images={images} onRemove={onRemoveImage}>
+            {(typed.photos.length > 0 || typed.link) && (
+              <>
+                {typed.photos.map((url) => (
+                  <figure key={url}>
+                    <img src={url} alt="" loading="lazy" />
+                  </figure>
+                ))}
+                {typed.link && <TypedLink url={typed.link} />}
+              </>
+            )}
+          </ImagePreview>
+        )}
+      </>
     )
   }
 )

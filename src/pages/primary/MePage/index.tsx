@@ -4,6 +4,7 @@ import AccountManager from '@/components/AccountManager'
 import InviteShare from '@/components/InviteShare'
 import LoginDialog from '@/components/LoginDialog'
 import LogoutDialog from '@/components/LogoutDialog'
+import PersonHalo from '@/components/PersonHalo'
 import PubkeyCopy from '@/components/PubkeyCopy'
 import { SimpleUserAvatar } from '@/components/UserAvatar'
 import { SimpleUsername } from '@/components/Username'
@@ -37,7 +38,9 @@ const MePage = forwardRef((_, ref) => {
   return (
     <PrimaryPageLayout ref={ref} pageName="me">
       <div className="q-person">
-        <SimpleUserAvatar userId={pubkey} className="q-portrait" />
+        <PersonHalo pubkey={pubkey}>
+          <SimpleUserAvatar userId={pubkey} />
+        </PersonHalo>
         <h1>
           <SimpleUsername userId={pubkey} skeletonClassName="h-12 w-64" />
         </h1>

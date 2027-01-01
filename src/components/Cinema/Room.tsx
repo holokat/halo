@@ -15,6 +15,7 @@ import replyPreview from '@/services/reply-preview.service'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
+import CinemaVideo from './CinemaVideo'
 import Loupe from './Loupe'
 import { makeStage, type TBox, type TStage, type TStageMode } from './stage'
 import { closeCinema, reelsOnPage, type TCinemaPhoto, type TReel, type TShowing } from './store'
@@ -42,7 +43,7 @@ export default function Room({ showing }: { showing: NonNullable<TShowing> }) {
   const { isSmallScreen } = useScreenSize()
   const { push, currentIndex } = useSecondaryPage()
   const { display } = usePrimaryPage()
-  const { checkLogin } = useNostr()
+  const { pubkey, checkLogin } = useNostr()
   const { addReplies } = useReplyActions()
   const [{ reel, index }, setAt] = useState({ reel: showing.reel, index: showing.index })
   const [talking, setTalking] = useState(false)
@@ -202,7 +203,7 @@ export default function Room({ showing }: { showing: NonNullable<TShowing> }) {
       // A menu or the editor opened from here answers its own keys.
       if (document.querySelector('[role="menu"], [role="dialog"]:not(.c-room)')) return
       const target = e.target as HTMLElement
-      if (target.closest?.('input, textarea, [contenteditable="true"]')) return
+      if (target.closest?.('input, textarea, [contenteditable="true"], .v-track')) return
       const act = (name: string) =>
         room.current?.querySelector<HTMLButtonElement>(`.c-note [data-act="${name}"]`)?.click()
       const does: Record<string, () => void> = {
@@ -309,7 +310,7 @@ export default function Room({ showing }: { showing: NonNullable<TShowing> }) {
       {plain ? (
         <div className="c-plain" key={photo.url}>
           {photo.video ? (
-            <video src={photo.url} controls autoPlay playsInline loop />
+            <CinemaVideo src={photo.url} />
           ) : (
             <button
               type="button"
@@ -393,7 +394,11 @@ export default function Room({ showing }: { showing: NonNullable<TShowing> }) {
             fetchIfNotExisting
             repliesOpen={talking}
             onReply={(hasReplies) => {
-              if (hasReplies && !talking) return setTalking(true)
+              // Without an account the replies can still be read.
+              if (hasReplies && !talking) {
+                setTalking(true)
+                if (!pubkey) return
+              }
               void checkLogin(() => setWriting(true))
             }}
           />

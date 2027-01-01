@@ -28,12 +28,7 @@ const Gif = Node.create<GifOptions>({
         pluginKey: GifPluginKey,
         command: ({ editor, range, props }: any) => {
           // Delete the /gif trigger text
-          editor
-            .chain()
-            .focus()
-            .deleteRange(range)
-            .insertGif(props.url)
-            .run()
+          editor.chain().focus().deleteRange(range).insertGif(props.url).run()
         }
       }
     }

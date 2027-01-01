@@ -1,6 +1,8 @@
+import { getImetaInfosFromEvent } from '@/lib/event'
 import { cn } from '@/lib/utils'
 import { Event } from 'nostr-tools'
-import { useTranslation } from 'react-i18next'
+import { useMemo } from 'react'
+import PreviewPhotos from './PreviewPhotos'
 
 export default function PictureNotePreview({
   event,
@@ -9,11 +11,14 @@ export default function PictureNotePreview({
   event: Event
   className?: string
 }) {
-  const { t } = useTranslation()
+  const photos = useMemo(() => getImetaInfosFromEvent(event), [event])
 
   return (
-    <div className={cn('pointer-events-none', className)}>
-      [{t('Image')}] <span className="italic pe-0.5">{event.content}</span>
-    </div>
+    <>
+      {event.content.trim() && (
+        <span className={cn('pointer-events-none', className)}>{event.content}</span>
+      )}{' '}
+      <PreviewPhotos photos={photos} />
+    </>
   )
 }

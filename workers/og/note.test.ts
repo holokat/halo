@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { finalizeEvent, generateSecretKey, nip19 } from 'nostr-tools'
+import { haloHue } from '../../src/lib/halo-color'
 import { publicImageUrl } from './assets'
 import { renderNoteCard } from './card'
 import { noteMetadata } from './index'
@@ -10,7 +11,7 @@ import {
   noteMetadataCacheKey,
   resolveNotePageMetadata
 } from './metadata'
-import { createNoteCard, escapeHtml, noteGradient, parseNoteReference, truncateText } from './note'
+import { createNoteCard, escapeHtml, parseNoteReference, truncateText } from './note'
 import { previewRelays, queryRelay } from './relay'
 
 // Isolated test fixtures, never published or served by the application.
@@ -86,17 +87,29 @@ test('voice messages and explicit audio MIME types override MP4/WebM extensions'
   assert.equal(card.text, 'Audio note')
 })
 
-test('escapes untrusted text and produces stable, varied gradients', () => {
+test('escapes untrusted text and colours the card for its author', () => {
   const card = createNoteCard({ ...note, content: '<script>alert("test")</script>' })
-  const html = renderNoteCard(card, 'data:image/png;base64,test')
+  const html = renderNoteCard(card)
   assert.ok(html.includes('&lt;script&gt;'))
   assert.ok(!html.includes('<script>alert('))
-  assert.equal(noteGradient(note.id), noteGradient(note.id))
-  assert.notEqual(
-    noteGradient('00000000'.padEnd(64, '0')),
-    noteGradient('abcdef12'.padEnd(64, '0'))
-  )
+  assert.equal(card.hue, haloHue(note.pubkey))
+  assert.ok(html.includes(`hsl(${card.hue} 92% 66%)`))
   assert.equal(escapeHtml('"<&'), '&quot;&lt;&amp;')
+})
+
+test('shows the first picture of a note, but never a sensitive one', () => {
+  const content =
+    'Look https://example.com/a.mp4 https://example.com/b.jpg https://example.com/c.png'
+  assert.equal(createNoteCard({ ...note, content }).photo, 'https://example.com/b.jpg')
+  assert.equal(createNoteCard(note).photo, '')
+  const tags = [['content-warning', '']]
+  assert.equal(createNoteCard({ ...note, content, tags }).photo, '')
+  const html = renderNoteCard(
+    createNoteCard({ ...note, content }),
+    '',
+    'data:image/png;base64,AA=='
+  )
+  assert.ok(html.includes('class="photo"') && !html.includes('https://example.com/b.jpg'))
 })
 
 test('metadata is origin-specific, versioned, and includes large-image Twitter tags', () => {
@@ -105,7 +118,7 @@ test('metadata is origin-specific, versioned, and includes large-image Twitter t
     nip19.noteEncode(note.id)
   )
   assert.match(metadata, /https:\/\/halo-staging.example\/og\/notes\/note1/)
-  assert.match(metadata, /\.png\?v=2/)
+  assert.match(metadata, /\.png\?v=4/)
   assert.match(metadata, /summary_large_image/)
   assert.match(metadata, /og:image:width" content="1200/)
   assert.match(metadata, /og:image:height" content="630/)

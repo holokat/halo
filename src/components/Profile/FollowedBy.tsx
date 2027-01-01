@@ -40,7 +40,7 @@ export default function FollowedBy({ pubkey }: { pubkey: string }) {
   if (followedBy.length === 0) return null
 
   return (
-    <div className="q-row gap-x-2">
+    <div className="mt-4 flex items-center gap-2">
       <span className="me-1 text-muted-foreground">
         {t('Followed by', { defaultValue: 'Followed by' })}
       </span>

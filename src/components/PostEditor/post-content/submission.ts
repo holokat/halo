@@ -3,8 +3,8 @@ import {
   createPollDraftEvent,
   createShortTextNoteDraftEvent
 } from '@/lib/draft-event'
-import postEditorCache, { ImageAttachment } from '@/services/post-editor-cache.service'
-import { TScheduledPostPayload } from '@/services/scheduled-posts.service'
+import type { ImageAttachment } from '@/services/post-editor-cache.service'
+import type { TScheduledPostPayload } from '@/services/scheduled-posts.service'
 import { TDraftEvent, TPollCreateData } from '@/types'
 import { Event, kinds } from 'nostr-tools'
 
@@ -174,8 +174,4 @@ export function buildScheduledPostDraft({
     defaultExpiration,
     minPow
   }
-}
-
-export function clearComposerDraftCache(defaultContent: string, parentEvent?: Event) {
-  postEditorCache.clearPostCache({ defaultContent, parentEvent })
 }

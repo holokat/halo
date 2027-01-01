@@ -1,4 +1,5 @@
-import { SettingRow } from '@/components/Settings'
+import { IconServer } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconServer'
+import { RemoveButton, SettingRow } from '@/components/Settings'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { RECOMMENDED_BLOSSOM_SERVERS } from '@/constants'
@@ -95,6 +96,7 @@ export default function BlossomServerListSetting() {
 
   return (
     <SettingRow
+      icon={IconServer}
       label={t('Blossom server URLs')}
       about={
         serverUrls.length === 0
@@ -104,12 +106,12 @@ export default function BlossomServerListSetting() {
       stack
     >
       {serverUrls.length === 0 && (
-        <div className="q-row mb-3 mt-0">
+        <div className="s-acts mb-4">
           {RECOMMENDED_BLOSSOM_SERVERS.map((recommendedUrl) => (
             <button
               key={recommendedUrl}
               type="button"
-              className="q-w"
+              className="s-act"
               onClick={() => addBlossomUrl(recommendedUrl)}
               disabled={busy}
             >
@@ -124,7 +126,7 @@ export default function BlossomServerListSetting() {
       {serverUrls.map((url, idx) => (
         <div key={url} className="q-line">
           <a href={url} target="_blank" rel="noopener noreferrer" className="hover:underline">
-            {url}
+            {simplifyUrl(url)}
           </a>
           <div className="q-row">
             {idx > 0 ? (
@@ -138,14 +140,11 @@ export default function BlossomServerListSetting() {
                 {t('Used first', { defaultValue: 'Used first' })}
               </span>
             )}
-            <button
-              type="button"
-              className="q-w"
+            <RemoveButton
+              name={simplifyUrl(url)}
               onClick={() => removeBlossomUrl(idx)}
               disabled={busy}
-            >
-              {removingIndex === idx ? t('Removing', { defaultValue: 'Removing' }) : t('Remove')}
-            </button>
+            />
           </div>
         </div>
       ))}

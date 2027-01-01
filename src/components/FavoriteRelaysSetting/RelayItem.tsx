@@ -5,6 +5,7 @@ import { SecondaryPageLink } from '@/PageManager'
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { IconDotGrid2x3 as GripVertical } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconDotGrid2x3'
+import RelayIcon from '../RelayIcon'
 import RelayHealthBadge from '../RelayHealthBadge'
 import SaveRelayDropdownMenu from '../SaveRelayDropdownMenu'
 
@@ -21,7 +22,7 @@ export default function RelayItem({ relay }: { relay: string }) {
   }
 
   return (
-    <div className="q-line bg-background" ref={setNodeRef} style={style}>
+    <div className="q-line" ref={setNodeRef} style={style}>
       <span className="flex min-w-0 items-center gap-2">
         <button
           type="button"
@@ -35,8 +36,9 @@ export default function RelayItem({ relay }: { relay: string }) {
         >
           <GripVertical className="size-4" />
         </button>
-        <SecondaryPageLink to={toRelay(relay)} className="truncate hover:underline">
-          {simplifyUrl(relay)}
+        <SecondaryPageLink to={toRelay(relay)} className="s-relay">
+          <RelayIcon url={relay} className="size-8" />
+          <span>{simplifyUrl(relay)}</span>
         </SecondaryPageLink>
       </span>
       <div className="q-row">

@@ -41,9 +41,10 @@ export function MobileMenu({
                   <Button
                     key={index}
                     onClick={action.onClick}
-                    className={`w-full h-12 px-6 justify-start text-[17px] font-normal text-foreground ${action.className || ''}`}
+                    className={`w-full h-12 px-6 justify-start gap-4 text-[17px] font-normal text-foreground [&_svg]:size-[21px] [&_svg]:opacity-75 ${action.className || ''}`}
                     variant="ghost"
                   >
+                    <action.icon />
                     {action.label}
                   </Button>
                 )

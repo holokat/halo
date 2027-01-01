@@ -1,4 +1,8 @@
-import { SettingRow, SettingSwitch } from '@/components/Settings'
+import { IconArrowRotateCounterClockwise } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconArrowRotateCounterClockwise'
+import { IconEmojiAddReaction } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconEmojiAddReaction'
+import { IconHeart } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconHeart'
+import { IconPlusMedium } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconPlusMedium'
+import { SettingAction, SettingRow, SettingSwitch } from '@/components/Settings'
 import {
   useDefaultReactionEmojis,
   DEFAULT_REACTION_EMOJIS
@@ -81,6 +85,7 @@ export default function DefaultReactionEmojisSetting() {
     <>
       <SettingSwitch
         id="reaction-options"
+        icon={IconEmojiAddReaction}
         label={t('Enable reaction options')}
         about={t('When disabled, reacting to a note sends a heart right away.')}
         checked={reactionOptionsEnabled}
@@ -88,6 +93,7 @@ export default function DefaultReactionEmojisSetting() {
       />
       {reactionOptionsEnabled && (
         <SettingRow
+          icon={IconHeart}
           label={t('Default Reaction Emojis')}
           about={t('Click an emoji to change it, or click the X to remove it. Maximum 10 emojis.')}
           stack
@@ -106,10 +112,7 @@ export default function DefaultReactionEmojisSetting() {
               >
                 <div className="relative group">
                   <EmojiPickerTriggerWrapper asChild>
-                    <button
-                      onClick={() => handleEditEmoji(index)}
-                      className="flex size-12 items-center justify-center rounded-lg bg-muted transition-colors hover:bg-accent"
-                    >
+                    <button onClick={() => handleEditEmoji(index)} className="s-emoji">
                       <Emoji
                         emoji={emoji}
                         classNames={{
@@ -151,9 +154,10 @@ export default function DefaultReactionEmojisSetting() {
                   <button
                     onClick={handleAddEmoji}
                     aria-label={t('Add')}
-                    className="flex size-12 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground"
+                    className="s-emoji"
+                    data-add
                   >
-                    <span className="text-2xl">+</span>
+                    <IconPlusMedium />
                   </button>
                 </EmojiPickerTriggerWrapper>
                 <EmojiPickerContentWrapper
@@ -166,9 +170,13 @@ export default function DefaultReactionEmojisSetting() {
           </div>
 
           {!isDefault && (
-            <button type="button" className="q-word mt-4" onClick={handleReset}>
+            <SettingAction
+              className="mt-4"
+              icon={IconArrowRotateCounterClockwise}
+              onClick={handleReset}
+            >
               {t('Reset')}
-            </button>
+            </SettingAction>
           )}
         </SettingRow>
       )}

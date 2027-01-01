@@ -54,7 +54,7 @@ export default function AccountCodeWindow({ pubkey, open, setOpen }: TAccountCod
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent
         label={label}
-        style={{ borderRadius: 20 }}
+        style={{ borderRadius: 'var(--window-radius)' }}
         className="h-window w-[min(420px,94vw)] max-w-none max-h-[94vh] overflow-auto p-0 outline-none"
         onOpenAutoFocus={(e) => {
           e.preventDefault()

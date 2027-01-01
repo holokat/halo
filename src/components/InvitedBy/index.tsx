@@ -44,7 +44,7 @@ export default function InvitedBy({ pubkey }: InvitedByProps) {
   const joinDate = joinedAt ? new Date(joinedAt * 1000).toLocaleDateString() : null
 
   return (
-    <p className="mt-2 flex flex-wrap items-center gap-x-2 text-muted-foreground">
+    <p className="mt-3 flex flex-wrap items-center gap-x-2 text-muted-foreground">
       {joinDate && (
         <span>
           {t('Joined on')} {joinDate}

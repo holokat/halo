@@ -1,9 +1,11 @@
 import { hasMedia } from '@/lib/event'
+import { useSwipeNote } from '@/hooks/useSwipeNote'
 import { toNote } from '@/lib/link'
 import { cn } from '@/lib/utils'
 import { useSecondaryPage } from '@/PageManager'
 import { useLowBandwidthMode } from '@/providers/LowBandwidthModeProvider'
 import { useNostr } from '@/providers/NostrProvider'
+import { useScreenSize } from '@/providers/ScreenSizeProvider'
 import { useReplyActions } from '@/providers/ReplyProvider'
 import replyPreview from '@/services/reply-preview.service'
 import { Event } from 'nostr-tools'
@@ -115,7 +117,7 @@ function NoteOnPage({
 }) {
   const { t } = useTranslation()
   const { push } = useSecondaryPage()
-  const { checkLogin } = useNostr()
+  const { pubkey, checkLogin } = useNostr()
   const { addReplies } = useReplyActions()
   const { lowBandwidthMode } = useLowBandwidthMode()
   const ref = useRef<HTMLElement>(null)
@@ -154,6 +156,7 @@ function NoteOnPage({
   // Beside a longer conversation a note stays in view: by its top, or by its end if it is taller
   // than the window, so its last lines and actions can always be reached.
   const main = useRef<HTMLDivElement>(null)
+  const { isSmallScreen } = useScreenSize()
   useEffect(() => {
     const element = main.current
     if (!element || !(open || writing)) return
@@ -174,12 +177,15 @@ function NoteOnPage({
     setWriting(next)
     if (!next) setQuote(undefined)
   }
+  const swipe = useSwipeNote(main, isSmallScreen && !page, () => void checkLogin(() => write(true)))
 
   return (
     <article
       ref={ref}
       className={cn('qn', className)}
       data-at={event.created_at}
+      data-note={event.id}
+      data-page-note={page || undefined}
       data-open={open || writing}
       aria-label={t('Note')}
       onClick={(e) => {
@@ -191,6 +197,7 @@ function NoteOnPage({
         push(toNote(originalNoteId ?? event))
       }}
     >
+      {swipe}
       <div className="qn-main" ref={main}>
         {before}
         <div className="relative">
@@ -222,9 +229,15 @@ function NoteOnPage({
             fetchIfNotExisting
             repliesOpen={page ? undefined : open}
             onReply={(hasReplies) => {
-              if (!page && hasReplies) {
-                setOpen(!open)
+              if (!page && (open || writing)) {
+                setOpen(false)
+                write(false)
                 return
+              }
+              // Without an account the replies can still be read.
+              if (!page && hasReplies) {
+                setOpen(true)
+                if (!pubkey) return
               }
               void checkLogin(() => write(true))
             }}

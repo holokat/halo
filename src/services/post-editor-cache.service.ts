@@ -25,6 +25,9 @@ type TPostSettings = {
   activeLocalDraftId?: string | null
 }
 
+/** What is being written: a new note, an answer, or a scheduled note that is being changed. */
+export type TComposerKey = { defaultContent?: string; parentEvent?: Event; scheduledId?: string }
+
 class PostEditorCacheService {
   static instance: PostEditorCacheService
 
@@ -38,50 +41,30 @@ class PostEditorCacheService {
     return PostEditorCacheService.instance
   }
 
-  getPostContentCache({
-    defaultContent,
-    parentEvent
-  }: { defaultContent?: string; parentEvent?: Event } = {}) {
-    return (
-      this.postContentCache.get(this.generateCacheKey(defaultContent, parentEvent)) ??
-      defaultContent
-    )
+  getPostContentCache(key: TComposerKey = {}) {
+    return this.postContentCache.get(this.generateCacheKey(key)) ?? key.defaultContent
   }
 
-  setPostContentCache(
-    { defaultContent, parentEvent }: { defaultContent?: string; parentEvent?: Event },
-    content: Content
-  ) {
-    this.postContentCache.set(this.generateCacheKey(defaultContent, parentEvent), content)
+  setPostContentCache(key: TComposerKey, content: Content) {
+    this.postContentCache.set(this.generateCacheKey(key), content)
   }
 
-  getPostSettingsCache({
-    defaultContent,
-    parentEvent
-  }: { defaultContent?: string; parentEvent?: Event } = {}): TPostSettings | undefined {
-    return this.postSettingsCache.get(this.generateCacheKey(defaultContent, parentEvent))
+  getPostSettingsCache(key: TComposerKey = {}): TPostSettings | undefined {
+    return this.postSettingsCache.get(this.generateCacheKey(key))
   }
 
-  setPostSettingsCache(
-    { defaultContent, parentEvent }: { defaultContent?: string; parentEvent?: Event },
-    settings: TPostSettings
-  ) {
-    this.postSettingsCache.set(this.generateCacheKey(defaultContent, parentEvent), settings)
+  setPostSettingsCache(key: TComposerKey, settings: TPostSettings) {
+    this.postSettingsCache.set(this.generateCacheKey(key), settings)
   }
 
-  clearPostCache({
-    defaultContent,
-    parentEvent
-  }: {
-    defaultContent?: string
-    parentEvent?: Event
-  }) {
-    const cacheKey = this.generateCacheKey(defaultContent, parentEvent)
+  clearPostCache(key: TComposerKey) {
+    const cacheKey = this.generateCacheKey(key)
     this.postContentCache.delete(cacheKey)
     this.postSettingsCache.delete(cacheKey)
   }
 
-  generateCacheKey(defaultContent: string = '', parentEvent?: Event): string {
+  generateCacheKey({ defaultContent = '', parentEvent, scheduledId }: TComposerKey): string {
+    if (scheduledId) return `scheduled ${scheduledId}`
     return parentEvent ? parentEvent.id : defaultContent
   }
 }

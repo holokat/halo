@@ -5,8 +5,6 @@ import {
   DEFAULT_BUTTON_RADIUS,
   DEFAULT_CARD_RADIUS,
   DEFAULT_MEDIA_RADIUS,
-  DEFAULT_FONT_FAMILY,
-  DEFAULT_FONT_SIZE,
   DEFAULT_NEWS_FEED_RELAYS,
   DEFAULT_TITLE_FONT_SIZE,
   DEFAULT_LOGO_FONT_SIZE,
@@ -16,8 +14,6 @@ import {
   DEFAULT_PRIMARY_COLOR,
   DISTRACTION_FREE_MODE,
   ExtendedKind,
-  FONT_FAMILIES,
-  FONT_SIZES,
   TITLE_FONT_SIZES,
   LOGO_FONT_SIZES,
   MEDIA_AUTO_LOAD_POLICY,
@@ -38,7 +34,6 @@ import {
   TCustomFeed,
   TDistractionFreeMode,
   TFeedInfo,
-  TFontFamily,
   TMediaAutoLoadPolicy,
   TMediaUploadServiceConfig,
   TLocalPostDraft,
@@ -105,9 +100,7 @@ class LocalStorageService {
   private hideNotificationsFromMutedUsers: boolean = false
   private notificationListStyle: TNotificationStyle = NOTIFICATION_LIST_STYLE.COMPACT
   private mediaAutoLoadPolicy: TMediaAutoLoadPolicy = MEDIA_AUTO_LOAD_POLICY.ALWAYS
-  private fontSize: number = DEFAULT_FONT_SIZE
   private titleFontSize: number = DEFAULT_TITLE_FONT_SIZE
-  private fontFamily: TFontFamily = DEFAULT_FONT_FAMILY
   private primaryColor: TPrimaryColor = DEFAULT_PRIMARY_COLOR
   private buttonRadius: number = DEFAULT_BUTTON_RADIUS
   private postButtonStyle: TPostButtonStyle = DEFAULT_POST_BUTTON_STYLE
@@ -292,14 +285,6 @@ class LocalStorageService {
       Object.values(MEDIA_AUTO_LOAD_POLICY) as TMediaAutoLoadPolicy[],
       MEDIA_AUTO_LOAD_POLICY.ALWAYS
     )
-    const fontSizeStr = readStoredStringValue(StorageKey.FONT_SIZE)
-    if (fontSizeStr) {
-      const fontSize = parseInt(fontSizeStr, 10)
-      if (FONT_SIZES.includes(fontSize as any)) {
-        this.fontSize = fontSize
-      }
-    }
-
     const titleFontSizeStr = readStoredStringValue(StorageKey.TITLE_FONT_SIZE)
     if (titleFontSizeStr) {
       const titleFontSize = parseInt(titleFontSizeStr, 10)
@@ -308,11 +293,6 @@ class LocalStorageService {
       }
     }
 
-    this.fontFamily = readStoredEnum(
-      StorageKey.FONT_FAMILY,
-      Object.keys(FONT_FAMILIES) as TFontFamily[],
-      DEFAULT_FONT_FAMILY
-    )
     this.primaryColor = readStoredEnum(
       StorageKey.PRIMARY_COLOR,
       Object.keys(PRIMARY_COLORS) as TPrimaryColor[],
@@ -839,18 +819,6 @@ class LocalStorageService {
     this.setString(StorageKey.DISTRACTION_FREE_MODE, mode)
   }
 
-  getFontSize() {
-    return this.fontSize
-  }
-
-  setFontSize(fontSize: number) {
-    if (!FONT_SIZES.includes(fontSize as any)) {
-      return
-    }
-    this.fontSize = fontSize
-    this.setNumber(StorageKey.FONT_SIZE, fontSize)
-  }
-
   getTitleFontSize() {
     return this.titleFontSize
   }
@@ -861,18 +829,6 @@ class LocalStorageService {
     }
     this.titleFontSize = titleFontSize
     this.setNumber(StorageKey.TITLE_FONT_SIZE, titleFontSize)
-  }
-
-  getFontFamily() {
-    return this.fontFamily
-  }
-
-  setFontFamily(fontFamily: TFontFamily) {
-    if (!Object.keys(FONT_FAMILIES).includes(fontFamily)) {
-      return
-    }
-    this.fontFamily = fontFamily
-    this.setString(StorageKey.FONT_FAMILY, fontFamily)
   }
 
   getPrimaryColor() {

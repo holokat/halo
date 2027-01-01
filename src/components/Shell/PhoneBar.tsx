@@ -5,7 +5,9 @@ import { useNostr } from '@/providers/NostrProvider'
 import { useNotification } from '@/providers/NotificationContext'
 import { useTranslation } from 'react-i18next'
 import AccountMenu from './AccountMenu'
+import HereRing from './HereRing'
 import NavIcon from './NavIcon'
+import ScheduledNav from './ScheduledNav'
 
 export default function PhoneBar({ onWrite }: { onWrite: () => void }) {
   const { t } = useTranslation()
@@ -32,6 +34,7 @@ export default function PhoneBar({ onWrite }: { onWrite: () => void }) {
           active={at('explore')}
           onClick={() => navigate('explore')}
         />
+        <ScheduledNav />
         <NavIcon icon="write" label={t('Write', { defaultValue: 'Write' })} onClick={onWrite} />
         <NavIcon
           icon="notifications"
@@ -41,6 +44,7 @@ export default function PhoneBar({ onWrite }: { onWrite: () => void }) {
           onClick={() => checkLogin(() => navigate('notifications'))}
         />
         <AccountMenu />
+        <HereRing />
       </nav>
     </>
   )
