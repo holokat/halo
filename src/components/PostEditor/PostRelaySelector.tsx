@@ -1,4 +1,3 @@
-import { Button } from '@/components/ui/button'
 import { Drawer, DrawerContent, DrawerOverlay } from '@/components/ui/drawer'
 import {
   DropdownMenu,
@@ -15,7 +14,6 @@ import { useFavoriteRelays } from '@/providers/FavoriteRelaysProvider'
 import { useScreenSize } from '@/providers/ScreenSizeProvider'
 import client from '@/services/client.service'
 import { IconCheckmark1 as Check } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconCheckmark1'
-import { IconChevronBottom as ChevronDown } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconChevronBottom'
 import { NostrEvent } from 'nostr-tools'
 import { Dispatch, SetStateAction, useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -222,21 +220,16 @@ export default function PostRelaySelector({
     if (mobileCompact) {
       return (
         <>
-          <Button
+          <button
             type="button"
-            variant="ghost"
-            size="sm"
-            className="h-8 max-w-[44vw] gap-1 px-2 text-xs font-medium text-muted-foreground hover:text-foreground"
+            className="q-w max-w-[52vw] truncate"
             onClick={() => setIsDrawerOpen(true)}
           >
-            <span className="truncate">
-              {t('To', { defaultValue: 'To' })} {description}
-            </span>
-            <ChevronDown className="size-3 shrink-0 text-muted-foreground" />
-          </Button>
+            {t('To', { defaultValue: 'To' })} {description}
+          </button>
           <Drawer open={isDrawerOpen} onOpenChange={setIsDrawerOpen}>
             <DrawerOverlay onClick={() => setIsDrawerOpen(false)} />
-            <DrawerContent className="max-h-[80vh]" hideOverlay>
+            <DrawerContent label={t('Post to')} className="max-h-[80vh]" hideOverlay>
               <div
                 className="overflow-y-auto overscroll-contain py-2"
                 style={{ touchAction: 'pan-y' }}
@@ -251,19 +244,16 @@ export default function PostRelaySelector({
 
     return (
       <>
-        <div
-          className="flex items-center gap-2 px-2.5 py-1.5 border rounded-full cursor-pointer hover:bg-accent/50 transition-colors"
+        <button
+          type="button"
+          className="q-w max-w-full truncate"
           onClick={() => setIsDrawerOpen(true)}
         >
-          <span className="text-xs text-muted-foreground shrink-0">{t('Post to')}</span>
-          <div className="flex items-center gap-1 flex-1 min-w-0">
-            <div className="truncate text-xs">{description}</div>
-            <ChevronDown className="size-3 shrink-0 text-muted-foreground" />
-          </div>
-        </div>
+          {t('Post to')} {description}
+        </button>
         <Drawer open={isDrawerOpen} onOpenChange={setIsDrawerOpen}>
           <DrawerOverlay onClick={() => setIsDrawerOpen(false)} />
-          <DrawerContent className="max-h-[80vh]" hideOverlay>
+          <DrawerContent label={t('Post to')} className="max-h-[80vh]" hideOverlay>
             <div
               className="overflow-y-auto overscroll-contain py-2"
               style={{ touchAction: 'pan-y' }}
@@ -279,13 +269,9 @@ export default function PostRelaySelector({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <div className="flex items-center gap-2 px-2.5 py-1.5 border rounded-full cursor-pointer hover:bg-accent/50 transition-colors">
-          <span className="text-xs text-muted-foreground shrink-0">{t('Post to')}</span>
-          <div className="flex items-center gap-1 min-w-0">
-            <div className="truncate text-xs max-w-[150px]">{description}</div>
-            <ChevronDown className="size-3 shrink-0 text-muted-foreground" />
-          </div>
-        </div>
+        <button type="button" className="q-w max-w-72 truncate">
+          {t('Post to')} {description}
+        </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="max-w-96 max-h-[50vh]" showScrollButtons>
         {content}

@@ -1,3 +1,4 @@
+import { SettingRow } from '@/components/Settings'
 import {
   Select,
   SelectContent,
@@ -25,37 +26,36 @@ export default function NoteExpirationSetting() {
   }
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-center justify-between">
-        <div className="flex flex-col gap-1">
-          <div className="text-base font-medium">{t('Default Note Expiration')}</div>
-          <div className="text-sm text-muted-foreground">
-            {t('Set the default expiration time for your notes (NIP-40)')}
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
+    <SettingRow
+      id="note-expiration"
+      stack
+      label={t('Default Note Expiration')}
+      about={t('Set the default expiration time for your notes (NIP-40)')}
+    >
+      <div className="flex items-center gap-3">
+        {defaultExpiration.unit !== 'never' && (
           <Input
             type="number"
             min="1"
             value={defaultExpiration.value}
             onChange={(e) => handleValueChange(e.target.value)}
-            disabled={defaultExpiration.unit === 'never'}
-            className="w-16"
+            aria-label={t('Expires after', { defaultValue: 'Expires after' })}
+            className="w-20"
           />
-          <Select value={defaultExpiration.unit} onValueChange={handleUnitChange}>
-            <SelectTrigger className="w-[100px]">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="day">Day</SelectItem>
-              <SelectItem value="week">Week</SelectItem>
-              <SelectItem value="month">Month</SelectItem>
-              <SelectItem value="year">Year</SelectItem>
-              <SelectItem value="never">Never</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
+        )}
+        <Select value={defaultExpiration.unit} onValueChange={handleUnitChange}>
+          <SelectTrigger id="note-expiration" className="w-32">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="day">Day</SelectItem>
+            <SelectItem value="week">Week</SelectItem>
+            <SelectItem value="month">Month</SelectItem>
+            <SelectItem value="year">Year</SelectItem>
+            <SelectItem value="never">Never</SelectItem>
+          </SelectContent>
+        </Select>
       </div>
-    </div>
+    </SettingRow>
   )
 }

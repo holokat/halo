@@ -3,18 +3,11 @@ import { useSearchProfiles } from '@/hooks'
 import useModalRegistration from '@/hooks/useModalRegistration'
 import { toNote } from '@/lib/link'
 import { randomString } from '@/lib/random'
-import { cn } from '@/lib/utils'
 import { useSecondaryPage } from '@/PageManager'
-import { useScreenSize } from '@/providers/ScreenSizeProvider'
 import { TSearchParams } from '@/types'
-import { IconHashtag as Hash } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconHashtag'
-import { IconNotebook as Notebook } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconNotebook'
-import { IconMagnifyingGlass as Search } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconMagnifyingGlass'
-import { IconServer as Server } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconServer'
 import { nip19 } from 'nostr-tools'
 import {
   forwardRef,
-  HTMLAttributes,
   ReactNode,
   useCallback,
   useEffect,
@@ -33,14 +26,10 @@ const SearchBar = forwardRef<
     setInput: (input: string) => void
     onSearch: (params: TSearchParams | null) => void
     className?: string
-    searchInputClassName?: string
-    trailingContent?: ReactNode
-    mobileInlineResults?: boolean
   }
->(({ input, setInput, onSearch, className, searchInputClassName, trailingContent, mobileInlineResults = false }, ref) => {
+>(({ input, setInput, onSearch, className }, ref) => {
   const { t } = useTranslation()
   const { push } = useSecondaryPage()
-  const { isSmallScreen } = useScreenSize()
   const [debouncedInput, setDebouncedInput] = useState(input)
   const { profiles, isFetching: isFetchingProfiles } = useSearchProfiles(debouncedInput, 5)
   const [searching, setSearching] = useState(false)
@@ -200,14 +189,14 @@ const SearchBar = forwardRef<
                 selected={selectedIndex === index}
                 onClick={() => updateSearch(option)}
               >
-                <div className="font-semibold">{t('Show more...')}</div>
+                {t('Show more people', { defaultValue: 'Show more people' })}
               </Item>
             )
           }
           return null
         })}
         {isFetchingProfiles && profiles.length < 5 && (
-          <div className="px-2">
+          <div>
             <UserItemSkeleton hideFollowButton />
           </div>
         )}
@@ -230,8 +219,7 @@ const SearchBar = forwardRef<
         if (selectableOptions.length <= 0) {
           return
         }
-        onSearch(selectableOptions[selectedIndex >= 0 ? selectedIndex : 0])
-        blur()
+        updateSearch(selectableOptions[selectedIndex >= 0 ? selectedIndex : 0])
         return
       }
 
@@ -258,34 +246,14 @@ const SearchBar = forwardRef<
         return
       }
     },
-    [input, onSearch, selectableOptions, selectedIndex]
+    [input, onSearch, push, selectableOptions, selectedIndex]
   )
 
   return (
-    <div className={cn('relative flex gap-1 items-center h-full w-full', className)}>
-      {displayList && list && (
-        <>
-          <div
-            className={cn(
-              'bg-surface-background rounded-b-lg shadow-lg z-50',
-              isSmallScreen && !mobileInlineResults
-                ? 'fixed top-12 inset-x-0'
-                : 'absolute top-full -translate-y-1 inset-x-0 max-h-[min(60vh,28rem)] overflow-y-auto overscroll-contain pt-1'
-            )}
-            onMouseDown={(e) => e.preventDefault()}
-          >
-            <div className="h-fit">{list}</div>
-          </div>
-          <div className="fixed inset-0 w-full h-full" onClick={() => blur()} />
-        </>
-      )}
+    <div className={className}>
       <SearchInput
+        className="q-search-page"
         ref={searchInputRef}
-        className={cn(
-          'bg-surface-background shadow-inner h-full border-none flex-1',
-          searchInputClassName,
-          searching ? 'z-50' : ''
-        )}
         placeholder={t('People or keywords', { defaultValue: 'People or keywords' })}
         value={input}
         onChange={(e) => setInput(e.target.value)}
@@ -293,7 +261,11 @@ const SearchBar = forwardRef<
         onFocus={() => setSearching(true)}
         onBlur={() => setSearching(false)}
       />
-      {trailingContent}
+      {displayList && list && (
+        <div className="q-found" onMouseDown={(e) => e.preventDefault()}>
+          {list}
+        </div>
+      )}
     </div>
   )
 })
@@ -305,109 +277,56 @@ export type TSearchBarRef = {
   blur: () => void
 }
 
-function NormalItem({
-  search,
-  onClick,
-  selected
-}: {
-  search: string
-  onClick?: () => void
-  selected?: boolean
-}) {
+function NormalItem({ search, ...props }: { search: string } & TItemProps) {
+  const { t } = useTranslation()
   return (
-    <Item onClick={onClick} selected={selected}>
-      <Search className="text-muted-foreground" />
-      <div className="font-semibold truncate">{search}</div>
+    <Item {...props}>
+      {t('Notes that say', { defaultValue: 'Notes that say' })} <b>{search}</b>
     </Item>
   )
 }
 
-function HashtagItem({
-  hashtag,
-  onClick,
-  selected
-}: {
-  hashtag: string
-  onClick?: () => void
-  selected?: boolean
-}) {
+function HashtagItem({ hashtag, ...props }: { hashtag: string } & TItemProps) {
+  const { t } = useTranslation()
   return (
-    <Item onClick={onClick} selected={selected}>
-      <Hash className="text-muted-foreground" />
-      <div className="font-semibold truncate">{hashtag}</div>
+    <Item {...props}>
+      {t('Everything tagged', { defaultValue: 'Everything tagged' })} <b>#{hashtag}</b>
     </Item>
   )
 }
 
-function NoteItem({
-  id,
-  onClick,
-  selected
-}: {
-  id: string
-  onClick?: () => void
-  selected?: boolean
-}) {
+function NoteItem({ id, ...props }: { id: string } & TItemProps) {
+  const { t } = useTranslation()
   return (
-    <Item onClick={onClick} selected={selected}>
-      <Notebook className="text-muted-foreground" />
-      <div className="font-semibold truncate">{id}</div>
+    <Item {...props}>
+      {t('Open the note', { defaultValue: 'Open the note' })} <b>{id.slice(0, 18)}…</b>
     </Item>
   )
 }
 
-function ProfileItem({
-  userId,
-  onClick,
-  selected
-}: {
-  userId: string
-  onClick?: () => void
-  selected?: boolean
-}) {
+function ProfileItem({ userId, ...props }: { userId: string } & TItemProps) {
   return (
-    <div
-      className={cn('px-2 hover:bg-accent rounded-md cursor-pointer', selected && 'bg-accent')}
-      onClick={onClick}
-    >
-      <UserItem pubkey={userId} hideFollowButton className="pointer-events-none" />
-    </div>
-  )
-}
-
-function RelayItem({
-  url,
-  onClick,
-  selected
-}: {
-  url: string
-  onClick?: () => void
-  selected?: boolean
-}) {
-  return (
-    <Item onClick={onClick} selected={selected}>
-      <Server className="text-muted-foreground" />
-      <div className="font-semibold truncate">{url}</div>
+    <Item {...props}>
+      <UserItem pubkey={userId} hideFollowButton className="pointer-events-none w-full" />
     </Item>
   )
 }
 
-function Item({
-  className,
-  children,
-  selected,
-  ...props
-}: HTMLAttributes<HTMLDivElement> & { selected?: boolean }) {
+function RelayItem({ url, ...props }: { url: string } & TItemProps) {
+  const { t } = useTranslation()
   return (
-    <div
-      className={cn(
-        'flex gap-2 items-center px-2 py-3 hover:bg-accent rounded-md cursor-pointer',
-        selected ? 'bg-accent' : '',
-        className
-      )}
-      {...props}
-    >
+    <Item {...props}>
+      {t('The relay', { defaultValue: 'The relay' })} <b>{url}</b>
+    </Item>
+  )
+}
+
+type TItemProps = { onClick?: () => void; selected?: boolean }
+
+function Item({ children, selected, onClick }: TItemProps & { children: ReactNode }) {
+  return (
+    <button type="button" data-on={!!selected} onClick={onClick}>
       {children}
-    </div>
+    </button>
   )
 }

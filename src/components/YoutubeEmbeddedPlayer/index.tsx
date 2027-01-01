@@ -31,6 +31,8 @@ export default function YoutubeEmbeddedPlayer({
   const { videoId, isShort } = useMemo(() => parseYoutubeUrl(url), [url])
   const [initSuccess, setInitSuccess] = useState(false)
   const [error, setError] = useState(false)
+  // The player alone is over a megabyte, so a feed shows its picture until someone presses play.
+  const [playing, setPlaying] = useState(mustLoad)
   const playerRef = useRef<YouTubePlayer | null>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const wrapperRef = useRef<HTMLDivElement>(null)
@@ -42,7 +44,7 @@ export default function YoutubeEmbeddedPlayer({
   }, [shouldAutoLoadMedia, pubkey])
 
   useEffect(() => {
-    if (!videoId || !containerRef.current || (!mustLoad && !display)) return
+    if (!videoId || !playing || !containerRef.current || (!mustLoad && !display)) return
 
     if (!window.YT) {
       const script = document.createElement('script')
@@ -65,7 +67,8 @@ export default function YoutubeEmbeddedPlayer({
         playerRef.current = new window.YT.Player(containerRef.current, {
           videoId: videoId,
           playerVars: {
-            mute: currentMuteState ? 1 : 0
+            mute: currentMuteState ? 1 : 0,
+            autoplay: mustLoad ? 0 : 1
           },
           events: {
             onStateChange: (event: any) => {
@@ -118,7 +121,7 @@ export default function YoutubeEmbeddedPlayer({
         checkMutedInterval = null
       }
     }
-  }, [videoId, display, mustLoad])
+  }, [videoId, display, mustLoad, playing])
 
   useEffect(() => {
     muteStateRef.current = muteMedia
@@ -188,9 +191,40 @@ export default function YoutubeEmbeddedPlayer({
         className
       )}
     >
-      <div ref={containerRef} className="w-full h-full" />
+      {playing ? (
+        <div ref={containerRef} className="w-full h-full" />
+      ) : (
+        <button
+          type="button"
+          className="q-video-start"
+          aria-label={t('Play YouTube video', { defaultValue: 'Play YouTube video' })}
+          onPointerEnter={warmUpPlayer}
+          onClick={(e) => {
+            e.stopPropagation()
+            setPlaying(true)
+          }}
+        >
+          <img
+            src={`https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`}
+            alt=""
+            loading="lazy"
+            decoding="async"
+          />
+          <span>{t('Play', { defaultValue: 'Play' })}</span>
+        </button>
+      )}
     </div>
   )
+}
+
+/** Open the connection while the pointer is on its way to Play. */
+function warmUpPlayer() {
+  if (document.querySelector('link[data-youtube]')) return
+  const link = document.createElement('link')
+  link.rel = 'preconnect'
+  link.href = 'https://www.youtube.com'
+  link.dataset.youtube = ''
+  document.head.appendChild(link)
 }
 
 function parseYoutubeUrl(url: string) {

@@ -2,7 +2,6 @@ import PubkeyCopy from '@/components/PubkeyCopy'
 import QrCodeComponent from '@/components/QrCode'
 import UserAvatar from '@/components/UserAvatar'
 import Username from '@/components/Username'
-import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { Drawer, DrawerContent } from '@/components/ui/drawer'
 import {
@@ -16,11 +15,6 @@ import { pubkeyToNpub } from '@/lib/pubkey'
 import { useMuteList } from '@/providers/MuteListProvider'
 import { useNostr } from '@/providers/NostrProvider'
 import { useScreenSize } from '@/providers/ScreenSizeProvider'
-import { IconBell as Bell } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconBell'
-import { IconBellOff as BellOff } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconBellOff'
-import { IconSquareBehindSquare1 as Copy } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconSquareBehindSquare1'
-import { IconDotGrid1x3Horizontal as Ellipsis } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconDotGrid1x3Horizontal'
-import { IconQrCode as QrCode } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconQrCode'
 import { nip19 } from 'nostr-tools'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -45,9 +39,9 @@ export default function ProfileOptions({ pubkey }: { pubkey: string }) {
     <>
       <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
         <DropdownMenuTrigger asChild>
-          <Button variant="secondary" size="icon" className="rounded-full">
-            <Ellipsis />
-          </Button>
+          <button type="button" className="q-w">
+            {t('More')}
+          </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent>
           <DropdownMenuItem
@@ -61,7 +55,6 @@ export default function ProfileOptions({ pubkey }: { pubkey: string }) {
               }
             }}
           >
-            <Copy />
             {t('Copy public key')}
           </DropdownMenuItem>
           <DropdownMenuItem
@@ -70,7 +63,6 @@ export default function ProfileOptions({ pubkey }: { pubkey: string }) {
               openDialogFromMenu(setIsQrCodeOpen)
             }}
           >
-            <QrCode />
             {t('Show QR code')}
           </DropdownMenuItem>
           {!isSelf && (
@@ -83,7 +75,6 @@ export default function ProfileOptions({ pubkey }: { pubkey: string }) {
                   }}
                   className="text-destructive focus:text-destructive"
                 >
-                  <Bell />
                   {t('Unmute user')}
                 </DropdownMenuItem>
               ) : (
@@ -94,7 +85,6 @@ export default function ProfileOptions({ pubkey }: { pubkey: string }) {
                   }}
                   className="text-destructive focus:text-destructive"
                 >
-                  <BellOff />
                   {t('Mute user')}
                 </DropdownMenuItem>
               )}
@@ -116,6 +106,7 @@ function NpubQrCodeDialog({
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
+  const { t } = useTranslation()
   const { isSmallScreen } = useScreenSize()
   const npub = useMemo(() => (pubkey ? nip19.npubEncode(pubkey) : ''), [pubkey])
 
@@ -139,14 +130,18 @@ function NpubQrCodeDialog({
   if (isSmallScreen) {
     return (
       <Drawer open={open} onOpenChange={onOpenChange}>
-        <DrawerContent>{content}</DrawerContent>
+        <DrawerContent label={t('QR code')}>{content}</DrawerContent>
       </Drawer>
     )
   }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-sm p-0 m-0" onOpenAutoFocus={(e) => e.preventDefault()}>
+      <DialogContent
+        label={t('QR code')}
+        className="max-w-sm p-0 m-0"
+        onOpenAutoFocus={(e) => e.preventDefault()}
+      >
         {content}
       </DialogContent>
     </Dialog>

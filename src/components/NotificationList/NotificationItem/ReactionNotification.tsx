@@ -2,7 +2,6 @@ import Image from '@/components/Image'
 import { useFetchEvent } from '@/hooks'
 import { generateBech32IdFromATag, generateBech32IdFromETag, tagNameEquals } from '@/lib/tag'
 import { useNostr } from '@/providers/NostrProvider'
-import { IconHeart as Heart } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconHeart'
 import { Event } from 'nostr-tools'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -28,7 +27,7 @@ export function ReactionNotification({
   const { event } = useFetchEvent(eventId)
   const reaction = useMemo(() => {
     if (!notification.content || notification.content === '+') {
-      return <Heart size={24} className="text-red-400" />
+      return null
     }
 
     const emojiName = /^:([^:]+):$/.exec(notification.content)?.[1]
@@ -40,9 +39,9 @@ export function ReactionNotification({
           <Image
             image={{ url: emojiUrl, pubkey: notification.pubkey }}
             alt={emojiName}
-            className="w-6 h-6"
+            className="size-5"
             classNames={{ errorPlaceholder: 'bg-transparent' }}
-            errorPlaceholder={<Heart size={24} className="text-red-400" />}
+            hideIfError
           />
         )
       }
@@ -57,11 +56,18 @@ export function ReactionNotification({
   return (
     <Notification
       notificationId={notification.id}
-      icon={<div className="text-xl min-w-6 text-center">{reaction}</div>}
       sender={notification.pubkey}
       sentAt={notification.created_at}
       targetEvent={event}
-      description={t('reacted to your note')}
+      description={
+        reaction ? (
+          <>
+            {t('reacted', { defaultValue: 'reacted' })} {reaction}
+          </>
+        ) : (
+          t('liked your note', { defaultValue: 'liked your note' })
+        )
+      }
       isNew={isNew}
     />
   )

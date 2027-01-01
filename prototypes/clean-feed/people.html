@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Halo People</title>
+<link rel="icon" href="assets/halo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="core.css"><link rel="stylesheet" href="people.css">
+</head>
+<body>
+<div id="app">
+  <main>
+    <header>
+      <img src="assets/halo.png" alt="Halo" width="36" height="36">
+      <h1 id="title"></h1>
+      <div class="sorts" id="sorts" role="group" aria-label="Sort people"></div>
+      <label class="find"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.500"/><path d="m16 16 4 4"/></svg><span class="sr">Search</span><input id="q" type="search" placeholder="Search" autocomplete="off"></label>
+    </header>
+    <section class="faces" aria-labelledby="fh"><h2 id="fh">New faces in the replies</h2><div id="faces"></div></section>
+    <div id="grid"></div>
+  </main>
+  <aside id="panel" aria-label="Conversation" tabindex="-1"></aside>
+</div>
+<script type="module" src="people.js"></script>
+</body>
+</html>

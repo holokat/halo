@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Halo Range</title>
+<link rel="icon" href="assets/halo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="core.css"><link rel="stylesheet" href="range.css">
+</head>
+<body>
+<header id="head">
+  <div class="line">
+    <button id="home" aria-label="Halo, show everything"><img src="assets/halo.png" alt="" width="36" height="36"></button>
+    <h1 id="title" aria-live="polite"></h1>
+    <label class="find"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.500"/><path d="m16 16 4 4"/></svg><span class="sr">Search</span><input id="q" type="search" placeholder="Search" autocomplete="off"></label>
+    <button id="order" class="pill"></button>
+    <button id="new" class="pill dark"></button>
+  </div>
+  <div class="line two">
+    <div id="scale"><div id="bars" aria-hidden="true"></div><div id="ticks" aria-hidden="true"></div><div id="win"><button class="grip a" role="slider" aria-label="From"></button><button class="grip b" role="slider" aria-label="To"></button></div></div>
+    <div class="zoom"><label for="z" class="sr">Zoom level</label><input id="z" type="range" min="0" max="2" step="1"><div class="stops"><button data-z="0">Scan</button><button data-z="1">Browse</button><button data-z="2">Read</button></div></div>
+  </div>
+</header>
+<section id="person" hidden></section>
+<main id="feed" tabindex="-1"></main>
+<script type="module" src="range.js"></script>
+</body>
+</html>

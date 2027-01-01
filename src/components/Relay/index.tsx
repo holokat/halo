@@ -8,7 +8,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import NotFound from '../NotFound'
 
-export default function Relay({ url, className, isInDeckView = false }: { url?: string; className?: string; isInDeckView?: boolean }) {
+export default function Relay({ url, className }: { url?: string; className?: string }) {
   const { t } = useTranslation()
   const { addRelayUrls, removeRelayUrls } = useCurrentRelays()
   const normalizedUrl = useMemo(() => (url ? normalizeUrl(url) : undefined), [url])
@@ -41,9 +41,9 @@ export default function Relay({ url, className, isInDeckView = false }: { url?: 
 
   return (
     <div className={className}>
-      <RelayInfo url={normalizedUrl} className="pt-3" />
+      <RelayInfo url={normalizedUrl} />
       {relayInfo?.supported_nips?.includes(50) && (
-        <div className="px-4 py-2">
+        <div className="q-col mt-6">
           <SearchInput
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
@@ -56,7 +56,6 @@ export default function Relay({ url, className, isInDeckView = false }: { url?: 
           { urls: [normalizedUrl], filter: debouncedInput ? { search: debouncedInput } : {} }
         ]}
         showRelayCloseReason
-        isInDeckView={isInDeckView}
       />
     </div>
   )

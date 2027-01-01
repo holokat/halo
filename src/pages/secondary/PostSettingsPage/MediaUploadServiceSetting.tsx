@@ -1,4 +1,4 @@
-import { Label } from '@/components/ui/label'
+import { SettingRow } from '@/components/Settings'
 import {
   Select,
   SelectContent,
@@ -33,27 +33,27 @@ export default function MediaUploadServiceSetting() {
   }
 
   return (
-    <div className="space-y-2">
-      <Label htmlFor="media-upload-service-select">{t('Media upload service')}</Label>
-      <Select
-        defaultValue={DEFAULT_NIP_96_SERVICE}
-        value={selectedValue}
-        onValueChange={handleSelectedValueChange}
-      >
-        <SelectTrigger id="media-upload-service-select" className="w-48">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value={BLOSSOM}>{t('Blossom')}</SelectItem>
-          {NIP_96_SERVICE.map((url) => (
-            <SelectItem key={url} value={url}>
-              {simplifyUrl(url)}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-
+    <>
+      <SettingRow id="media-upload-service-select" label={t('Media upload service')}>
+        <Select
+          defaultValue={DEFAULT_NIP_96_SERVICE}
+          value={selectedValue}
+          onValueChange={handleSelectedValueChange}
+        >
+          <SelectTrigger id="media-upload-service-select" className="w-52">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={BLOSSOM}>{t('Blossom')}</SelectItem>
+            {NIP_96_SERVICE.map((url) => (
+              <SelectItem key={url} value={url}>
+                {simplifyUrl(url)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </SettingRow>
       {selectedValue === BLOSSOM && <BlossomServerListSetting />}
-    </div>
+    </>
   )
 }

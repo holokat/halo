@@ -193,7 +193,12 @@ export function MuteListProvider({ children }: { children: React.ReactNode }) {
 
   const checkMuteListEvent = (muteListEvent: Event | null) => {
     if (!muteListEvent) {
-      const result = confirm(t('MuteListNotFoundConfirmation'))
+      const result = confirm(
+        t('MuteListNotFoundConfirmation', {
+          defaultValue:
+            'Halo could not find your mute list. Create a new one? If you have muted people before, choose Cancel, because this would replace your old list.'
+        })
+      )
 
       if (!result) {
         throw new Error('Mute list not found')
@@ -205,27 +210,8 @@ export function MuteListProvider({ children }: { children: React.ReactNode }) {
   const fetchLatestMuteList = async () => {
     if (!accountPubkey) return null
 
-    try {
-      const relayList = await client.fetchRelayList(accountPubkey)
-      const relayUrls = Array.from(new Set(relayList.write.concat(BIG_RELAY_URLS)))
-      const events = await client.fetchEvents(relayUrls, {
-        kinds: [kinds.Mutelist],
-        authors: [accountPubkey],
-        limit: 20
-      })
-      const latest = events.sort((a, b) => b.created_at - a.created_at)[0]
-      if (latest) {
-        return latest
-      }
-    } catch (error) {
-      console.warn('Failed to fetch latest mute list from relays', error)
-    }
-
-    if (muteListEvent) {
-      return muteListEvent
-    }
-
-    return await client.fetchMuteListEvent(accountPubkey)
+    const { event } = await client.findOwnList(accountPubkey, kinds.Mutelist, muteListEvent)
+    return event
   }
 
   const mutePubkey = async (pubkey: string) => {

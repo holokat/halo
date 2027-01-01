@@ -1,4 +1,10 @@
-import { ApplicationDataKey, BIG_RELAY_URLS, DEFAULT_READ_RELAY_URLS, DEFAULT_WRITE_RELAY_URLS, ExtendedKind } from '@/constants'
+import {
+  ApplicationDataKey,
+  BIG_RELAY_URLS,
+  DEFAULT_READ_RELAY_URLS,
+  DEFAULT_WRITE_RELAY_URLS,
+  ExtendedKind
+} from '@/constants'
 import {
   createInboxRelayListDraftEvent,
   createDeletionRequestDraftEvent,
@@ -8,8 +14,17 @@ import {
   createSeenNotificationsAtDraftEvent,
   deleteDraftEventCache
 } from '@/lib/draft-event'
-import { getLatestEvent, getReplaceableEventIdentifier, isProtectedEvent, minePow } from '@/lib/event'
-import { getInboxRelayUrlsFromEvent, getProfileFromEvent, getRelayListFromEvent } from '@/lib/event-metadata'
+import {
+  getLatestEvent,
+  getReplaceableEventIdentifier,
+  isProtectedEvent,
+  minePow
+} from '@/lib/event'
+import {
+  getInboxRelayUrlsFromEvent,
+  getProfileFromEvent,
+  getRelayListFromEvent
+} from '@/lib/event-metadata'
 import { formatPubkey, pubkeyToNpub } from '@/lib/pubkey'
 import client from '@/services/client.service'
 import inboxRelayRecommendationsService from '@/services/inbox-relay-recommendations.service'
@@ -17,7 +32,15 @@ import indexedDb from '@/services/indexed-db.service'
 import storage from '@/services/local-storage.service'
 import noteStatsService from '@/services/note-stats.service'
 import scheduledPostsService from '@/services/scheduled-posts.service'
-import { ISigner, TAccount, TAccountPointer, TDraftEvent, TProfile, TPublishOptions, TRelayList } from '@/types'
+import {
+  ISigner,
+  TAccount,
+  TAccountPointer,
+  TDraftEvent,
+  TProfile,
+  TPublishOptions,
+  TRelayList
+} from '@/types'
 import { hexToBytes } from '@noble/hashes/utils'
 import dayjs from 'dayjs'
 import { TFunction } from 'i18next'
@@ -149,19 +172,12 @@ export function createNostrActions({
     await loginWithAccountPointer(act)
   }
 
-  const nsecLogin = async (nsecOrHex: string, password?: string, needSetup?: boolean) => {
+  /** Starts an account with the key Halo has just made. People can't sign in by pasting a key. */
+  const startNewAccount = async (nsec: string, password?: string) => {
     const nsecSigner = new NsecSigner()
-    let privkey: Uint8Array
-    if (nsecOrHex.startsWith('nsec')) {
-      const { type, data } = nip19.decode(nsecOrHex)
-      if (type !== 'nsec') {
-        throw new Error('invalid nsec or hex')
-      }
-      privkey = data
-    } else if (/^[0-9a-fA-F]{64}$/.test(nsecOrHex)) {
-      privkey = hexToBytes(nsecOrHex)
-    } else {
-      throw new Error('invalid nsec or hex')
+    const { type, data: privkey } = nip19.decode(nsec)
+    if (type !== 'nsec') {
+      throw new Error('invalid nsec')
     }
     const pubkey = nsecSigner.login(privkey)
     if (password) {
@@ -170,21 +186,8 @@ export function createNostrActions({
     } else {
       login(nsecSigner, { pubkey, signerType: 'nsec', nsec: nip19.nsecEncode(privkey) })
     }
-    if (needSetup) {
-      await setupNewUser(nsecSigner)
-    }
+    await setupNewUser(nsecSigner)
     return pubkey
-  }
-
-  const ncryptsecLogin = async (ncryptsec: string) => {
-    const password = prompt(tRef.current('Enter the password to decrypt your ncryptsec'))
-    if (!password) {
-      throw new Error('Password is required')
-    }
-    const privkey = nip49.decrypt(ncryptsec, password)
-    const browserNsecSigner = new NsecSigner()
-    const pubkey = browserNsecSigner.login(privkey)
-    return login(browserNsecSigner, { pubkey, signerType: 'ncryptsec', ncryptsec })
   }
 
   const npubLogin = async (npub: string) => {
@@ -333,7 +336,9 @@ export function createNostrActions({
 
   const bootstrapSession = async () => {
     if (hasNostrLoginHash()) {
-      return await loginByNostrLoginHash()
+      const pubkey = await loginByNostrLoginHash()
+      if (pubkey) return pubkey
+      // A link Halo can't use must not leave somebody looking logged out.
     }
 
     const storedAccounts = storage.getAccounts()
@@ -358,7 +363,8 @@ export function createNostrActions({
     })
   }
 
-  const loadAccountState = async () => {
+  /** `signal` is aborted when the account changes, so late answers never reach another account. */
+  const loadAccountState = async (signal: AbortSignal) => {
     setRelayList(null)
     client.setPreferredReadRelays([])
     client.setPreferredWriteRelays([])
@@ -374,11 +380,8 @@ export function createNostrActions({
     setNotificationsSeenAt(-1)
 
     const account = activeAccountRef.current
-    if (!account) {
-      return null
-    }
+    if (!account) return
 
-    const controller = new AbortController()
     const storedNsec = storage.getAccountNsec(account.pubkey)
     setNsec(storedNsec ?? null)
     const storedNcryptsec = storage.getAccountNcryptsec(account.pubkey)
@@ -407,6 +410,8 @@ export function createNostrActions({
       indexedDb.getReplaceableEvent(account.pubkey, kinds.Pinlist)
     ])
 
+    if (signal.aborted) return
+
     if (storedRelayListEvent) {
       setRelayList(getRelayListFromEvent(storedRelayListEvent))
     }
@@ -426,11 +431,14 @@ export function createNostrActions({
     if (storedPinListEvent) setPinListEvent(storedPinListEvent)
 
     const relayList = await client.fetchRelayList(account.pubkey, { refresh: true })
-    const relayListEvent = (await client.fetchRelayListEvent(account.pubkey)) ?? storedRelayListEvent
+    const relayListEvent =
+      (await client.fetchRelayListEvent(account.pubkey)) ?? storedRelayListEvent
     if (relayListEvent) {
       client.updateRelayListCache(relayListEvent)
       await indexedDb.putReplaceableEvent(relayListEvent)
     }
+    if (signal.aborted) return
+
     setRelayList(relayList)
     client.setPreferredReadRelays(relayList.read)
     client.setPreferredWriteRelays(relayList.write)
@@ -442,6 +450,8 @@ export function createNostrActions({
       })) ??
       storedInboxRelayEvent ??
       null
+    if (signal.aborted) return
+
     const hasPublishedInboxRelays =
       inboxRelayEvent?.tags.some(([tagName]) => tagName === 'relay') ?? false
 
@@ -450,12 +460,21 @@ export function createNostrActions({
       signerRef.current?.supportsNip44() &&
       account.signerType !== 'npub'
     ) {
-      const defaultInboxRelayUrls = await getDefaultInboxRelayUrls(relayList, account.pubkey)
+      // Publishing defaults replaces whatever is there, so first make sure nothing is.
+      const published = await client.findOwnList(account.pubkey, ExtendedKind.INBOX_RELAYS)
+      const defaultInboxRelayUrls =
+        published.event || !published.confirmed
+          ? []
+          : await getDefaultInboxRelayUrls(relayList, account.pubkey)
+      if (signal.aborted) return
+      if (published.event) inboxRelayEvent = published.event
       if (defaultInboxRelayUrls.length > 0) {
         try {
-          inboxRelayEvent = await signerRef.current.signEvent(
+          const signed = await signerRef.current.signEvent(
             createInboxRelayListDraftEvent(defaultInboxRelayUrls)
           )
+          if (signal.aborted || signed.pubkey !== account.pubkey) return
+          inboxRelayEvent = signed
           await client.publishEvent(BIG_RELAY_URLS, inboxRelayEvent)
         } catch (error) {
           console.warn('Failed to publish default inbox relay list:', error)
@@ -467,6 +486,7 @@ export function createNostrActions({
       await client.updateInboxRelayListCache(inboxRelayEvent)
       await indexedDb.putReplaceableEvent(inboxRelayEvent)
     }
+    if (signal.aborted) return
     setInboxRelayUrls(getInboxRelayUrlsFromEvent(inboxRelayEvent))
 
     const events = await client.fetchEvents(relayList.write.concat(BIG_RELAY_URLS).slice(0, 4), [
@@ -489,6 +509,8 @@ export function createNostrActions({
         '#d': [ApplicationDataKey.NOTIFICATIONS_SEEN_AT]
       }
     ])
+    if (signal.aborted) return
+
     const sortedEvents = events.sort((a, b) => b.created_at - a.created_at)
     const profileEvent = sortedEvents.find((e) => e.kind === kinds.Metadata)
     const followListEvent = sortedEvents.find((e) => e.kind === kinds.Contacts)
@@ -508,7 +530,7 @@ export function createNostrActions({
 
     if (profileEvent) {
       const updatedProfileEvent = await indexedDb.putReplaceableEvent(profileEvent)
-      if (updatedProfileEvent.id === profileEvent.id) {
+      if (!signal.aborted && updatedProfileEvent.id === profileEvent.id) {
         setProfileEvent(updatedProfileEvent)
         setProfile(getProfileFromEvent(updatedProfileEvent))
       }
@@ -521,25 +543,25 @@ export function createNostrActions({
     }
     if (followListEvent) {
       const updatedFollowListEvent = await indexedDb.putReplaceableEvent(followListEvent)
-      if (updatedFollowListEvent.id === followListEvent.id) {
+      if (!signal.aborted && updatedFollowListEvent.id === followListEvent.id) {
         setFollowListEvent(followListEvent)
       }
     }
     if (muteListEvent) {
       const updatedMuteListEvent = await indexedDb.putReplaceableEvent(muteListEvent)
-      if (updatedMuteListEvent.id === muteListEvent.id) {
+      if (!signal.aborted && updatedMuteListEvent.id === muteListEvent.id) {
         setMuteListEvent(muteListEvent)
       }
     }
     if (bookmarkListEvent) {
       const updatedBookmarkListEvent = await indexedDb.putReplaceableEvent(bookmarkListEvent)
-      if (updatedBookmarkListEvent.id === bookmarkListEvent.id) {
+      if (!signal.aborted && updatedBookmarkListEvent.id === bookmarkListEvent.id) {
         setBookmarkListEvent(bookmarkListEvent)
       }
     }
     if (favoriteRelaysEvent) {
       const updatedFavoriteRelaysEvent = await indexedDb.putReplaceableEvent(favoriteRelaysEvent)
-      if (updatedFavoriteRelaysEvent.id === favoriteRelaysEvent.id) {
+      if (!signal.aborted && updatedFavoriteRelaysEvent.id === favoriteRelaysEvent.id) {
         setFavoriteRelaysEvent(updatedFavoriteRelaysEvent)
       }
     }
@@ -548,22 +570,25 @@ export function createNostrActions({
     }
     if (userEmojiListEvent) {
       const updatedUserEmojiListEvent = await indexedDb.putReplaceableEvent(userEmojiListEvent)
-      if (updatedUserEmojiListEvent.id === userEmojiListEvent.id) {
+      if (!signal.aborted && updatedUserEmojiListEvent.id === userEmojiListEvent.id) {
         setUserEmojiListEvent(updatedUserEmojiListEvent)
       }
     }
     if (pinnedNotesEvent) {
       const updatedPinnedNotesEvent = await indexedDb.putReplaceableEvent(pinnedNotesEvent)
-      if (updatedPinnedNotesEvent.id === pinnedNotesEvent.id) {
+      if (!signal.aborted && updatedPinnedNotesEvent.id === pinnedNotesEvent.id) {
         setPinListEvent(updatedPinnedNotesEvent)
       }
     }
 
-    const notificationsSeenAt = Math.max(notificationsSeenAtEvent?.created_at ?? 0, storedNotificationsSeenAt)
+    if (signal.aborted) return
+    const notificationsSeenAt = Math.max(
+      notificationsSeenAtEvent?.created_at ?? 0,
+      storedNotificationsSeenAt
+    )
     setNotificationsSeenAt(notificationsSeenAt)
     storage.setLastReadNotificationTime(account.pubkey, notificationsSeenAt)
-    client.initUserIndexFromFollowings(account.pubkey, controller.signal)
-    return controller
+    client.initUserIndexFromFollowings(account.pubkey, signal)
   }
 
   const loadInteractions = async () => {
@@ -666,7 +691,9 @@ export function createNostrActions({
 
     await client.publishEvent(relays, deletionRequest)
     addDeletedEvent(targetEvent)
-    toast.success(tRef.current('Deletion request sent to {{count}} relays', { count: relays.length }))
+    toast.success(
+      tRef.current('Deletion request sent to {{count}} relays', { count: relays.length })
+    )
   }
 
   const signHttpAuth = async (url: string, method: string, content = '') => {
@@ -698,15 +725,18 @@ export function createNostrActions({
     return signerRef.current?.nip04Decrypt(pubkey, cipherText) ?? ''
   }
 
-  const checkLogin = async <T,>(cb?: () => T): Promise<T | void> => {
+  const checkLogin = async <T>(cb?: () => T): Promise<T | void> => {
     if (signerRef.current) {
       return cb && cb()
     }
     return setOpenLoginDialog(true)
   }
 
+  const isOwnEvent = (event: Event) => event.pubkey === activeAccountRef.current?.pubkey
+
   const updateRelayListEvent = async (relayListEvent: Event) => {
     const newRelayList = await indexedDb.putReplaceableEvent(relayListEvent)
+    if (!isOwnEvent(newRelayList)) return
     const nextRelayList = getRelayListFromEvent(newRelayList)
     setRelayList(nextRelayList)
     client.setPreferredReadRelays(nextRelayList.read)
@@ -715,6 +745,7 @@ export function createNostrActions({
 
   const updateInboxRelayEvent = async (inboxRelayEvent: Event) => {
     const newInboxRelayEvent = await indexedDb.putReplaceableEvent(inboxRelayEvent)
+    if (!isOwnEvent(newInboxRelayEvent)) return
     const nextInboxRelayUrls = getInboxRelayUrlsFromEvent(newInboxRelayEvent)
     setInboxRelayUrls(nextInboxRelayUrls)
     await client.updateInboxRelayListCache(newInboxRelayEvent)
@@ -722,39 +753,42 @@ export function createNostrActions({
 
   const updateProfileEvent = async (profileEvent: Event) => {
     const newProfileEvent = await indexedDb.putReplaceableEvent(profileEvent)
+    if (!isOwnEvent(newProfileEvent)) return
     setProfileEvent(newProfileEvent)
     setProfile(getProfileFromEvent(newProfileEvent))
   }
 
   const updateFollowListEvent = async (followListEvent: Event) => {
     const newFollowListEvent = await indexedDb.putReplaceableEvent(followListEvent)
-    if (newFollowListEvent.id !== followListEvent.id) return
+    if (newFollowListEvent.id !== followListEvent.id || !isOwnEvent(newFollowListEvent)) return
     setFollowListEvent(newFollowListEvent)
     await client.updateFollowListCache(newFollowListEvent)
   }
 
   const updateMuteListEvent = async (muteListEvent: Event, privateTags: string[][]) => {
     const newMuteListEvent = await indexedDb.putReplaceableEvent(muteListEvent)
-    if (newMuteListEvent.id !== muteListEvent.id) return
+    if (newMuteListEvent.id !== muteListEvent.id || !isOwnEvent(newMuteListEvent)) return
     await indexedDb.putMuteDecryptedTags(muteListEvent.id, privateTags)
     setMuteListEvent(muteListEvent)
   }
 
   const updateBookmarkListEvent = async (bookmarkListEvent: Event) => {
     const newBookmarkListEvent = await indexedDb.putReplaceableEvent(bookmarkListEvent)
-    if (newBookmarkListEvent.id !== bookmarkListEvent.id) return
+    if (newBookmarkListEvent.id !== bookmarkListEvent.id || !isOwnEvent(newBookmarkListEvent))
+      return
     setBookmarkListEvent(newBookmarkListEvent)
   }
 
   const updateFavoriteRelaysEvent = async (favoriteRelaysEvent: Event) => {
     const newFavoriteRelaysEvent = await indexedDb.putReplaceableEvent(favoriteRelaysEvent)
-    if (newFavoriteRelaysEvent.id !== favoriteRelaysEvent.id) return
+    if (newFavoriteRelaysEvent.id !== favoriteRelaysEvent.id || !isOwnEvent(newFavoriteRelaysEvent))
+      return
     setFavoriteRelaysEvent(newFavoriteRelaysEvent)
   }
 
   const updatePinListEvent = async (pinListEvent: Event) => {
     const newPinListEvent = await indexedDb.putReplaceableEvent(pinListEvent)
-    if (newPinListEvent.id !== pinListEvent.id) return
+    if (newPinListEvent.id !== pinListEvent.id || !isOwnEvent(newPinListEvent)) return
     setPinListEvent(newPinListEvent)
   }
 
@@ -787,11 +821,19 @@ export function createNostrActions({
 
     if (credential.startsWith('bunker://')) {
       return await bunkerLogin(credential)
-    } else if (credential.startsWith('ncryptsec')) {
-      return await ncryptsecLogin(credential)
-    } else if (credential.startsWith('nsec')) {
-      return await nsecLogin(credential)
     }
+    if (/^(nsec|ncryptsec)/.test(credential)) {
+      const message = tRef.current(
+        'Private keys can’t be used to log in. Use a browser extension or signer app.',
+        {
+          defaultValue:
+            'Private keys can’t be used to log in. Use a browser extension or signer app.'
+        }
+      )
+      // This runs while the page is still being drawn, before messages can be shown.
+      window.setTimeout(() => toast.error(message, { duration: 8000 }), 800)
+    }
+    return null
   }
 
   const startLogin = () => setOpenLoginDialog(true)
@@ -801,8 +843,7 @@ export function createNostrActions({
     login,
     removeAccount,
     switchAccount,
-    nsecLogin,
-    ncryptsecLogin,
+    startNewAccount,
     npubLogin,
     nip07Login,
     bunkerLogin,

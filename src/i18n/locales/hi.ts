@@ -606,6 +606,9 @@ export default {
     // NSpam and spam-filter UI
     'Hide likely spam replies and posts with excessive hashtags or mentions':
       'अत्यधिक हैशटैग या मेंशन वाली पोस्ट और संभावित स्पैम जवाब छिपाएं',
+    'Hide likely spam': 'संभावित स्पैम छिपाएँ',
+    SpamFilterScope:
+      'इस डिवाइस पर फ़ीड, जवाब और सूचनाएँ जाँचता है। इसे बंद करने पर भी जिन लोगों को आपने स्पैम के रूप में चिह्नित किया है वे छिपे रहेंगे।',
     'Hide likely spam replies': 'संभावित स्पैम जवाब छिपाएं',
     'Score replies on this device and keep likely spam collapsed. Authors you mark as spam stay hidden when this is off.':
       'इस डिवाइस पर जवाबों को स्कोर करें और संभावित स्पैम को संक्षिप्त रखें। जिन लेखकों को आप स्पैम के रूप में चिह्नित करते हैं, वे इस विकल्प के बंद होने पर भी छिपे रहेंगे।',

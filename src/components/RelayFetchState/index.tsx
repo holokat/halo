@@ -1,8 +1,5 @@
-import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import { IconExclamationCircle as AlertCircle } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconExclamationCircle'
-import { IconLoadingCircle as Loader2 } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconLoadingCircle'
-import { IconArrowRotateCounterClockwise as RotateCcw } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconArrowRotateCounterClockwise'
+import { useTranslation } from 'react-i18next'
 
 type RelayFetchMode = 'loading' | 'slow' | 'not-found'
 
@@ -17,42 +14,28 @@ export default function RelayFetchState({
   onRetry?: () => void
   className?: string
 }) {
-  const relayLabel =
-    relayCount && relayCount > 0 ? `Querying ${relayCount} relays.` : 'Querying relays.'
-
-  const title =
+  const { t } = useTranslation()
+  const text =
     mode === 'loading'
-      ? 'Loading from relays...'
+      ? t('Loading from relays...')
       : mode === 'slow'
-        ? 'Still loading from relays...'
-        : 'Not found yet on relays.'
-
-  const description =
-    mode === 'loading'
-      ? `${relayLabel} Nostr can take a moment to sync.`
-      : mode === 'slow'
-        ? `${relayLabel} This is taking longer than usual on Nostr.`
-        : `${relayLabel} This content may still be propagating.`
+        ? t('This is taking longer than usual.', {
+            defaultValue: 'This is taking longer than usual.'
+          })
+        : relayCount
+          ? t('Nothing found on {{count}} relays.', {
+              count: relayCount,
+              defaultValue: 'Nothing found on {{count}} relays.'
+            })
+          : t('Nothing found yet.', { defaultValue: 'Nothing found yet.' })
 
   return (
-    <div
-      className={cn(
-        'flex flex-col items-center justify-center text-center gap-2 py-8 px-4 text-muted-foreground',
-        className
-      )}
-    >
-      {mode === 'not-found' ? (
-        <AlertCircle className="w-5 h-5 opacity-80" />
-      ) : (
-        <Loader2 className="w-5 h-5 animate-spin opacity-80" />
-      )}
-      <div className="font-medium text-foreground">{title}</div>
-      <div className="text-sm text-muted-foreground max-w-md">{description}</div>
-      {onRetry && (
-        <Button variant="outline" size="sm" onClick={onRetry} className="mt-1">
-          <RotateCcw className="w-3.5 h-3.5 mr-1.5" />
-          Retry
-        </Button>
+    <div className={cn('q-end', className)} role="status">
+      {text}{' '}
+      {onRetry && mode !== 'loading' && (
+        <button type="button" className="q-word" onClick={onRetry}>
+          {t('Try again', { defaultValue: 'Try again' })}
+        </button>
       )}
     </div>
   )

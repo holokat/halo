@@ -11,9 +11,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { IconCrossLarge as X } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconCrossLarge'
-import { IconPlusLarge as Plus } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconPlusLarge'
-import { IconTag as Tag } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconTag'
-import { IconTag as Tags } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconTag'
+import { IconTag } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconTag'
 import localStorageService from '@/services/local-storage.service'
 import { useTranslation } from 'react-i18next'
 import { useNostr } from '@/providers/NostrProvider'
@@ -26,7 +24,11 @@ interface BookmarkTagManagerProps {
   bookmarkId?: string
 }
 
-export default function BookmarkTagManager({ event, onTagsChange, bookmarkId }: BookmarkTagManagerProps) {
+export default function BookmarkTagManager({
+  event,
+  onTagsChange,
+  bookmarkId
+}: BookmarkTagManagerProps) {
   const { t } = useTranslation()
   const { bookmarkListEvent } = useNostr()
 
@@ -86,24 +88,21 @@ export default function BookmarkTagManager({ event, onTagsChange, bookmarkId }: 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button
-          variant="ghost"
-          size="sm"
-          className={tags.length > 0 ? 'text-primary' : ''}
+        <button
+          type="button"
+          data-act="tag"
+          data-quiet={tags.length === 0}
+          title={t('Tag', { defaultValue: 'Tag' })}
+          aria-label={[t('Tag', { defaultValue: 'Tag' }), ...tags].join(', ')}
         >
-          {tags.length > 0 ? (
-            <Tags className="h-4 w-4" />
-          ) : (
-            <Tag className="h-4 w-4" />
-          )}
-        </Button>
+          <IconTag />
+          {tags.join(', ')}
+        </button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{t('Manage Tags')}</DialogTitle>
-          <DialogDescription>
-            {t('Add tags to organize your bookmarks')}
-          </DialogDescription>
+          <DialogDescription>{t('Add tags to organize your bookmarks')}</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
           <div className="flex gap-2">
@@ -113,9 +112,7 @@ export default function BookmarkTagManager({ event, onTagsChange, bookmarkId }: 
               onChange={(e) => setNewTag(e.target.value)}
               onKeyDown={handleKeyDown}
             />
-            <Button onClick={handleAddTag} size="sm">
-              <Plus className="h-4 w-4" />
-            </Button>
+            <Button onClick={handleAddTag}>{t('Add')}</Button>
           </div>
           <div className="flex flex-wrap gap-2">
             {tags.length === 0 ? (
@@ -126,7 +123,7 @@ export default function BookmarkTagManager({ event, onTagsChange, bookmarkId }: 
                   {tag}
                   <button
                     onClick={() => handleRemoveTag(tag)}
-                    className="ml-1 hover:bg-accent rounded-full"
+                    className="ms-1 hover:bg-accent rounded-full"
                   >
                     <X className="h-3 w-3" />
                   </button>

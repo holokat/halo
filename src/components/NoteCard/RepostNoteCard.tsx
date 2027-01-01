@@ -1,10 +1,10 @@
-import { Separator } from '@/components/ui/separator'
 import { isMentioningMutedUsers } from '@/lib/event'
 import { isEventExpired } from '@/lib/event-expiration'
 import { tagNameEquals } from '@/lib/tag'
 import { useContentPolicy } from '@/providers/ContentPolicyProvider'
 import { useMuteList } from '@/providers/MuteListProvider'
-import { useSpamFilter } from '@/providers/SpamFilterProvider'
+import { useFeedSpamFilter } from '@/hooks/useFeedSpamFilter'
+import { cn } from '@/lib/utils'
 import client from '@/services/client.service'
 import { Event, kinds, nip19, verifyEvent } from 'nostr-tools'
 import { useEffect, useMemo, useState } from 'react'
@@ -17,7 +17,6 @@ export default function RepostNoteCard({
   className,
   filterMutedNotes = true,
   pinned = false,
-  hideSeparator = false,
   onTagsChange,
   bookmarkId
 }: {
@@ -25,14 +24,13 @@ export default function RepostNoteCard({
   className?: string
   filterMutedNotes?: boolean
   pinned?: boolean
-  hideSeparator?: boolean
   onTagsChange?: () => void
   bookmarkId?: string
 }) {
   const { t } = useTranslation()
   const { mutePubkeySet } = useMuteList()
   const { hideContentMentioningMutedUsers, alwaysHideMutedNotes } = useContentPolicy()
-  const { markedPubkeys } = useSpamFilter()
+  const hideSpam = useFeedSpamFilter({ checkContent: filterMutedNotes })
   const [targetEvent, setTargetEvent] = useState<Event | null>(null)
   const isMutedByPubkey = useMemo(() => {
     return targetEvent && filterMutedNotes && mutePubkeySet.has(targetEvent.pubkey)
@@ -40,7 +38,7 @@ export default function RepostNoteCard({
   const shouldHide = useMemo(() => {
     if (!targetEvent) return true
     if (isEventExpired(targetEvent)) return true
-    if (markedPubkeys.has(targetEvent.pubkey.trim().toLowerCase())) return true
+    if (hideSpam(targetEvent)) return true
     // Hide pubkey-muted content only if alwaysHideMutedNotes is disabled
     if (isMutedByPubkey && !alwaysHideMutedNotes) {
       return true
@@ -55,7 +53,7 @@ export default function RepostNoteCard({
     alwaysHideMutedNotes,
     hideContentMentioningMutedUsers,
     mutePubkeySet,
-    markedPubkeys
+    hideSpam
   ])
   useEffect(() => {
     const fetch = async () => {
@@ -105,14 +103,13 @@ export default function RepostNoteCard({
   // If alwaysHideMutedNotes is enabled and the note is muted by pubkey, show a message in the repost
   if (alwaysHideMutedNotes && isMutedByPubkey) {
     return (
-      <div className={className}>
-        <div className="py-3">
-          <RepostDescription className="px-4" reposter={event.pubkey} />
-          <div className="px-4 mt-2 text-muted-foreground font-medium">
-            {t('You muted this note')}
+      <div className={cn('qn', className)}>
+        <div className="qn-main">
+          <div className="qn-who">
+            <RepostDescription reposter={event.pubkey} />
           </div>
+          <p className="qn-to">{t('You muted this note')}</p>
         </div>
-        {!hideSeparator && <Separator />}
       </div>
     )
   }
@@ -123,7 +120,6 @@ export default function RepostNoteCard({
       reposter={event.pubkey}
       event={targetEvent}
       pinned={pinned}
-      hideSeparator={hideSeparator}
       onTagsChange={onTagsChange}
       bookmarkId={bookmarkId}
       filterMutedNotes={filterMutedNotes}

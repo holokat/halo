@@ -1,8 +1,8 @@
+import { getHashFromURL } from '@/lib/blossom-url'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import client from '@/services/client.service'
 import { TImetaInfo } from '@/types'
-import { getHashFromURL } from 'blossom-client-sdk'
 import { decode } from 'blurhash'
 import { IconCirclePlaceholderOff as ImageOff } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconCirclePlaceholderOff'
 import { HTMLAttributes, useEffect, useMemo, useRef, useState } from 'react'
@@ -16,6 +16,7 @@ export default function Image({
   errorPlaceholder = <ImageOff />,
   style,
   loading = 'lazy',
+  onSize,
   ...props
 }: HTMLAttributes<HTMLDivElement> & {
   classNames?: {
@@ -28,6 +29,8 @@ export default function Image({
   errorPlaceholder?: React.ReactNode
   /** Loading strategy - use 'eager' for LCP images, 'lazy' for below-fold images */
   loading?: 'lazy' | 'eager'
+  /** Told the photo's real size once it is known, for photos that don't declare one. */
+  onSize?: (width: number, height: number) => void
 }) {
   const [isLoading, setIsLoading] = useState(true)
   const [displaySkeleton, setDisplaySkeleton] = useState(true)
@@ -92,14 +95,15 @@ export default function Image({
     setImageUrl(nextUrl.toString())
   }
 
-  const handleLoad = () => {
+  const handleLoad = (e: React.SyntheticEvent<HTMLImageElement>) => {
+    onSize?.(e.currentTarget.naturalWidth, e.currentTarget.naturalHeight)
     setIsLoading(false)
     setHasError(false)
     setTimeout(() => setDisplaySkeleton(false), 600)
   }
 
   // Extract borderRadius from style prop if provided, otherwise use media-radius
-  const borderRadius = style?.borderRadius ?? 'var(--media-radius, 12px)'
+  const borderRadius = style?.borderRadius ?? 'var(--media-radius, 0px)'
   const skeletonStyle = { borderRadius }
 
   return (
@@ -134,10 +138,7 @@ export default function Image({
           loading={loading}
           onLoad={handleLoad}
           onError={handleError}
-          className={cn(
-            'object-cover w-full h-full transition-opacity duration-500',
-            className
-          )}
+          className={cn('object-cover w-full h-full transition-opacity duration-500', className)}
           style={{ borderRadius }}
           width={dim?.width}
           height={dim?.height}

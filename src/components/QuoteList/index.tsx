@@ -93,7 +93,7 @@ export default function QuoteList({ event, className }: { event: Event; classNam
   useEffect(() => {
     const options = {
       root: null,
-      rootMargin: '10px',
+      rootMargin: '1000px 0px',
       threshold: 0.1
     }
 
@@ -142,7 +142,7 @@ export default function QuoteList({ event, className }: { event: Event; classNam
 
   return (
     <div className={className}>
-      <div className="min-h-[80vh]">
+      <div>
         <div>
           {visibleEvents.slice(0, showCount).map((quoteEvent) => (
             <NoteCard key={quoteEvent.id} className="w-full" event={quoteEvent} />
@@ -153,10 +153,11 @@ export default function QuoteList({ event, className }: { event: Event; classNam
             <NoteCardLoadingSkeleton />
           </div>
         ) : (
-          <div className="text-center text-sm text-muted-foreground mt-2">{t('no more notes')}</div>
+          visibleEvents.length === 0 && (
+            <p className="qn-to">{t('No quotes yet', { defaultValue: 'No quotes yet' })}</p>
+          )
         )}
       </div>
-      <div className="h-40" />
     </div>
   )
 }

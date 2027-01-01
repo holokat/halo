@@ -1,5 +1,4 @@
 import { BIG_RELAY_URLS, ExtendedKind } from '@/constants'
-import { Button } from '@/components/ui/button'
 import {
   getParentETag,
   getReplaceableCoordinateFromEvent,
@@ -27,15 +26,9 @@ import { useSpamFilter } from '@/providers/SpamFilterProvider'
 import { useUserTrust } from '@/providers/UserTrustProvider'
 import { usePinnedReplies } from '@/providers/PinnedRepliesProvider'
 import client from '@/services/client.service'
-import { IconChevronBottom as ChevronDown } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconChevronBottom'
-import { IconChevronTop as ChevronUp } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconChevronTop'
-import { IconLoadingCircle as Loader2 } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconLoadingCircle'
-import { IconArrowRotateRightLeft as RefreshCw } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconArrowRotateRightLeft'
-import { IconShieldCrossed as ShieldAlert } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconShieldCrossed'
 import { Event as NEvent } from 'nostr-tools'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { LoadingBar } from '../LoadingBar'
 import ReplyNote, { ReplyNoteSkeleton } from '../ReplyNote'
 
 type TRootInfo =
@@ -234,7 +227,7 @@ export default function ReplyNoteList({ index, event }: { index?: number; event:
   }, [rootInfo, onNewReply])
 
   useEffect(() => {
-    if (loading || !rootInfo || currentIndex !== index) return
+    if (loading || !rootInfo || (index !== undefined && currentIndex !== index)) return
 
     const init = async () => {
       setLoading(true)
@@ -270,12 +263,13 @@ export default function ReplyNoteList({ index, event }: { index?: number; event:
             filter
           })),
           {
-            onEvents: (evts, eosed) => {
+            onEvents: (evts, eosed, completeUntil) => {
               if (evts.length > 0) {
                 addReplies(evts.filter((evt) => isReplyNoteEvent(evt)))
               }
               if (eosed) {
-                setUntil(evts.length >= LIMIT ? evts[evts.length - 1].created_at - 1 : undefined)
+                const hasOlder = evts.length >= LIMIT || (evts.length > 0 && completeUntil > 0)
+                setUntil(hasOlder ? evts[evts.length - 1].created_at - 1 : undefined)
                 setLoading(false)
               }
             },
@@ -308,7 +302,7 @@ export default function ReplyNoteList({ index, event }: { index?: number; event:
   useEffect(() => {
     const options = {
       root: null,
-      rootMargin: '10px',
+      rootMargin: '1000px 0px',
       threshold: 0.1
     }
 
@@ -357,235 +351,106 @@ export default function ReplyNoteList({ index, event }: { index?: number; event:
     }, 1500)
   }, [])
 
+  const renderReply = (reply: NEvent, isPinned = false, after?: ReactNode) => {
+    const parentETag = getParentETag(reply)
+    const parentEventHexId = parentETag?.[1]
+    const parentEventId = parentETag ? generateBech32IdFromETag(parentETag) : undefined
+    return (
+      <div ref={(el) => (replyRefs.current[reply.id] = el)} key={reply.id} className="scroll-mt-32">
+        <ReplyNote
+          event={reply}
+          parentEventId={event.id !== parentEventHexId ? parentEventId : undefined}
+          onClickParent={() => {
+            if (!parentEventHexId) return
+            if (replies.every((r) => r.id !== parentEventHexId)) {
+              push(toNote(parentEventId ?? parentEventHexId))
+              return
+            }
+            highlightReply(parentEventHexId)
+          }}
+          highlight={highlightReplyId === reply.id}
+          isPinned={isPinned}
+        />
+        {after}
+      </div>
+    )
+  }
+
   return (
-    <div className="min-h-[80vh]">
-      {loading && <LoadingBar />}
+    <div>
       {!loading && until && until > event.created_at && (
-        <div
-          className={`text-sm text-center text-muted-foreground border-b py-2 ${!loading ? 'hover:text-foreground cursor-pointer' : ''}`}
-          onClick={loadMore}
-        >
+        <button type="button" className="q-w" onClick={loadMore}>
           {t('load more older replies')}
+        </button>
+      )}
+      <div className="qm">
+        {pinnedReplies.map((reply) => renderReply(reply, true))}
+        {unpinnedReplies.slice(0, showCount).map((reply) => renderReply(reply))}
+        {loading && replies.length === 0 && <ReplyNoteSkeleton />}
+      </div>
+
+      {spamPartition.pending.length > 0 && (
+        <div className="q-row text-[14.5px] text-muted-foreground" aria-live="polite">
+          <span>
+            {spamScoringError
+              ? t('Some replies are waiting for a spam check.', {
+                  defaultValue: 'Some replies are waiting for a spam check.'
+                })
+              : t('Checking replies', { defaultValue: 'Checking replies' })}
+          </span>
+          {spamScoringError && (
+            <button type="button" className="q-w" data-on="true" onClick={retrySpamScoring}>
+              {t('Retry', { defaultValue: 'Retry' })}
+            </button>
+          )}
         </div>
       )}
-      <div>
-        {/* Render pinned replies first */}
-        {pinnedReplies.map((reply) => {
-          const parentETag = getParentETag(reply)
-          const parentEventHexId = parentETag?.[1]
-          const parentEventId = parentETag ? generateBech32IdFromETag(parentETag) : undefined
-          return (
-            <div
-              ref={(el) => (replyRefs.current[reply.id] = el)}
-              key={reply.id}
-              className="scroll-mt-12"
-            >
-              <ReplyNote
-                event={reply}
-                parentEventId={event.id !== parentEventHexId ? parentEventId : undefined}
-                onClickParent={() => {
-                  if (!parentEventHexId) return
-                  if (replies.every((r) => r.id !== parentEventHexId)) {
-                    push(toNote(parentEventId ?? parentEventHexId))
-                    return
-                  }
-                  highlightReply(parentEventHexId)
-                }}
-                highlight={highlightReplyId === reply.id}
-                isPinned={true}
-              />
-            </div>
-          )
-        })}
 
-        {/* Render unpinned replies with pagination */}
-        {unpinnedReplies.slice(0, showCount).map((reply) => {
-          const parentETag = getParentETag(reply)
-          const parentEventHexId = parentETag?.[1]
-          const parentEventId = parentETag ? generateBech32IdFromETag(parentETag) : undefined
-          return (
-            <div
-              ref={(el) => (replyRefs.current[reply.id] = el)}
-              key={reply.id}
-              className="scroll-mt-12"
-            >
-              <ReplyNote
-                event={reply}
-                parentEventId={event.id !== parentEventHexId ? parentEventId : undefined}
-                onClickParent={() => {
-                  if (!parentEventHexId) return
-                  if (replies.every((r) => r.id !== parentEventHexId)) {
-                    push(toNote(parentEventId ?? parentEventHexId))
-                    return
-                  }
-                  highlightReply(parentEventHexId)
-                }}
-                highlight={highlightReplyId === reply.id}
-                isPinned={false}
-              />
-            </div>
-          )
-        })}
-
-        {spamPartition.pending.length > 0 && (
-          <section
-            className="flex items-center gap-3 border-b bg-muted/10 px-4 py-3"
-            aria-live="polite"
+      {spamPartition.hidden.length > 0 && (
+        <section aria-label={t('Might be spam')} className="mt-3 text-[14.5px]">
+          <button
+            type="button"
+            className="q-w"
+            onClick={() =>
+              setExpandedSpamRepliesScope((expandedScope) =>
+                expandedScope === spamRepliesExpansionScope ? undefined : spamRepliesExpansionScope
+              )
+            }
+            aria-expanded={isSpamRepliesExpanded}
           >
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
-              {spamScoringError ? (
-                <ShieldAlert className="size-4" aria-hidden="true" />
-              ) : (
-                <Loader2
-                  className="size-4 animate-spin motion-reduce:animate-none"
-                  aria-hidden="true"
-                />
-              )}
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm font-medium">
-                {spamScoringError
-                  ? t('Spam check unavailable', { defaultValue: 'Spam check unavailable' })
-                  : t('Checking replies', { defaultValue: 'Checking replies' })}
-              </span>
-              <span className="block text-xs text-muted-foreground">
-                {spamScoringError
-                  ? spamPartition.pending.length === 1
-                    ? t('1 reply remains hidden until the check succeeds.', {
-                        defaultValue: '1 reply remains hidden until the check succeeds.'
-                      })
-                    : t('{{count}} replies remain hidden until the check succeeds.', {
-                        count: spamPartition.pending.length,
-                        defaultValue: '{{count}} replies remain hidden until the check succeeds.'
-                      })
-                  : spamPartition.pending.length === 1
-                    ? t('Checking 1 reply before showing it.', {
-                        defaultValue: 'Checking 1 reply before showing it.'
-                      })
-                    : t('Checking {{count}} replies before showing them.', {
-                        count: spamPartition.pending.length,
-                        defaultValue: 'Checking {{count}} replies before showing them.'
-                      })}
-              </span>
-            </span>
-            {spamScoringError && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="min-h-10 shrink-0 text-muted-foreground hover:text-foreground"
-                onClick={retrySpamScoring}
-              >
-                <RefreshCw className="size-3.5" aria-hidden="true" />
-                {t('Retry', { defaultValue: 'Retry' })}
-              </Button>
-            )}
-          </section>
-        )}
-
-        {spamPartition.hidden.length > 0 && (
-          <section className="border-b bg-muted/20" aria-label={t('Might be spam')}>
-            <button
-              type="button"
-              className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring"
-              onClick={() =>
-                setExpandedSpamRepliesScope((expandedScope) =>
-                  expandedScope === spamRepliesExpansionScope
-                    ? undefined
-                    : spamRepliesExpansionScope
-                )
-              }
-              aria-expanded={isSpamRepliesExpanded}
-            >
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400">
-                <ShieldAlert className="size-4" aria-hidden="true" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-semibold">
-                  {t('Might be spam', { defaultValue: 'Might be spam' })}
-                </span>
-                <span className="block text-xs text-muted-foreground">
-                  {spamPartition.hidden.length === 1
-                    ? t('{{count}} hidden reply from a likely spam account', {
-                        count: spamPartition.hidden.length,
-                        defaultValue: '{{count}} hidden reply from a likely spam account'
-                      })
-                    : t('{{count}} hidden replies from likely spam accounts', {
-                        count: spamPartition.hidden.length,
-                        defaultValue: '{{count}} hidden replies from likely spam accounts'
-                      })}
-                </span>
-              </span>
-              <span className="text-xs font-medium text-muted-foreground">
-                {isSpamRepliesExpanded
-                  ? t('Hide', { defaultValue: 'Hide' })
-                  : t('Show', { defaultValue: 'Show' })}
-              </span>
-              {isSpamRepliesExpanded ? (
-                <ChevronUp className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-              ) : (
-                <ChevronDown className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-              )}
-            </button>
-
-            {isSpamRepliesExpanded && (
-              <div className="border-t bg-background">
-                {spamPartition.hidden.map((reply) => {
-                  const parentETag = getParentETag(reply)
-                  const parentEventHexId = parentETag?.[1]
-                  const parentEventId = parentETag
-                    ? generateBech32IdFromETag(parentETag)
-                    : undefined
-                  return (
-                    <div key={reply.id} className="border-b last:border-b-0">
-                      <div
-                        ref={(el) => (replyRefs.current[reply.id] = el)}
-                        className="scroll-mt-12"
-                      >
-                        <ReplyNote
-                          event={reply}
-                          parentEventId={event.id !== parentEventHexId ? parentEventId : undefined}
-                          onClickParent={() => {
-                            if (!parentEventHexId) return
-                            if (replies.every((candidate) => candidate.id !== parentEventHexId)) {
-                              push(toNote(parentEventId ?? parentEventHexId))
-                              return
-                            }
-                            highlightReply(parentEventHexId)
-                          }}
-                          highlight={highlightReplyId === reply.id}
-                          isPinned={false}
-                        />
-                      </div>
-                      <div className="flex justify-end px-4 py-2">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          className="min-h-10 text-muted-foreground hover:text-foreground"
-                          onClick={(clickEvent) => {
-                            clickEvent.stopPropagation()
-                            markNotSpam(reply.pubkey)
-                          }}
-                        >
-                          {t('Not spam', { defaultValue: 'Not spam' })}
-                        </Button>
-                      </div>
-                    </div>
-                  )
+            {isSpamRepliesExpanded
+              ? t('Hide likely spam', { defaultValue: 'Hide likely spam' })
+              : t('{{count}} more might be spam', {
+                  count: spamPartition.hidden.length,
+                  defaultValue: '{{count}} more might be spam'
                 })}
-              </div>
-            )}
-          </section>
-        )}
-      </div>
-      {!loading && (
-        <div className="text-sm mt-2 mb-3 text-center text-muted-foreground">
-          {replies.length > 0 ? t('no more replies') : t('no replies')}
-        </div>
+          </button>
+          {isSpamRepliesExpanded && (
+            <div className="qm mt-3">
+              {spamPartition.hidden.map((reply) =>
+                renderReply(
+                  reply,
+                  false,
+                  <button
+                    type="button"
+                    className="q-w ms-[calc(var(--face)+var(--mg))]"
+                    onClick={(clickEvent) => {
+                      clickEvent.stopPropagation()
+                      markNotSpam(reply.pubkey)
+                    }}
+                  >
+                    {t('Not spam', { defaultValue: 'Not spam' })}
+                  </button>
+                )
+              )}
+            </div>
+          )}
+        </section>
+      )}
+      {!loading && replies.length === 0 && (
+        <p className="qn-to">{t('No replies yet', { defaultValue: 'No replies yet' })}</p>
       )}
       <div ref={bottomRef} />
-      {loading && <ReplyNoteSkeleton />}
     </div>
   )
 }

@@ -1,10 +1,7 @@
 import { simplifyUrl } from '@/lib/url'
 import { TDraftEvent, TMediaUploadServiceConfig } from '@/types'
-import { BlossomClient } from 'blossom-client-sdk'
-import { z } from 'zod'
 import client from './client.service'
 import storage from './local-storage.service'
-import imageCompression from 'browser-image-compression'
 import { getPersonalMediaBlossomServers } from '@/lib/personal-media-routing'
 
 type UploadOptions = {
@@ -27,6 +24,14 @@ const MIME_EXTENSION_MAP: Record<string, string> = {
   'video/webm': 'webm',
   'audio/mpeg': 'mp3',
   'audio/mp4': 'm4a'
+}
+
+/** Keeps the response only when it is a proper list of tags (lists of text). */
+function parseTags(value: unknown): string[][] | null {
+  const isTagList =
+    Array.isArray(value) &&
+    value.every((tag) => Array.isArray(tag) && tag.every((item) => typeof item === 'string'))
+  return isTagList ? (value as string[][]) : null
 }
 
 class MediaUploadService {
@@ -79,6 +84,7 @@ class MediaUploadService {
         useWebWorker: true
       }
 
+      const { default: imageCompression } = await import('browser-image-compression')
       const compressedFile = await imageCompression(namedFile, options)
 
       // Update filename to have .webp extension
@@ -161,6 +167,7 @@ class MediaUploadService {
     }
     const [mainServer, ...mirrorServers] = servers
 
+    const { BlossomClient } = await import('blossom-client-sdk')
     const auth = await BlossomClient.createUploadAuth(signer, file, {
       message: 'Uploading media file'
     })
@@ -177,11 +184,7 @@ class MediaUploadService {
       )
     }
 
-    let tags: string[][] = []
-    const parseResult = z.array(z.array(z.string())).safeParse((blob as any).nip94 ?? [])
-    if (parseResult.success) {
-      tags = parseResult.data
-    }
+    const tags = parseTags((blob as any).nip94) ?? []
 
     options?.onProgress?.(100)
     return { url: blob.url, tags }
@@ -250,7 +253,8 @@ class MediaUploadService {
         if (xhr.status >= 200 && xhr.status < 300) {
           const data = xhr.response
           try {
-            const tags = z.array(z.array(z.string())).parse(data?.nip94_event?.tags ?? [])
+            const tags = parseTags(data?.nip94_event?.tags ?? [])
+            if (!tags) throw new Error('Invalid response from the media server')
             const url = tags.find(([tagName]: string[]) => tagName === 'url')?.[1]
             if (url) {
               resolve({ url, tags })

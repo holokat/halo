@@ -1,23 +1,13 @@
-import { Button } from '@/components/ui/button'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import NoteList from '@/components/NoteList'
+import Tabs from '@/components/Tabs'
+import ListNotes from '@/components/ListNotes'
 import ProfileList from '@/components/ProfileList'
 import SecondaryPageLayout from '@/layouts/SecondaryPageLayout'
 import { useLists, TStarterPack } from '@/providers/ListsProvider'
 import { useSecondaryPage } from '@/PageManager'
 import { toEditList } from '@/lib/link'
-import { IconPencil as Edit } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconPencil'
-import { IconPin as Pin } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconPin'
-import { IconUserGroup as Users } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconUserGroup'
-import { IconCheckmark1 as Check } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconCheckmark1'
-import { IconUserAdd as UserPlus } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconUserAdd'
-import { IconLoadingCircle as Loader } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconLoadingCircle'
-import { IconShareAndroid as Share2 } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconShareAndroid'
 import { forwardRef, useMemo, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useDeckView } from '@/providers/DeckViewProvider'
-import { DECK_VIEW_MODE, ExtendedKind, BIG_RELAY_URLS } from '@/constants'
-import { useLayoutMode } from '@/providers/LayoutModeProvider'
+import { ExtendedKind, BIG_RELAY_URLS } from '@/constants'
 import { toast } from 'sonner'
 import { useNostr } from '@/providers/NostrProvider'
 import Username from '@/components/Username'
@@ -26,7 +16,6 @@ import client from '@/services/client.service'
 import { Event, nip19 } from 'nostr-tools'
 import { useFollowList } from '@/providers/FollowListProvider'
 import ShareListDialog from '@/components/ShareListDialog'
-import ListPreviewDialog from '@/components/ListPreviewDialog'
 import RelayFetchState from '@/components/RelayFetchState'
 
 type ListPageProps = {
@@ -38,8 +27,6 @@ const ListPage = forwardRef<HTMLDivElement, ListPageProps>(({ index, listId }, r
   const { t } = useTranslation()
   const { push } = useSecondaryPage()
   const { lists, isLoading: isLoadingMyLists } = useLists()
-  const { deckViewMode, pinColumn, pinnedColumns } = useDeckView()
-  const { layoutMode } = useLayoutMode()
   const { pubkey: myPubkey, checkLogin } = useNostr()
   const { followings, followMultiple } = useFollowList()
   const [externalList, setExternalList] = useState<TStarterPack | null>(null)
@@ -52,9 +39,9 @@ const ListPage = forwardRef<HTMLDivElement, ListPageProps>(({ index, listId }, r
 
   // Parse listId - could be "d-tag" or "pubkey:d-tag"
   const { ownerPubkey, dTag } = useMemo(() => {
-    if (listId.includes(':')) {
-      const [pubkey, tag] = listId.split(':')
-      return { ownerPubkey: pubkey, dTag: tag }
+    if (/^[0-9a-f]{64}:/.test(listId)) {
+      const split = listId.indexOf(':')
+      return { ownerPubkey: listId.slice(0, split), dTag: listId.slice(split + 1) }
     }
     return { ownerPubkey: myPubkey, dTag: listId }
   }, [listId, myPubkey])
@@ -117,12 +104,6 @@ const ListPage = forwardRef<HTMLDivElement, ListPageProps>(({ index, listId }, r
 
   const displayList = list || externalList
 
-  const isMultiColumn = layoutMode === 'full-width' && deckViewMode === DECK_VIEW_MODE.MULTI_COLUMN
-  const isPinned = useMemo(
-    () => pinnedColumns.some((col) => col.type === 'list' && col.props?.listId === listId),
-    [pinnedColumns, listId]
-  )
-
   // Calculate unfollowed users
   const unfollowedUsers = useMemo(() => {
     if (!displayList || !myPubkey) return []
@@ -137,23 +118,6 @@ const ListPage = forwardRef<HTMLDivElement, ListPageProps>(({ index, listId }, r
     } else {
       toast.info(t('You can only edit your own lists'))
     }
-  }
-
-  const handlePin = () => {
-    if (isPinned) {
-      toast.info(t('This list is already pinned'))
-      return
-    }
-
-    pinColumn({
-      type: 'list',
-      props: { listId, title: displayList?.title || 'List' }
-    })
-    toast.success(t('List pinned to deck view'))
-  }
-
-  const handleShare = () => {
-    setShareDialogOpen(true)
   }
 
   const handleFollowAll = async () => {
@@ -185,7 +149,7 @@ const ListPage = forwardRef<HTMLDivElement, ListPageProps>(({ index, listId }, r
   if (isLoading) {
     if (isSlowLoadingExternal && !list && !externalList) {
       return (
-        <SecondaryPageLayout ref={ref} index={index} title={t('Loading...')}>
+        <SecondaryPageLayout ref={ref} index={index}>
           <RelayFetchState
             mode="slow"
             relayCount={BIG_RELAY_URLS.slice(0, 5).length}
@@ -197,11 +161,13 @@ const ListPage = forwardRef<HTMLDivElement, ListPageProps>(({ index, listId }, r
     }
 
     return (
-      <SecondaryPageLayout ref={ref} index={index} title={t('Loading...')}>
+      <SecondaryPageLayout ref={ref} index={index}>
         <RelayFetchState
           mode="loading"
           relayCount={isLoadingExternal ? BIG_RELAY_URLS.slice(0, 5).length : undefined}
-          onRetry={isLoadingExternal ? () => setExternalFetchAttempt((prev) => prev + 1) : undefined}
+          onRetry={
+            isLoadingExternal ? () => setExternalFetchAttempt((prev) => prev + 1) : undefined
+          }
           className="h-64"
         />
       </SecondaryPageLayout>
@@ -227,121 +193,81 @@ const ListPage = forwardRef<HTMLDivElement, ListPageProps>(({ index, listId }, r
       index={index}
       title={displayList.title}
       controls={
-        <div className="flex gap-2">
-          <Button
-            variant="ghost"
-            size="titlebar-icon"
-            onClick={handleShare}
-            title={t('Share List')}
-          >
-            <Share2 className="w-4 h-4" />
-          </Button>
-          {isMultiColumn && !isPinned && (
-            <Button variant="ghost" size="titlebar-icon" onClick={handlePin} title={t('Pin to deck')}>
-              <Pin className="w-4 h-4" />
-            </Button>
+        <>
+          {myPubkey && unfollowedUsers.length > 0 && (
+            <button
+              type="button"
+              className="q-act"
+              onClick={handleFollowAll}
+              disabled={isFollowingAll}
+            >
+              {isFollowingAll
+                ? t('Following...')
+                : t('Follow all {{count}}', {
+                    count: unfollowedUsers.length,
+                    defaultValue: 'Follow all {{count}}'
+                  })}
+            </button>
           )}
+          <button type="button" className="q-w" onClick={() => setShareDialogOpen(true)}>
+            {t('Share')}
+          </button>
           {isOwnList && (
-            <Button variant="ghost" size="titlebar-icon" onClick={handleEdit} title={t('Edit')}>
-              <Edit className="w-4 h-4" />
-            </Button>
+            <button type="button" className="q-w" onClick={handleEdit}>
+              {t('Edit')}
+            </button>
           )}
-        </div>
+        </>
       }
     >
-      <div className="px-4 py-2">
-        {displayList.image && (
-          <div className="mb-4 rounded-lg overflow-hidden">
-            <img
-              src={displayList.image}
-              alt={displayList.title}
-              className="w-full h-48 object-cover"
-            />
-          </div>
-        )}
-        {ownerPubkey && (
-          <div className="flex items-center gap-2 mb-2">
-            <span className="text-sm text-muted-foreground">{t('by')}</span>
-            <UserAvatar userId={ownerPubkey} size="small" />
-            <Username userId={ownerPubkey} className="text-sm font-medium" />
-          </div>
-        )}
-        <div className="text-sm text-muted-foreground mb-4">
-          {displayList.pubkeys.length} {displayList.pubkeys.length === 1 ? t('member') : t('members')}
-        </div>
+      <div className="q-col pb-2">
+        <span className="q-by">
+          {t('{{count}} people', {
+            count: displayList.pubkeys.length,
+            defaultValue_one: '{{count}} person',
+            defaultValue: '{{count}} people'
+          })}
+          {ownerPubkey && !isOwnList && (
+            <>
+              <span>{t('by', { defaultValue: 'by' })}</span>
+              <UserAvatar userId={ownerPubkey} size="xSmall" />
+              <Username userId={ownerPubkey} className="truncate" />
+            </>
+          )}
+        </span>
         {displayList.description && (
-          <div className="text-sm text-muted-foreground mb-4 pb-4 border-b">
-            {displayList.description}
-          </div>
+          <p className="qr mt-3 whitespace-pre-wrap break-words">{displayList.description}</p>
         )}
       </div>
 
       {displayList.pubkeys.length === 0 ? (
-        <div className="flex flex-col items-center justify-center h-64 gap-4">
-          <Users className="w-16 h-16 text-muted-foreground opacity-50" />
-          <div className="text-muted-foreground">{t('No members in this list')}</div>
+        <div className="q-end">
+          {t('No members in this list')}.{' '}
           {isOwnList && (
-            <Button onClick={handleEdit} variant="outline">
+            <button type="button" className="q-word" onClick={handleEdit}>
               {t('Add Members')}
-            </Button>
+            </button>
           )}
         </div>
       ) : (
         <>
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="w-full grid grid-cols-2 mx-4" style={{ width: 'calc(100% - 2rem)' }}>
-            <TabsTrigger value="notes">{t('Notes')}</TabsTrigger>
-            <TabsTrigger value="people">{t('People')}</TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="notes" className="mt-0">
-            <NoteList
-              subRequests={[
-                {
-                  urls: BIG_RELAY_URLS.slice(0, 5),
-                  filter: {
-                    authors: displayList.pubkeys,
-                    kinds: [1, 6]
-                  }
-                }
-              ]}
-              showKinds={[1, 6]}
-              filterMutedNotes={false}
-              pinnedEventIds={[]}
-            />
-          </TabsContent>
-
-          <TabsContent value="people" className="mt-0">
-            {myPubkey && unfollowedUsers.length > 0 && (
-              <div className="px-4 py-3 border-b">
-                <Button
-                  onClick={handleFollowAll}
-                  disabled={isFollowingAll}
-                  className="w-full"
-                  variant="outline"
-                >
-                  {isFollowingAll ? (
-                    <>
-                      <Loader className="w-4 h-4 mr-2 animate-spin" />
-                      {t('Following...')}
-                    </>
-                  ) : (
-                    <>
-                      <UserPlus className="w-4 h-4 mr-2" />
-                      {t('Follow All ({{count}})', { count: unfollowedUsers.length })}
-                    </>
-                  )}
-                </Button>
-              </div>
-            )}
+          <Tabs
+            value={activeTab}
+            tabs={[
+              { value: 'notes', label: 'Notes' },
+              { value: 'people', label: 'People' }
+            ]}
+            onTabChange={setActiveTab}
+          />
+          {activeTab === 'notes' ? (
+            <ListNotes pubkeys={displayList.pubkeys} filterMutedNotes={false} />
+          ) : (
             <ProfileList pubkeys={displayList.pubkeys} />
-          </TabsContent>
-        </Tabs>
+          )}
         </>
       )}
 
-      {/* Share List Dialog */}
-      {displayList && ownerPubkey && (
+      {ownerPubkey && (
         <ShareListDialog
           open={shareDialogOpen}
           onOpenChange={setShareDialogOpen}

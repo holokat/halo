@@ -38,7 +38,7 @@ export function ProfileListBySearch({ search }: { search: string }) {
     if (!hasMore) return
     const options = {
       root: null,
-      rootMargin: '10px',
+      rootMargin: '1000px 0px',
       threshold: 1
     }
 
@@ -127,7 +127,7 @@ export function ProfileListBySearch({ search }: { search: string }) {
   }
 
   return (
-    <div className="px-4">
+    <div className="q-col max-w-full">
       {Array.from(pubkeySet).map((pubkey, index) => (
         <UserItem key={`${index}-${pubkey}`} pubkey={pubkey} />
       ))}

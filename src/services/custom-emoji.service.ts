@@ -3,7 +3,6 @@ import { parseEmojiPickerUnified } from '@/lib/utils'
 import client from '@/services/client.service'
 import { TEmoji } from '@/types'
 import { sha256 } from '@noble/hashes/sha2'
-import { SkinTones } from 'emoji-picker-react'
 import FlexSearch from 'flexsearch'
 import { Event } from 'nostr-tools'
 
@@ -32,7 +31,7 @@ function getSuggested() {
   }
 }
 
-function setSuggested(emoji: TSuggestedEmoji, _skinTone: SkinTones) {
+function setSuggested(emoji: TSuggestedEmoji, _skinTone: string) {
   const recent = getSuggested()
   const unified = emoji.u
   let existing = recent.find((item) => item.unified === unified)
@@ -160,7 +159,7 @@ class CustomEmojiService {
         a: '0',
         imgUrl: emoji.url
       },
-      SkinTones.NEUTRAL
+      'neutral'
     )
   }
 }

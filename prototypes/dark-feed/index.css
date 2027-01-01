@@ -1,0 +1,17 @@
+main{width:min(1240px,calc(100% - 40px));margin:0 auto;padding:76px 0 110px}
+header{display:grid;gap:18px;margin-bottom:48px}h1{font-size:clamp(46px,7.4vw,94px);font-weight:800;letter-spacing:-.068em;line-height:.95}header p{font-size:19px;line-height:1.5;max-width:35em;margin:0;text-wrap:pretty}
+.way{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);overflow:hidden;text-decoration:none;color:inherit;margin-bottom:22px;border-radius:28px;transition:border-color .25s}
+.way:hover{border-color:var(--ac)}.way:nth-child(2){grid-template-columns:minmax(0,1fr) minmax(0,1.75fr)}.way:nth-child(2) img{order:2}
+.way img{width:100%;height:auto;display:block;aspect-ratio:1440/924;object-fit:cover;object-position:bottom}
+.way>div{padding:44px;align-self:center;display:grid;gap:16px;justify-items:start}
+.way h2{font-size:48px;font-weight:800;letter-spacing:-.062em;line-height:1}.way p{font-size:17px;line-height:1.55;margin:0 0 8px}
+.big{font-size:52px;font-weight:800;letter-spacing:-.062em;margin:84px 0 26px}
+.logo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);overflow:hidden;margin-bottom:22px;border-radius:28px}
+.art{border:0;border-radius:0;min-height:350px;display:grid;place-items:center;color:var(--ac)}.logo:nth-child(even) .art{order:2}
+:root[data-theme=light] .art{color:rgb(var(--ac-rgb))}
+.txt2{padding:40px 44px;display:grid;gap:16px;justify-items:start;align-content:center}.logo h3{font-size:36px;font-weight:800;letter-spacing:-.06em;line-height:1}.logo p{font-size:17px;line-height:1.55;margin:0;max-width:30em}
+.uses{display:flex;align-items:center;gap:26px;margin:8px 0}.logo-tile.xl{width:76px;height:76px;border-radius:21px}.word{display:flex;align-items:center;gap:11px;font-size:34px;font-weight:800;letter-spacing:-.06em}.fav{width:32px;height:32px;border-radius:9px;background:var(--raise);display:grid;place-items:center}
+.yes,[aria-pressed=true] .off{display:none}[aria-pressed=true] .yes{display:inline}
+@media(max-width:860px){main{padding-top:44px;width:calc(100% - 24px)}.way,.way:nth-child(2),.logo{grid-template-columns:minmax(0,1fr)}.way img,.logo .art{order:0!important}.art{min-height:240px}.way>div,.txt2{padding:26px 24px 30px}.big{font-size:40px;margin-top:54px}header{margin-bottom:30px}}
+/* Flat: solid greys, no outlines or glows. */
+body{background:light-dark(#f1f1f1,#0e0e0e)}.card,.way:hover{border-color:transparent;background:light-dark(#fff,#191919)}.way:hover{background:light-dark(#fff,#202020)}.inkcard.art{background:#141414}.pill,.pill.pri:hover{border-color:transparent;box-shadow:none}.pill:not(.pri,[aria-pressed=true]){background:light-dark(#e4e4e4,#2a2a2a)}.way .pill.pri{background:var(--ink);color:light-dark(#fff,#0e0e0e)}

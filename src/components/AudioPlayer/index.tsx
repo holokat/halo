@@ -1,14 +1,8 @@
-import { Button } from '@/components/ui/button'
 import { Slider } from '@/components/ui/slider'
 import { cn } from '@/lib/utils'
 import mediaManager from '@/services/media-manager.service'
-import { IconMinimize as Minimize2 } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconMinimize'
-import { IconPause as Pause } from '@central-icons-react/round-filled-radius-2-stroke-1.5/IconPause'
-import { IconPlay as Play } from '@central-icons-react/round-filled-radius-2-stroke-1.5/IconPlay'
-import { IconVolumeUp as Volume2 } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconVolumeUp'
-import { IconVolumeOff as VolumeX } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconVolumeOff'
-import { IconCrossLarge as X } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconCrossLarge'
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import ExternalLink from '../ExternalLink'
 
 interface AudioPlayerProps {
@@ -26,6 +20,7 @@ export default function AudioPlayer({
   isMinimized = false,
   className
 }: AudioPlayerProps) {
+  const { t } = useTranslation()
   const audioRef = useRef<HTMLAudioElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const [error, setError] = useState(false)
@@ -163,10 +158,7 @@ export default function AudioPlayer({
   return (
     <div
       ref={containerRef}
-      className={cn(
-        'flex w-full items-center gap-2 rounded-xl border border-border/70 bg-card/80 p-2 backdrop-blur supports-[backdrop-filter]:bg-card/60',
-        className
-      )}
+      className={cn('q-audio', className)}
       onClick={(event) => event.stopPropagation()}
       onPointerDown={(event) => event.stopPropagation()}
     >
@@ -178,66 +170,42 @@ export default function AudioPlayer({
         className="hidden"
         onError={() => setError(true)}
       />
-
-      <Button
-        variant="outline"
-        size="icon"
-        className="h-9 w-9 shrink-0 rounded-full"
-        onClick={handleTogglePlay}
-        aria-label={isPlaying ? 'Pause audio' : 'Play audio'}
-      >
-        {isPlaying ? (
-          <Pause className="size-4" />
-        ) : (
-          <Play className="size-4" />
-        )}
-      </Button>
-
-      <div className="min-w-0 flex-1">
-        <Slider
-          value={[currentTime]}
-          max={Math.max(duration, 1)}
-          step={0.1}
-          onValueChange={handleSeek}
-          hideThumb
-          enableHoverAnimation
-        />
-        <div className="mt-1 flex items-center justify-between px-0.5 text-[11px] font-mono text-muted-foreground">
-          <span>{formatTime(currentTime)}</span>
-          <span>{formatTime(duration)}</span>
-        </div>
-      </div>
-
-      <Button
-        variant="ghost"
-        size="icon"
-        className="h-9 w-9 shrink-0 rounded-full text-muted-foreground"
+      <button type="button" className="q-word flex-none" onClick={handleTogglePlay}>
+        {isPlaying ? t('Pause', { defaultValue: 'Pause' }) : t('Play', { defaultValue: 'Play' })}
+      </button>
+      <Slider
+        aria-label={t('Position', { defaultValue: 'Position' })}
+        className="h-6 min-w-16 flex-1"
+        value={[currentTime]}
+        max={Math.max(duration, 1)}
+        step={0.1}
+        onValueChange={handleSeek}
+        hideThumb
+      />
+      <span className="flex-none tabular-nums text-muted-foreground">
+        {formatTime(currentTime)} / {formatTime(duration)}
+      </span>
+      <button
+        type="button"
+        className="q-w flex-none"
+        data-on={isMuted}
+        aria-pressed={isMuted}
         onClick={handleToggleMute}
-        aria-label={isMuted ? 'Unmute audio' : 'Mute audio'}
       >
-        {isMuted ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}
-      </Button>
-
+        {t('Mute sound', { defaultValue: 'Mute sound' })}
+      </button>
       {isMinimized ? (
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-9 w-9 shrink-0"
+        <button
+          type="button"
+          className="q-w flex-none"
           onClick={() => mediaManager.stopAudioBackground()}
-          aria-label="Close background audio"
         >
-          <X className="size-4" />
-        </Button>
+          {t('Close')}
+        </button>
       ) : (
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-9 w-9 shrink-0"
-          onClick={handleMoveToBackground}
-          aria-label="Move audio to background player"
-        >
-          <Minimize2 className="size-4" />
-        </Button>
+        <button type="button" className="q-w flex-none" onClick={handleMoveToBackground}>
+          {t('Keep playing', { defaultValue: 'Keep playing' })}
+        </button>
       )}
     </div>
   )

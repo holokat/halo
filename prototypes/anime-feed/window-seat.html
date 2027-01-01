@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Window Seat · Halo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Caveat+Brush&family=Kiwi+Maru:wght@500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="shared.css" /><link rel="stylesheet" href="window-seat.css" />
+</head>
+<body>
+<div class="sky" id="sky" aria-hidden="true"></div>
+<div class="skyhalo" id="skyhalo" aria-hidden="true"></div>
+<canvas id="world" aria-hidden="true"></canvas>
+<header class="top"><h1>Halo</h1>
+<div class="speed" role="group" aria-label="How much to see"><button data-speed="0" aria-pressed="true">Local</button><button data-speed="1" aria-pressed="false">Rapid</button><button data-speed="2" aria-pressed="false">Express</button></div>
+<button class="write" id="write">Write</button></header>
+<main id="feed"></main>
+<nav class="route" id="route" aria-label="Travel through the day"></nav>
+<canvas id="air" aria-hidden="true"></canvas>
+<script type="module" src="window-seat.js"></script>
+</body>
+</html>

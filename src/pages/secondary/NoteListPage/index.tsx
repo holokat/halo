@@ -47,7 +47,7 @@ const NoteListPage = forwardRef(({ index }: { index?: number }, ref) => {
       const hashtag = searchParams.get('t')
       if (hashtag) {
         setData({ type: 'hashtag' })
-        setTitle(`# ${hashtag}`)
+        setTitle(`#${hashtag}`)
         setCurrentStockSymbol(null)
         setSubRequests([
           {
@@ -60,7 +60,7 @@ const NoteListPage = forwardRef(({ index }: { index?: number }, ref) => {
       const search = searchParams.get('s')
       if (search) {
         setData({ type: 'search' })
-        setTitle(`${t('Search')}: ${search}`)
+        setTitle(search)
         setCurrentStockSymbol(null)
         setSubRequests([
           {
@@ -98,7 +98,7 @@ const NoteListPage = forwardRef(({ index }: { index?: number }, ref) => {
   }
 
   return (
-    <SecondaryPageLayout ref={ref} index={index} title={title} displayScrollToTopButton>
+    <SecondaryPageLayout ref={ref} index={index} title={title}>
       {content}
     </SecondaryPageLayout>
   )

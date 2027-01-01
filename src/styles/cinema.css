@@ -1,0 +1,391 @@
+/*
+ * Cinema: a photo fills the room and the note is written on it like a caption.
+ * It is always dark, whatever the theme, because the picture is the light.
+ */
+.c-room {
+  --foreground: 0 0% 100%;
+  --muted-foreground: 0 0% 82%;
+  --ink: #fff;
+  --soft: rgb(255 255 255 / 0.78);
+  --in: clamp(28px, 3.6vw, 72px);
+  --foot: 150px;
+  position: fixed;
+  inset: 0;
+  z-index: 48;
+  overflow: hidden;
+  background: #08090a;
+  color: #fff;
+  outline: none;
+  animation: c-in 0.28s ease both;
+}
+@keyframes c-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes c-rise {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+}
+.c-room[data-many='false'] {
+  --foot: 104px;
+}
+.c-room :focus-visible {
+  outline: 1.5px solid #fff;
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+.c-room textarea:focus-visible {
+  outline: none;
+}
+.c-soft {
+  color: var(--soft);
+}
+.c-glass,
+.c-glass canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.c-photo {
+  position: absolute;
+  cursor: zoom-in;
+}
+.c-room[data-busy='true'] .c-photo {
+  cursor: zoom-out;
+}
+.c-plain {
+  position: absolute;
+  left: 34.5%;
+  width: 37.5%;
+  top: 92px;
+  bottom: 168px;
+  animation: c-in 0.4s ease both;
+}
+.c-plain button,
+.c-plain video {
+  width: 100%;
+  height: 100%;
+  cursor: zoom-in;
+  object-fit: contain;
+}
+
+.c-top {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 92px;
+  padding: 0 var(--in);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.c-top button,
+.c-top a {
+  pointer-events: auto;
+}
+.c-top .q-row,
+.c-foot .q-row {
+  margin: 0;
+  gap: 0 28px;
+}
+
+.c-note {
+  position: absolute;
+  left: var(--in);
+  bottom: var(--foot);
+  width: min(44vw, 860px);
+  max-height: calc(100dvh - var(--foot) - 100px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  pointer-events: none;
+  animation: c-rise 0.7s 0.18s var(--go) both;
+}
+.c-note > * {
+  pointer-events: auto;
+}
+.c-room[data-framed='true'] .c-note,
+.c-room[data-busy='true'] .c-note {
+  width: 28vw;
+}
+.c-who {
+  --f: 56px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: 100%;
+  margin-bottom: 16px;
+  font-size: 17px;
+  font-weight: 500;
+}
+.c-who .c-soft {
+  font-weight: 400;
+}
+.c-words {
+  min-height: 0;
+  max-width: 100%;
+  overflow: auto;
+  scrollbar-width: none;
+  overflow-wrap: anywhere;
+}
+.c-words,
+.c-words .qr,
+.c-words .qr[data-short='true'] {
+  font: 400 40px/1.18 var(--font-read);
+  letter-spacing: -0.018em;
+}
+.c-note[data-size='m'] :is(.c-words, .qr, .qr[data-short='true']) {
+  font-size: 29px;
+  line-height: 1.28;
+  letter-spacing: -0.012em;
+}
+.c-note[data-size='s'] :is(.c-words, .qr, .qr[data-short='true']) {
+  font-size: 22px;
+  line-height: 1.42;
+  letter-spacing: 0;
+}
+.c-room:is([data-framed='true'], [data-busy='true']) .c-note[data-size='l'] :is(.c-words, .qr) {
+  font-size: 32px;
+}
+.c-room:is([data-framed='true'], [data-busy='true']) .c-note[data-size='m'] :is(.c-words, .qr) {
+  font-size: 25px;
+}
+.c-room:is([data-framed='true'], [data-busy='true']) .c-note[data-size='s'] :is(.c-words, .qr) {
+  font-size: 19px;
+}
+.c-words .q-link {
+  display: none;
+}
+.c-note .qa {
+  flex: none;
+  margin-top: 14px;
+  font-size: 15px;
+}
+.c-room .qa [aria-pressed='true'] {
+  color: #fff;
+  font-weight: 600;
+}
+
+.c-talk {
+  position: absolute;
+  right: var(--in);
+  bottom: var(--foot);
+  width: min(23vw, 460px);
+  max-height: calc(100dvh - var(--foot) - 100px);
+  overflow: auto;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+  animation: c-rise 0.7s 0.3s var(--go) both;
+}
+.c-talk .qm-pen {
+  opacity: 1;
+}
+.c-room[data-busy='false'] .c-talk .qm-t {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.c-room[data-busy='true'] .c-talk {
+  top: 100px;
+  bottom: 48px;
+  max-height: none;
+}
+
+.c-foot {
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--foot);
+  padding: 0 var(--in) 34px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 40px;
+  font-size: 15px;
+  pointer-events: none;
+}
+.c-foot button {
+  pointer-events: auto;
+}
+.c-foot .q-row {
+  flex: none;
+}
+.c-strip {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+  max-width: 62vw;
+  overflow-x: auto;
+  scrollbar-width: none;
+  pointer-events: auto;
+  padding: 6px;
+  margin: -6px;
+}
+.c-strip button {
+  flex: none;
+  width: 84px;
+  height: 60px;
+  overflow: hidden;
+  opacity: 0.5;
+  transition: opacity 0.3s;
+}
+.c-strip button:hover,
+.c-strip [aria-current='true'] {
+  opacity: 1;
+}
+.c-strip [aria-current='true'] {
+  box-shadow: 0 3px 0 #fff;
+}
+.c-strip :is(img, video) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.c-room[data-busy='true'] .c-foot .q-row,
+.c-room[data-whole='true'] > :not(.c-loupe, .c-glass) {
+  visibility: hidden;
+}
+
+.c-step {
+  position: absolute;
+  top: calc(50% - 60px);
+  width: 64px;
+  height: 90px;
+  display: grid;
+  place-items: center;
+  opacity: 0.7;
+  transition: opacity 0.2s;
+}
+.c-step:hover {
+  opacity: 1;
+}
+.c-step svg {
+  width: 30px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.c-step[data-side='-1'] {
+  left: 4px;
+}
+.c-step[data-side='1'] {
+  right: 4px;
+}
+
+.c-loupe {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: #08090a;
+  cursor: zoom-out;
+  touch-action: none;
+  animation: c-in 0.25s ease both;
+}
+.c-loupe[data-close-up='true'] {
+  cursor: grab;
+}
+.c-loupe > div {
+  height: 100%;
+}
+.c-loupe img {
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+@media (max-height: 760px) and (min-width: 769px) {
+  .c-room[data-many='true'] {
+    --foot: 124px;
+  }
+  .c-note[data-size='l'] :is(.c-words, .qr) {
+    font-size: 32px;
+  }
+  .c-foot {
+    padding-bottom: 24px;
+  }
+}
+@media (max-width: 1180px) and (min-width: 769px) {
+  .c-who {
+    --f: 44px;
+    font-size: 15px;
+    flex-wrap: wrap;
+  }
+  .c-note .qa {
+    gap: 0 16px;
+  }
+}
+@media (max-width: 768px) {
+  .c-room {
+    --in: 20px;
+    --foot: 104px;
+  }
+  .c-room[data-many='false'] {
+    --foot: 28px;
+  }
+  .c-top {
+    height: 64px;
+    padding-top: env(safe-area-inset-top);
+  }
+  .c-plain {
+    left: 0;
+    width: 100%;
+    top: 64px;
+    bottom: 44%;
+  }
+  .c-note,
+  .c-room[data-framed='true'] .c-note {
+    right: var(--in);
+    width: auto;
+    max-height: 40dvh;
+  }
+  .c-who {
+    --f: 40px;
+    gap: 10px;
+    margin-bottom: 10px;
+    font-size: 15.5px;
+  }
+  .c-room .c-note[data-size='l'] :is(.c-words, .qr) {
+    font-size: 27px;
+  }
+  .c-room .c-note[data-size='m'] :is(.c-words, .qr) {
+    font-size: 21px;
+  }
+  .c-room .c-note[data-size='s'] :is(.c-words, .qr) {
+    font-size: 17.5px;
+  }
+  .c-note .qa {
+    gap: 0 20px;
+    margin-top: 8px;
+    min-height: 44px;
+  }
+  .c-room[data-busy='true'] :is(.c-note, .c-foot, .c-plain) {
+    visibility: hidden;
+  }
+  .c-room[data-busy='true'] .c-talk {
+    left: var(--in);
+    width: auto;
+    top: 76px;
+    bottom: 12px;
+  }
+  .c-foot {
+    padding-bottom: calc(18px + env(safe-area-inset-bottom));
+  }
+  .c-foot .q-row,
+  .c-step {
+    display: none;
+  }
+  .c-strip {
+    max-width: none;
+  }
+  .c-strip button {
+    width: 68px;
+    height: 52px;
+  }
+}

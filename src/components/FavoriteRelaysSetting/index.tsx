@@ -1,5 +1,5 @@
+import { SettingsSection } from '@/components/Settings'
 import FollowsRelayRecommendations from '@/components/MailboxSetting/FollowsRelayRecommendations'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { useFavoriteRelays } from '@/providers/FavoriteRelaysProvider'
 import { useTranslation } from 'react-i18next'
 import AddNewRelay from './AddNewRelay'
@@ -31,75 +31,41 @@ export default function FavoriteRelaysSetting({
 
   return (
     <RelaySetsSettingComponentProvider>
-      <div className={compact ? 'space-y-3' : 'space-y-4'}>
-        {!hideAutoSaveNotice && (
-          <Card>
-            <CardContent className="pt-4 pb-4 text-sm text-muted-foreground">
-              {t('Changes in this section save automatically.')}
-            </CardContent>
-          </Card>
-        )}
+      {!hideAutoSaveNotice && (
+        <p className="mt-6 text-muted-foreground">
+          {t('Changes in this section save automatically.')}
+        </p>
+      )}
 
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm">
-              {compact ? t('Suggestions') : t('Recommended sources')}
-            </CardTitle>
-            {!compact && (
-              <CardDescription>
-                {t('Suggestions based on your language, region, and social graph.')}
-              </CardDescription>
-            )}
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <RecommendedRelays />
-            {includeFollowsRecommendations && (
-              <FollowsRelayRecommendations
-                existingRelayUrls={favoriteRelays}
-                title={compact ? t('From follows') : t('From people you follow')}
-                description={compact ? '' : t('Relays often used by accounts you follow.')}
-                onAddRelay={(url) => {
-                  addFavoriteRelays([url])
-                }}
-              />
-            )}
-          </CardContent>
-        </Card>
+      {!hideRelayList && (
+        <SettingsSection title={t('Saved sources')}>
+          <FavoriteRelayList hideTitle />
+          {!hideManualAdd && <AddNewRelay />}
+        </SettingsSection>
+      )}
 
-        {!hideRelayList && (
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-sm">
-                {compact ? t('Saved sources') : t('Saved relay sources')}
-              </CardTitle>
-              {!compact && (
-                <CardDescription>{t('Used across feeds and discovery.')}</CardDescription>
-              )}
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <FavoriteRelayList hideTitle />
-              {!hideManualAdd && <AddNewRelay />}
-            </CardContent>
-          </Card>
-        )}
+      {!hideRelaySets && (
+        <SettingsSection title={t('Source groups')}>
+          <p className="mb-2 text-muted-foreground">
+            {t('Create reusable relay groups for different views.')}
+          </p>
+          <RelaySetList hideTitle />
+          {!hideManualAdd && <AddNewRelaySet />}
+        </SettingsSection>
+      )}
 
-        {!hideRelaySets && (
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-sm">{t('Source groups')}</CardTitle>
-              {!compact && (
-                <CardDescription>
-                  {t('Create reusable relay groups for different views.')}
-                </CardDescription>
-              )}
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <RelaySetList hideTitle />
-              {!hideManualAdd && <AddNewRelaySet />}
-            </CardContent>
-          </Card>
+      <SettingsSection title={t('Suggestions')}>
+        <RecommendedRelays />
+        {includeFollowsRecommendations && (
+          <FollowsRelayRecommendations
+            existingRelayUrls={favoriteRelays}
+            title={compact ? t('From follows') : t('From people you follow')}
+            onAddRelay={(url) => {
+              addFavoriteRelays([url])
+            }}
+          />
         )}
-      </div>
+      </SettingsSection>
     </RelaySetsSettingComponentProvider>
   )
 }

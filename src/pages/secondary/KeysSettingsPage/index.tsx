@@ -1,19 +1,9 @@
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
-import { Separator } from '@/components/ui/separator'
-import SecondaryPageLayout from '@/layouts/SecondaryPageLayout'
+import { SettingRow, SettingsLayout, SettingsSection } from '@/components/Settings'
 import { toBackupSettings } from '@/lib/link'
 import { pubkeyToNpub } from '@/lib/pubkey'
 import { useSecondaryPage } from '@/PageManager'
 import { useNostr } from '@/providers/NostrProvider'
 import { TSignerType } from '@/types'
-import { IconCheckmark1 as Check } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconCheckmark1'
-import { IconSquareBehindSquare1 as Copy } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconSquareBehindSquare1'
-import { IconKey1 as KeyRound } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconKey1'
-import { IconShieldCrossed as ShieldAlert } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconShieldCrossed'
-import { IconShieldCheck as ShieldCheck } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconShieldCheck'
-import { IconUser as UserRound } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconUser'
 import { forwardRef, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -61,111 +51,56 @@ const KeysSettingsPage = forwardRef(({ index }: { index?: number }, ref) => {
     }
   }
 
+  const copyButton = (value: string, field: Exclude<TCopiedField, null>, label: string) => (
+    <button type="button" className="q-word" onClick={() => copyText(value, field)}>
+      {copiedField === field ? t('Copied!') : label}
+    </button>
+  )
+
   return (
-    <SecondaryPageLayout ref={ref} index={index} title={t('Keys')}>
-      <div className="px-4 pt-3 pb-6 space-y-4">
-        <div className="rounded-xl border bg-card/60 px-4 py-4">
-          <div className="flex items-start gap-3">
-            <div className="mt-0.5 rounded-full bg-primary/10 p-2 text-primary">
-              <KeyRound className="w-4 h-4" />
-            </div>
-            <div className="flex-1 min-w-0 space-y-2">
-              <h2 className="text-base font-semibold">{t('Keys')}</h2>
-              <p className="text-sm text-muted-foreground">
-                {t('Your public key is like your username. Your private key is like your password.')}
-              </p>
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-sm text-muted-foreground">{t('Sign-in method')}</span>
-                <Badge variant="secondary">{t(getSignerTypeLabel(account?.signerType))}</Badge>
+    <SettingsLayout ref={ref} index={index} page="keys" title={t('Keys')}>
+      <p className="qr">
+        {t('Your public key is like your username. Your private key is like your password.')}
+      </p>
+      {!pubkey ? (
+        <div className="q-end">{t('Sign in to view key details for your account.')}</div>
+      ) : (
+        <>
+          <SettingsSection title={t('Public Key')}>
+            <p className="text-muted-foreground">{t('Safe to share with others.')}</p>
+            <p className="my-3 select-text break-all">{npub}</p>
+            {npub && copyButton(npub, 'public', t('Copy public key'))}
+          </SettingsSection>
+          <SettingsSection title={t('Private Key')}>
+            <p className="text-muted-foreground">
+              {nsec || ncryptsec
+                ? t('Never share your private key. Anyone with it can control your account.')
+                : t(getUnavailablePrivateKeyReason(account?.signerType))}
+            </p>
+            {(nsec || ncryptsec) && (
+              <div className="q-row">
+                {nsec && copyButton(nsec, 'nsec', t('Copy private key (nsec)'))}
+                {ncryptsec &&
+                  copyButton(ncryptsec, 'ncryptsec', t('Copy encrypted private key (ncryptsec)'))}
               </div>
-            </div>
-          </div>
-        </div>
-
-        {!pubkey ? (
-          <Card>
-            <CardContent className="pt-6 pb-5 text-sm text-muted-foreground">
-              {t('Sign in to view key details for your account.')}
-            </CardContent>
-          </Card>
-        ) : (
-          <Card>
-            <CardContent className="pt-4 pb-4 space-y-4">
-              <div className="space-y-3">
-                <div className="flex items-center gap-2 text-sm font-semibold">
-                  <UserRound className="w-4 h-4" />
-                  {t('Public Key')}
-                </div>
-                <p className="text-sm text-muted-foreground">{t('Safe to share with others.')}</p>
-                <div className="rounded-md border px-3 py-2 text-sm break-all">{npub}</div>
-                <Button
-                  variant="secondary"
-                  className="w-full"
-                  onClick={() => npub && copyText(npub, 'public')}
-                >
-                  {copiedField === 'public' ? <Check /> : <Copy />}
-                  {copiedField === 'public' ? t('Copied!') : t('Copy public key')}
-                </Button>
-              </div>
-
-              <Separator />
-
-              <div className="space-y-3">
-                <div className="flex items-center gap-2 text-sm font-semibold">
-                  <ShieldAlert className="w-4 h-4" />
-                  {t('Private Key')}
-                </div>
-                <p className="text-sm text-muted-foreground">
-                  {t('Never share your private key. Anyone with it can control your account.')}
-                </p>
-                {!!nsec && (
-                  <Button
-                    variant="secondary"
-                    className="w-full"
-                    onClick={() => copyText(nsec, 'nsec')}
-                  >
-                    {copiedField === 'nsec' ? <Check /> : <Copy />}
-                    {copiedField === 'nsec' ? t('Copied!') : t('Copy private key (nsec)')}
-                  </Button>
-                )}
-                {!!ncryptsec && (
-                  <Button
-                    variant="secondary"
-                    className="w-full"
-                    onClick={() => copyText(ncryptsec, 'ncryptsec')}
-                  >
-                    {copiedField === 'ncryptsec' ? <Check /> : <Copy />}
-                    {copiedField === 'ncryptsec'
-                      ? t('Copied!')
-                      : t('Copy encrypted private key (ncryptsec)')}
-                  </Button>
-                )}
-                {!nsec && !ncryptsec && (
-                  <div className="rounded-md border px-3 py-3 text-sm text-muted-foreground">
-                    {t(getUnavailablePrivateKeyReason(account?.signerType))}
-                  </div>
-                )}
-              </div>
-
-              <Separator />
-
-              <div className="space-y-3">
-                <div className="flex items-center gap-2 text-sm font-semibold">
-                  <ShieldCheck className="w-4 h-4" />
-                  {t('Recovery')}
-                </div>
-                <p className="text-sm text-muted-foreground">
-                  {t('Keep a backup so you can recover your account if you lose access.')}
-                </p>
-                <Button variant="outline" className="w-full" onClick={() => push(toBackupSettings())}>
-                  {t('Open Backup & Sync')}
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        )}
-      </div>
-    </SecondaryPageLayout>
+            )}
+          </SettingsSection>
+          <SettingsSection>
+            <SettingRow label={t('Sign-in method')}>
+              {t(getSignerTypeLabel(account?.signerType))}
+            </SettingRow>
+            <SettingRow
+              label={t('Recovery')}
+              about={t('Keep a backup so you can recover your account if you lose access.')}
+            >
+              <button type="button" className="q-word" onClick={() => push(toBackupSettings())}>
+                {t('Open Backup & Sync')}
+              </button>
+            </SettingRow>
+          </SettingsSection>
+        </>
+      )}
+    </SettingsLayout>
   )
 })
 

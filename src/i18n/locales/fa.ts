@@ -14,6 +14,7 @@ export default {
     SidebarRelays: 'رله‌ها',
     Settings: 'تنظیمات',
     YouTabName: 'شما',
+    'With you': 'شما',
     Lists: 'لیست‌ها',
     Reads: 'خواندنی‌ها',
 
@@ -48,7 +49,8 @@ export default {
     // Custom Feeds
     'Save feed': 'ذخیره فید',
     'Save Custom Feed': 'ذخیره فید سفارشی',
-    'Give this search feed a name to quickly access it later.': 'برای دسترسی سریع بعدی، نامی برای این فید جستجو انتخاب کنید.',
+    'Give this search feed a name to quickly access it later.':
+      'برای دسترسی سریع بعدی، نامی برای این فید جستجو انتخاب کنید.',
     'Feed name': 'نام فید',
     'Custom Feeds': 'فیدهای سفارشی',
     'Custom Feed': 'فید سفارشی',
@@ -128,11 +130,14 @@ export default {
     // Notes / Posts - Republish
     'Republish to ...': 'بازنشر به ...',
     'Successfully republish to your write relays': 'بازنشر به رله‌های نوشتاری شما موفق بود',
-    'Failed to republish to your write relays: {{error}}': 'بازنشر به رله‌های نوشتاری ناموفق بود: {{error}}',
+    'Failed to republish to your write relays: {{error}}':
+      'بازنشر به رله‌های نوشتاری ناموفق بود: {{error}}',
     'Successfully republish to relay set: {{name}}': 'بازنشر به مجموعه رله موفق بود: {{name}}',
-    'Failed to republish to relay set: {{name}}. Error: {{error}}': 'بازنشر به مجموعه رله ناموفق بود: {{name}}. خطا: {{error}}',
+    'Failed to republish to relay set: {{name}}. Error: {{error}}':
+      'بازنشر به مجموعه رله ناموفق بود: {{name}}. خطا: {{error}}',
     'Successfully republish to relay: {{url}}': 'بازنشر به رله موفق بود: {{url}}',
-    'Failed to republish to relay: {{url}}. Error: {{error}}': 'بازنشر به رله ناموفق بود: {{url}}. خطا: {{error}}',
+    'Failed to republish to relay: {{url}}. Error: {{error}}':
+      'بازنشر به رله ناموفق بود: {{url}}. خطا: {{error}}',
     'Republishing...': 'در حال بازنشر...',
 
     // Notes / Posts - Reporting
@@ -155,7 +160,8 @@ export default {
     'Post successful': 'پست با موفقیت منتشر شد',
     'Your post has been published': 'پست شما منتشر شد',
     'Paste or drop media files to upload': 'فایل‌های رسانه را جهت بارگذاری کپی یا رها کنید',
-    'You are about to publish an event signed by [{{eventAuthorName}}]. You are currently logged in as [{{currentUsername}}]. Are you sure?': 'شما در حال انتشار رویدادی امضاشده توسط [{{eventAuthorName}}] هستید. شما با نام [{{currentUsername}}] وارد شده‌اید. آیا مطمئن هستید؟',
+    'You are about to publish an event signed by [{{eventAuthorName}}]. You are currently logged in as [{{currentUsername}}]. Are you sure?':
+      'شما در حال انتشار رویدادی امضاشده توسط [{{eventAuthorName}}] هستید. شما با نام [{{currentUsername}}] وارد شده‌اید. آیا مطمئن هستید؟',
 
     // Compose - Client Tag
     'Add client tag': 'افزودن برچسب کلاینت',
@@ -175,7 +181,8 @@ export default {
     Image: 'تصویر',
     Media: 'رسانه',
     'Add alt text': 'افزودن متن جایگزین',
-    'Alt text helps people who use screen readers by describing what is in the image. Good descriptions are concise and provide important context.': 'متن جایگزین به افرادی که از صفحه‌خوان استفاده می‌کنند کمک می‌کند با توصیف محتوای تصویر. توصیفات خوب مختصر و حاوی زمینه مهم هستند.',
+    'Alt text helps people who use screen readers by describing what is in the image. Good descriptions are concise and provide important context.':
+      'متن جایگزین به افرادی که از صفحه‌خوان استفاده می‌کنند کمک می‌کند با توصیف محتوای تصویر. توصیفات خوب مختصر و حاوی زمینه مهم هستند.',
     'Uploaded image': 'تصویر بارگذاری‌شده',
     Description: 'توضیحات',
     'Describe this image...': 'این تصویر را توصیف کنید...',
@@ -193,29 +200,36 @@ export default {
     'My GIFs': 'GIFهای من',
     'Upload GIF': 'بارگذاری GIF',
     'Please log in to view and upload your GIFs': 'لطفاً برای مشاهده و بارگذاری GIFها وارد شوید',
-    'You haven\'t uploaded any GIFs yet': 'هنوز GIF بارگذاری نکرده‌اید',
-    'Upload a GIF to share with the Nostr community. It will be published as a kind 1063 event.': 'یک GIF برای اشتراک‌گذاری با جامعه Nostr بارگذاری کنید. به عنوان رویداد نوع 1063 منتشر خواهد شد.',
+    "You haven't uploaded any GIFs yet": 'هنوز GIF بارگذاری نکرده‌اید',
+    'Upload a GIF to share with the Nostr community. It will be published as a kind 1063 event.':
+      'یک GIF برای اشتراک‌گذاری با جامعه Nostr بارگذاری کنید. به عنوان رویداد نوع 1063 منتشر خواهد شد.',
     'Click to select a GIF file': 'برای انتخاب فایل GIF کلیک کنید',
     'Max size: 10MB': 'حداکثر حجم: 10 مگابایت',
     'Please select a GIF file': 'لطفاً یک فایل GIF انتخاب کنید',
     'Please select a GIF smaller than 10MB': 'لطفاً یک GIF کوچکتر از 10 مگابایت انتخاب کنید',
-    'Describe your GIF to help others find it (e.g., "happy cat dancing")': 'GIF خود را توصیف کنید تا دیگران آن را پیدا کنند (مثلاً "گربه شاد در حال رقص")',
-    'This description will be used for searching and accessibility': 'این توضیحات برای جستجو و دسترسی‌پذیری استفاده خواهد شد',
+    'Describe your GIF to help others find it (e.g., "happy cat dancing")':
+      'GIF خود را توصیف کنید تا دیگران آن را پیدا کنند (مثلاً "گربه شاد در حال رقص")',
+    'This description will be used for searching and accessibility':
+      'این توضیحات برای جستجو و دسترسی‌پذیری استفاده خواهد شد',
     'Please log in and select a file': 'لطفاً وارد شوید و فایلی انتخاب کنید',
-    'Please add a description to help others find your GIF': 'لطفاً توضیحاتی اضافه کنید تا دیگران GIF شما را پیدا کنند',
-    'Your GIF has been uploaded successfully and is now available in "My Gifs"': 'GIF شما با موفقیت بارگذاری شد و اکنون در "GIFهای من" موجود است',
+    'Please add a description to help others find your GIF':
+      'لطفاً توضیحاتی اضافه کنید تا دیگران GIF شما را پیدا کنند',
+    'Your GIF has been uploaded successfully and is now available in "My Gifs"':
+      'GIF شما با موفقیت بارگذاری شد و اکنون در "GIFهای من" موجود است',
     'Failed to upload GIF': 'بارگذاری GIF ناموفق بود',
 
     // Compose - Picture Note
     Pictures: 'تصاویر',
     'Picture note': 'پست تصویری',
-    'A special note for picture-first clients like Olas': 'پست ویژه برای کلاینت‌های تصویرمحور مانند Olas',
+    'A special note for picture-first clients like Olas':
+      'پست ویژه برای کلاینت‌های تصویرمحور مانند Olas',
     'Picture note requires images': 'پست تصویری نیاز به تصویر دارد',
 
     // Compose - Poll Creation
     Poll: 'نظرسنجی',
     'This is a poll note.': 'این یک پست نظرسنجی است.',
-    'Unlike regular notes, polls are not widely supported and may not display on other clients.': 'برخلاف پست‌های معمولی، نظرسنجی‌ها پشتیبانی گسترده ندارند و ممکن است در کلاینت‌های دیگر نمایش داده نشوند.',
+    'Unlike regular notes, polls are not widely supported and may not display on other clients.':
+      'برخلاف پست‌های معمولی، نظرسنجی‌ها پشتیبانی گسترده ندارند و ممکن است در کلاینت‌های دیگر نمایش داده نشوند.',
     'Option {{number}}': 'گزینه {{number}}',
     'Add Option': 'افزودن گزینه',
     'Multiple choice (select one or more)': 'چند انتخابی (یک یا چند مورد انتخاب کنید)',
@@ -237,11 +251,13 @@ export default {
     // Compose - Composer Help
     'Composer Help': 'راهنمای ویرایشگر',
     'Composer Features': 'امکانات ویرایشگر',
-    'Use these commands while composing your note:': 'هنگام نوشتن پست خود از این دستورات استفاده کنید:',
+    'Use these commands while composing your note:':
+      'هنگام نوشتن پست خود از این دستورات استفاده کنید:',
     'Search and insert GIFs': 'جستجو و درج GIF',
     'Insert emojis (including custom emojis)': 'درج ایموجی (شامل ایموجی‌های سفارشی)',
     'Mention users': 'اشاره به کاربران',
-    'More features will be added over time. Start typing these commands to try them out!': 'امکانات بیشتری به مرور زمان اضافه خواهد شد. شروع به تایپ این دستورات کنید تا آن‌ها را امتحان کنید!',
+    'More features will be added over time. Start typing these commands to try them out!':
+      'امکانات بیشتری به مرور زمان اضافه خواهد شد. شروع به تایپ این دستورات کنید تا آن‌ها را امتحان کنید!',
 
     // Interactions & Stats - Timestamps
     'just now': 'همین الان',
@@ -264,9 +280,9 @@ export default {
     'No reposts yet': 'هنوز بازنشری وجود ندارد',
 
     // User Profiles - Profile Info
-    'username\'s following': 'دنبال‌شده‌های {{username}}',
-    'username\'s used relays': 'رله‌های {{username}}',
-    'username\'s muted': 'بی‌صداشده‌های {{username}}',
+    "username's following": 'دنبال‌شده‌های {{username}}',
+    "username's used relays": 'رله‌های {{username}}',
+    "username's muted": 'بی‌صداشده‌های {{username}}',
     'Follows you': 'شما را دنبال می‌کند',
     followings: 'دنبال‌شده',
     'Followed by': 'دنبال‌شده توسط',
@@ -279,7 +295,8 @@ export default {
     'Follow failed': 'دنبال کردن ناموفق بود',
     'Unfollow failed': 'لغو دنبال کردن ناموفق بود',
     buttonFollowing: 'دنبال می‌کنید',
-    'Are you sure you want to unfollow this user?': 'آیا مطمئن هستید که می‌خواهید این کاربر را دنبال نکنید؟',
+    'Are you sure you want to unfollow this user?':
+      'آیا مطمئن هستید که می‌خواهید این کاربر را دنبال نکنید؟',
     Mute: 'بی‌صدا کردن',
     Muted: 'بی‌صدا شده',
     Unmute: 'لغو بی‌صدا',
@@ -292,7 +309,8 @@ export default {
     'Following all...': 'در حال دنبال کردن همه...',
     'Following...': 'در حال دنبال کردن...',
     'Follow all failed': 'دنبال کردن همه ناموفق بود',
-    'You are already following everyone in this list': 'شما در حال حاضر همه افراد این لیست را دنبال می‌کنید',
+    'You are already following everyone in this list':
+      'شما در حال حاضر همه افراد این لیست را دنبال می‌کنید',
     'Successfully followed {{count}} users': '{{count}} کاربر با موفقیت دنبال شدند',
     'Followed {{count}} {{word}}': '{{count}} {{word}} دنبال شد',
     user: 'کاربر',
@@ -306,7 +324,8 @@ export default {
     Bio: 'بیوگرافی',
     Website: 'وب‌سایت',
     'Nostr Address': 'آدرس Nostr',
-    'Nostr Address Info': 'آدرس Nostr یک نام کاربری است که شبیه ایمیل است (مثلاً user@domain.com) و به حساب Nostr شما متصل است تا دیگران بتوانند به راحتی شما را پیدا و تأیید کنند.',
+    'Nostr Address Info':
+      'آدرس Nostr یک نام کاربری است که شبیه ایمیل است (مثلاً user@domain.com) و به حساب Nostr شما متصل است تا دیگران بتوانند به راحتی شما را پیدا و تأیید کنند.',
     'Copy private key': 'کپی کلید خصوصی',
 
     // User Profiles - Invite Info
@@ -314,7 +333,8 @@ export default {
     'Joined on': 'عضو شده در',
     Joined: 'عضو شده',
     'Hide join information': 'مخفی کردن اطلاعات عضویت',
-    'Hide when you joined and who invited you from your profile': 'مخفی کردن زمان عضویت و دعوت‌کننده از پروفایل شما',
+    'Hide when you joined and who invited you from your profile':
+      'مخفی کردن زمان عضویت و دعوت‌کننده از پروفایل شما',
 
     // Search
     'People, keywords, or relays': 'افراد، کلمات کلیدی، یا رله‌ها',
@@ -322,7 +342,8 @@ export default {
     'Search users...': 'جستجوی کاربران...',
     'Search starter packs...': 'جستجوی بسته‌های شروع...',
     'Searching...': 'در حال جستجو...',
-    'The relays you are connected to do not support search': 'رله‌هایی که به آن‌ها متصل هستید از جستجو پشتیبانی نمی‌کنند',
+    'The relays you are connected to do not support search':
+      'رله‌هایی که به آن‌ها متصل هستید از جستجو پشتیبانی نمی‌کنند',
     'Show more...': 'نمایش بیشتر...',
     'Show more': 'نمایش بیشتر',
     'All users': 'همه کاربران',
@@ -360,17 +381,20 @@ export default {
     'No tags yet': 'هنوز برچسبی وجود ندارد',
     'Filter by tag': 'فیلتر بر اساس برچسب',
     'Show all': 'نمایش همه',
-    'Are you sure you want to delete this tag from all bookmarks?': 'آیا مطمئن هستید که می‌خواهید این برچسب را از همه نشانک‌ها حذف کنید؟',
+    'Are you sure you want to delete this tag from all bookmarks?':
+      'آیا مطمئن هستید که می‌خواهید این برچسب را از همه نشانک‌ها حذف کنید؟',
     'Delete tag from all bookmarks': 'حذف برچسب از همه نشانک‌ها',
     'Delete Tag?': 'حذف برچسب؟',
-    'This will remove the tag "{{tag}}" from {{count}} bookmark(s). This action cannot be undone.': 'این کار برچسب "{{tag}}" را از {{count}} نشانک حذف می‌کند. این عمل قابل بازگشت نیست.',
+    'This will remove the tag "{{tag}}" from {{count}} bookmark(s). This action cannot be undone.':
+      'این کار برچسب "{{tag}}" را از {{count}} نشانک حذف می‌کند. این عمل قابل بازگشت نیست.',
 
     // Lists (Starter Packs)
     'Create List': 'ایجاد لیست',
     'Edit List': 'ویرایش لیست',
     'View List': 'مشاهده لیست',
     'Delete List?': 'حذف لیست؟',
-    'This action cannot be undone. This will permanently delete the list.': 'این عمل قابل بازگشت نیست. این لیست را برای همیشه حذف می‌کند.',
+    'This action cannot be undone. This will permanently delete the list.':
+      'این عمل قابل بازگشت نیست. این لیست را برای همیشه حذف می‌کند.',
     'Deleting list...': 'در حال حذف لیست...',
     'List deleted!': 'لیست حذف شد!',
     'Failed to delete list: {{error}}': 'حذف لیست ناموفق بود: {{error}}',
@@ -404,7 +428,8 @@ export default {
 
     // Lists - Sharing & Discovery
     'Share this link': 'اشتراک‌گذاری این لینک',
-    'Share this list with others. They can view and follow all members.': 'این لیست را با دیگران به اشتراک بگذارید. آن‌ها می‌توانند همه اعضا را مشاهده و دنبال کنند.',
+    'Share this list with others. They can view and follow all members.':
+      'این لیست را با دیگران به اشتراک بگذارید. آن‌ها می‌توانند همه اعضا را مشاهده و دنبال کنند.',
     'Join List': 'پیوستن به لیست',
     'Follow all members from this curated list': 'دنبال کردن همه اعضای این لیست منتخب',
     'Already Following All': 'در حال حاضر همه را دنبال می‌کنید',
@@ -429,14 +454,16 @@ export default {
 
     // Widgets - Trending Notes
     'Trending Notes': 'پست‌های پرطرفدار',
-    'Powered by nostr.band API. Issues may be due to API availability.': 'قدرت‌گرفته از nostr.band API. مشکلات ممکن است به دلیل در دسترس بودن API باشد.',
+    'Powered by nostr.band API. Issues may be due to API availability.':
+      'قدرت‌گرفته از nostr.band API. مشکلات ممکن است به دلیل در دسترس بودن API باشد.',
 
     // Widgets - Recent Supporters
     'Recent Supporters': 'حامیان اخیر',
 
     // Widgets - Donation
     'Enjoying Jumble?': 'از Jumble لذت می‌برید؟',
-    'Your donation helps me maintain Jumble and make it better! 😊': 'کمک مالی شما به من کمک می‌کند Jumble را حفظ و بهتر کنم! 😊',
+    'Your donation helps me maintain Jumble and make it better! 😊':
+      'کمک مالی شما به من کمک می‌کند Jumble را حفظ و بهتر کنم! 😊',
 
     // User Menu
     'Logged in Accounts': 'حساب‌های وارد شده',
@@ -447,25 +474,29 @@ export default {
 
     // Login / Sign Up / Onboarding - Login
     Login: 'ورود',
-    'Using private key login is insecure. It is recommended to use a browser extension for login, such as alby, nostr-keyx or nos2x. If you must use a private key, please set a password for encryption at minimum.': 'استفاده از کلید خصوصی برای ورود ناامن است. توصیه می‌شود از افزونه مرورگر برای ورود استفاده کنید، مانند alby، nostr-keyx یا nos2x. اگر باید از کلید خصوصی استفاده کنید، لطفاً حداقل یک رمز عبور برای رمزگذاری تنظیم کنید.',
+    'Using private key login is insecure. It is recommended to use a browser extension for login, such as alby, nostr-keyx or nos2x. If you must use a private key, please set a password for encryption at minimum.':
+      'استفاده از کلید خصوصی برای ورود ناامن است. توصیه می‌شود از افزونه مرورگر برای ورود استفاده کنید، مانند alby، nostr-keyx یا nos2x. اگر باید از کلید خصوصی استفاده کنید، لطفاً حداقل یک رمز عبور برای رمزگذاری تنظیم کنید.',
     'Login with Browser Extension': 'ورود با افزونه مرورگر',
     'Login with Bunker': 'ورود با Bunker',
     'Login with Private Key': 'ورود با کلید خصوصی',
-    'Enter the password to decrypt your ncryptsec': 'رمز عبور را برای رمزگشایی ncryptsec خود وارد کنید',
+    'Enter the password to decrypt your ncryptsec':
+      'رمز عبور را برای رمزگشایی ncryptsec خود وارد کنید',
     password: 'رمز عبور',
     'Login to set': 'برای تنظیم وارد شوید',
 
     // Login / Sign Up / Onboarding - Sign Up
     'Sign up': 'ثبت‌نام',
-    'Don\'t have an account yet?': 'هنوز حساب ندارید؟',
+    "Don't have an account yet?": 'هنوز حساب ندارید؟',
     'or simply generate a private key': 'یا به سادگی یک کلید خصوصی تولید کنید',
-    'This is a private key. Do not share it with anyone. Keep it safe and secure. You will not be able to recover it if you lose it.': 'این یک کلید خصوصی است. آن را با هیچ‌کس به اشتراک نگذارید. آن را امن نگه دارید. اگر آن را گم کنید قادر به بازیابی آن نخواهید بود.',
+    'This is a private key. Do not share it with anyone. Keep it safe and secure. You will not be able to recover it if you lose it.':
+      'این یک کلید خصوصی است. آن را با هیچ‌کس به اشتراک نگذارید. آن را امن نگه دارید. اگر آن را گم کنید قادر به بازیابی آن نخواهید بود.',
     'optional: encrypt nsec': 'اختیاری: رمزگذاری nsec',
 
     // Login / Sign Up / Onboarding - Tour
     'Welcome to Nostr': 'به Nostr خوش آمدید',
     'New to Nostr?': 'تازه وارد Nostr شده‌اید؟',
-    'Take a quick tour to learn about decentralized social networking, relays, and how Nostr works.': 'یک تور سریع بزنید تا درباره شبکه‌های اجتماعی غیرمتمرکز، رله‌ها و نحوه کار Nostr بیاموزید.',
+    'Take a quick tour to learn about decentralized social networking, relays, and how Nostr works.':
+      'یک تور سریع بزنید تا درباره شبکه‌های اجتماعی غیرمتمرکز، رله‌ها و نحوه کار Nostr بیاموزید.',
     'Start Tour': 'شروع تور',
     'Skip Tour': 'رد شدن از تور',
     'Get Started': 'شروع کنید',
@@ -473,11 +504,15 @@ export default {
     // Login / Sign Up / Onboarding - Invites
     '{{name}} invites you to Halo!': '{{name}} شما را به Halo دعوت می‌کند!',
     'Join and follow {{name}}': 'بپیوندید و {{name}} را دنبال کنید',
-    'Also follow {{count}} people they follow': 'همچنین {{count}} نفر که آن‌ها دنبال می‌کنند را دنبال کنید',
-    'Welcome! You are now following {{count}} people': 'خوش آمدید! اکنون {{count}} نفر را دنبال می‌کنید',
+    'Also follow {{count}} people they follow':
+      'همچنین {{count}} نفر که آن‌ها دنبال می‌کنند را دنبال کنید',
+    'Welcome! You are now following {{count}} people':
+      'خوش آمدید! اکنون {{count}} نفر را دنبال می‌کنید',
     'Welcome! You are now following {{name}}': 'خوش آمدید! اکنون {{name}} را دنبال می‌کنید',
-    'Failed to follow users. Please try again.': 'دنبال کردن کاربران ناموفق بود. لطفاً دوباره تلاش کنید.',
-    'Share this link to invite friends to Halo': 'این لینک را به اشتراک بگذارید تا دوستان را به Halo دعوت کنید',
+    'Failed to follow users. Please try again.':
+      'دنبال کردن کاربران ناموفق بود. لطفاً دوباره تلاش کنید.',
+    'Share this link to invite friends to Halo':
+      'این لینک را به اشتراک بگذارید تا دوستان را به Halo دعوت کنید',
 
     // Settings - General
     General: 'عمومی',
@@ -494,10 +529,12 @@ export default {
 
     // Settings - Display
     'Text Only Mode': 'حالت فقط متن',
-    'Strip media from notes and profiles to reduce bandwidth usage. Images and videos will be replaced with clickable load links.': 'حذف رسانه از پست‌ها و پروفایل‌ها برای کاهش مصرف پهنای باند. تصاویر و ویدیوها با لینک‌های بارگذاری قابل کلیک جایگزین می‌شوند.',
+    'Strip media from notes and profiles to reduce bandwidth usage. Images and videos will be replaced with clickable load links.':
+      'حذف رسانه از پست‌ها و پروفایل‌ها برای کاهش مصرف پهنای باند. تصاویر و ویدیوها با لینک‌های بارگذاری قابل کلیک جایگزین می‌شوند.',
     'Slow Connection Mode': 'حالت اتصال کند',
     'Disable Avatar Animations': 'غیرفعال کردن انیمیشن آواتار',
-    'Stop animated GIFs in profile avatars. Only affects avatars, not GIFs in notes.': 'توقف GIFهای متحرک در آواتار پروفایل. فقط روی آواتارها تأثیر می‌گذارد، نه GIFها در پست‌ها.',
+    'Stop animated GIFs in profile avatars. Only affects avatars, not GIFs in notes.':
+      'توقف GIFهای متحرک در آواتار پروفایل. فقط روی آواتارها تأثیر می‌گذارد، نه GIFها در پست‌ها.',
     enabled: 'فعال',
     disabled: 'غیرفعال',
 
@@ -533,9 +570,11 @@ export default {
     Autoplay: 'پخش خودکار',
     'Enable video autoplay on this device': 'فعال کردن پخش خودکار ویدیو در این دستگاه',
     'Collapse long notes': 'جمع کردن پست‌های بلند',
-    'Show "Show more" button for notes taller than 1000px': 'نمایش دکمه "نمایش بیشتر" برای پست‌های بلندتر از 1000 پیکسل',
+    'Show "Show more" button for notes taller than 1000px':
+      'نمایش دکمه "نمایش بیشتر" برای پست‌های بلندتر از 1000 پیکسل',
     'Always show full media': 'همیشه رسانه کامل نمایش داده شود',
-    'Never hide media behind "Show more" button, even in long notes': 'هرگز رسانه را پشت دکمه "نمایش بیشتر" مخفی نکنید، حتی در پست‌های بلند',
+    'Never hide media behind "Show more" button, even in long notes':
+      'هرگز رسانه را پشت دکمه "نمایش بیشتر" مخفی نکنید، حتی در پست‌های بلند',
     'Auto-load media': 'بارگذاری خودکار رسانه',
     'Auto-load media from': 'بارگذاری خودکار رسانه از',
     Always: 'همیشه',
@@ -546,17 +585,22 @@ export default {
     'Wi-Fi only (everyone)': 'فقط Wi-Fi (همه)',
     'No one (click to load)': 'هیچ‌کس (کلیک برای بارگذاری)',
     'Media will load automatically from everyone': 'رسانه به طور خودکار از همه بارگذاری می‌شود',
-    'Media will load only from people you follow and people they follow': 'رسانه فقط از افرادی که دنبال می‌کنید و افرادی که آن‌ها دنبال می‌کنند بارگذاری می‌شود',
-    'Media will load only from people you directly follow': 'رسانه فقط از افرادی که مستقیماً دنبال می‌کنید بارگذاری می‌شود',
-    'Media will load automatically only on Wi-Fi or ethernet connections': 'رسانه به طور خودکار فقط در اتصالات Wi-Fi یا اترنت بارگذاری می‌شود',
-    'Media will never load automatically - click to load each image/video': 'رسانه هرگز به طور خودکار بارگذاری نمی‌شود - برای بارگذاری هر تصویر/ویدیو کلیک کنید',
+    'Media will load only from people you follow and people they follow':
+      'رسانه فقط از افرادی که دنبال می‌کنید و افرادی که آن‌ها دنبال می‌کنند بارگذاری می‌شود',
+    'Media will load only from people you directly follow':
+      'رسانه فقط از افرادی که مستقیماً دنبال می‌کنید بارگذاری می‌شود',
+    'Media will load automatically only on Wi-Fi or ethernet connections':
+      'رسانه به طور خودکار فقط در اتصالات Wi-Fi یا اترنت بارگذاری می‌شود',
+    'Media will never load automatically - click to load each image/video':
+      'رسانه هرگز به طور خودکار بارگذاری نمی‌شود - برای بارگذاری هر تصویر/ویدیو کلیک کنید',
     'Click to load image': 'برای بارگذاری تصویر کلیک کنید',
     'Click to load media': 'برای بارگذاری رسانه کلیک کنید',
     'Click to load YouTube video': 'برای بارگذاری ویدیوی یوتیوب کلیک کنید',
 
     // Content & Privacy - Web of Trust
     'Web of Trust': 'شبکه اعتماد',
-    'Control who can appear in your feed and notifications based on your social network': 'کنترل کنید چه کسانی می‌توانند در فید و اعلان‌های شما ظاهر شوند بر اساس شبکه اجتماعی شما',
+    'Control who can appear in your feed and notifications based on your social network':
+      'کنترل کنید چه کسانی می‌توانند در فید و اعلان‌های شما ظاهر شوند بر اساس شبکه اجتماعی شما',
     'Hide untrusted notes': 'مخفی کردن پست‌های غیرقابل اعتماد',
     'Who can appear in your feed?': 'چه کسانی می‌توانند در فید شما ظاهر شوند؟',
     Everyone: 'همه',
@@ -567,37 +611,47 @@ export default {
     Follows: 'دنبال‌شده‌ها',
     You: 'شما',
     'Show notes from everyone on Nostr': 'نمایش پست‌ها از همه در Nostr',
-    'Show notes from people you follow and people they follow': 'نمایش پست‌ها از افرادی که دنبال می‌کنید و افرادی که آن‌ها دنبال می‌کنند',
-    'Show notes only from people you directly follow': 'نمایش پست‌ها فقط از افرادی که مستقیماً دنبال می‌کنید',
+    'Show notes from people you follow and people they follow':
+      'نمایش پست‌ها از افرادی که دنبال می‌کنید و افرادی که آن‌ها دنبال می‌کنند',
+    'Show notes only from people you directly follow':
+      'نمایش پست‌ها فقط از افرادی که مستقیماً دنبال می‌کنید',
     'Show only your own notes': 'فقط پست‌های خودتان را نمایش دهید',
     'Also filter notifications': 'همچنین اعلان‌ها را فیلتر کنید',
-    'Apply the same trust level to your notifications': 'همان سطح اعتماد را برای اعلان‌های خود اعمال کنید',
+    'Apply the same trust level to your notifications':
+      'همان سطح اعتماد را برای اعلان‌های خود اعمال کنید',
 
     // Content & Privacy - Content Filtering
     'Hide content from untrusted users': 'مخفی کردن محتوا از کاربران غیرقابل اعتماد',
-    'Only show content from your followed users and the users they follow': 'فقط محتوا از کاربران دنبال‌شده و کاربرانی که آن‌ها دنبال می‌کنند را نمایش دهید',
+    'Only show content from your followed users and the users they follow':
+      'فقط محتوا از کاربران دنبال‌شده و کاربرانی که آن‌ها دنبال می‌کنند را نمایش دهید',
     'Show untrusted {type}': 'نمایش {{type}} غیرقابل اعتماد',
     'Hide untrusted {type}': 'مخفی کردن {{type}} غیرقابل اعتماد',
-    'Currently hiding {type} from untrusted users.': 'در حال حاضر {{type}} از کاربران غیرقابل اعتماد مخفی می‌شود.',
+    'Currently hiding {type} from untrusted users.':
+      'در حال حاضر {{type}} از کاربران غیرقابل اعتماد مخفی می‌شود.',
     'Currently showing all {type}.': 'در حال حاضر همه {{type}} نمایش داده می‌شود.',
     'Click continue to show all {type}.': 'برای نمایش همه {{type}} روی ادامه کلیک کنید.',
-    'Click continue to hide {type} from untrusted users.': 'برای مخفی کردن {{type}} از کاربران غیرقابل اعتماد روی ادامه کلیک کنید.',
-    'Trusted users include people you follow and people they follow.': 'کاربران قابل اعتماد شامل افرادی هستند که شما دنبال می‌کنید و افرادی که آن‌ها دنبال می‌کنند.',
+    'Click continue to hide {type} from untrusted users.':
+      'برای مخفی کردن {{type}} از کاربران غیرقابل اعتماد روی ادامه کلیک کنید.',
+    'Trusted users include people you follow and people they follow.':
+      'کاربران قابل اعتماد شامل افرادی هستند که شما دنبال می‌کنید و افرادی که آن‌ها دنبال می‌کنند.',
     Continue: 'ادامه',
 
     // Content & Privacy - Muted Users
     'Muted Users': 'کاربران بی‌صدا شده',
     'Manage how content from muted users appears': 'مدیریت نحوه نمایش محتوا از کاربران بی‌صدا شده',
     'Always hide muted notes': 'همیشه پست‌های بی‌صدا شده را مخفی کنید',
-    'Completely hide notes from muted users, even in reposts': 'پست‌های کاربران بی‌صدا شده را کاملاً مخفی کنید، حتی در بازنشرها',
+    'Completely hide notes from muted users, even in reposts':
+      'پست‌های کاربران بی‌صدا شده را کاملاً مخفی کنید، حتی در بازنشرها',
     'Hide content mentioning muted users': 'مخفی کردن محتوایی که کاربران بی‌صدا شده را ذکر می‌کند',
     'Hide notifications from muted users': 'مخفی کردن اعلان‌ها از کاربران بی‌صدا شده',
     'Successfully updated mute list': 'لیست بی‌صدا با موفقیت به‌روزرسانی شد',
-    MuteListNotFoundConfirmation: 'لیست بی‌صدا یافت نشد. آیا می‌خواهید یک لیست جدید ایجاد کنید؟ اگر قبلاً کاربرانی را بی‌صدا کرده‌اید، لطفاً تأیید نکنید زیرا این عملیات باعث از دست دادن لیست بی‌صدا قبلی شما می‌شود.',
+    MuteListNotFoundConfirmation:
+      'لیست بی‌صدا یافت نشد. آیا می‌خواهید یک لیست جدید ایجاد کنید؟ اگر قبلاً کاربرانی را بی‌صدا کرده‌اید، لطفاً تأیید نکنید زیرا این عملیات باعث از دست دادن لیست بی‌صدا قبلی شما می‌شود.',
 
     // Content & Privacy - Spam Filters
     'Spam Filters': 'فیلترهای هرزنامه',
-    'Automatically hide posts with excessive hashtags or mentions': 'مخفی کردن خودکار پست‌هایی با هشتگ‌ها یا اشاره‌های زیاد',
+    'Automatically hide posts with excessive hashtags or mentions':
+      'مخفی کردن خودکار پست‌هایی با هشتگ‌ها یا اشاره‌های زیاد',
     'Hide hashtag spam': 'مخفی کردن هرزنامه هشتگ',
     'No hashtag filtering': 'بدون فیلتر هشتگ',
     'Hide notes with more than {{count}} hashtags': 'مخفی کردن پست‌هایی با بیش از {{count}} هشتگ',
@@ -606,6 +660,9 @@ export default {
     // NSpam and spam-filter UI
     'Hide likely spam replies and posts with excessive hashtags or mentions':
       'پنهان کردن پاسخ‌های احتمالاً هرزنامه و پست‌های دارای هشتگ یا اشاره بیش از حد',
+    'Hide likely spam': 'پنهان کردن هرزنامه‌های احتمالی',
+    SpamFilterScope:
+      'خوراک‌ها، پاسخ‌ها و اعلان‌ها را در این دستگاه بررسی می‌کند. با خاموش کردن این گزینه، افرادی که به‌عنوان فرستندهٔ هرزنامه علامت زده‌اید همچنان پنهان می‌مانند.',
     'Hide likely spam replies': 'پنهان کردن پاسخ‌های احتمالاً هرزنامه',
     'Score replies on this device and keep likely spam collapsed. Authors you mark as spam stay hidden when this is off.':
       'پاسخ‌ها را در این دستگاه امتیازدهی کنید و موارد احتمالاً هرزنامه را بسته نگه دارید. نویسندگانی که به‌عنوان هرزنامه علامت می‌زنید، با خاموش بودن این گزینه نیز پنهان می‌مانند.',
@@ -678,9 +735,11 @@ export default {
     'no more relays': 'رله دیگری وجود ندارد',
 
     // Relays - Descriptions
-    'read relays description': 'از کجا محتوا دریافت می‌کنید. رله‌های سریع (عالی/خوب) را ترجیح دهید برای تجربه بهتر.',
+    'read relays description':
+      'از کجا محتوا دریافت می‌کنید. رله‌های سریع (عالی/خوب) را ترجیح دهید برای تجربه بهتر.',
     'write relays description': 'کجا منتشر می‌کنید. سرعت در اینجا کمتر مهم است.',
-    'read & write relays notice': '2-4 رله ایده‌آل است. از وضعیت سلامت استفاده کنید تا سریع‌ترین‌ها را پیدا کنید.',
+    'read & write relays notice':
+      '2-4 رله ایده‌آل است. از وضعیت سلامت استفاده کنید تا سریع‌ترین‌ها را پیدا کنید.',
 
     // Relays - Relay Sets
     'Relay set name': 'نام مجموعه رله',
@@ -693,7 +752,8 @@ export default {
 
     // Relays - Pull Relay Sets
     'Pull relay sets': 'دریافت مجموعه‌های رله',
-    'Select the relay sets you want to pull': 'مجموعه‌های رله‌ای را که می‌خواهید دریافت کنید انتخاب کنید',
+    'Select the relay sets you want to pull':
+      'مجموعه‌های رله‌ای را که می‌خواهید دریافت کنید انتخاب کنید',
     'No relay sets found': 'مجموعه رله‌ای یافت نشد',
     'Pull n relay sets': 'دریافت {{n}} مجموعه رله',
     Pull: 'دریافت',
@@ -710,13 +770,16 @@ export default {
     // Relays - Warnings
     'Too many read relays': 'رله‌های خواندن بیش از حد',
     'Too many write relays': 'رله‌های نوشتن بیش از حد',
-    'You have {{count}} read relays. Most clients only use 2-4 relays, setting more is unnecessary.': 'شما {{count}} رله خواندن دارید. اکثر کلاینت‌ها فقط از 2-4 رله استفاده می‌کنند، تنظیم بیشتر غیرضروری است.',
-    'You have {{count}} write relays. Most clients only use 2-4 relays, setting more is unnecessary.': 'شما {{count}} رله نوشتن دارید. اکثر کلاینت‌ها فقط از 2-4 رله استفاده می‌کنند، تنظیم بیشتر غیرضروری است.',
+    'You have {{count}} read relays. Most clients only use 2-4 relays, setting more is unnecessary.':
+      'شما {{count}} رله خواندن دارید. اکثر کلاینت‌ها فقط از 2-4 رله استفاده می‌کنند، تنظیم بیشتر غیرضروری است.',
+    'You have {{count}} write relays. Most clients only use 2-4 relays, setting more is unnecessary.':
+      'شما {{count}} رله نوشتن دارید. اکثر کلاینت‌ها فقط از 2-4 رله استفاده می‌کنند، تنظیم بیشتر غیرضروری است.',
     'Optimize Relay Settings': 'بهینه‌سازی تنظیمات رله',
-    'Your current relay configuration may not be optimal. This could make it difficult for others to find your posts and may result in incomplete notifications.': 'پیکربندی فعلی رله شما ممکن است بهینه نباشد. این می‌تواند یافتن پست‌های شما را برای دیگران دشوار کند و ممکن است منجر به اعلان‌های ناقص شود.',
+    'Your current relay configuration may not be optimal. This could make it difficult for others to find your posts and may result in incomplete notifications.':
+      'پیکربندی فعلی رله شما ممکن است بهینه نباشد. این می‌تواند یافتن پست‌های شما را برای دیگران دشوار کند و ممکن است منجر به اعلان‌های ناقص شود.',
     'Optimize Now': 'اکنون بهینه کنید',
     'Maybe Later': 'شاید بعداً',
-    'Don\'t remind me again': 'دیگر یادآوری نکنید',
+    "Don't remind me again": 'دیگر یادآوری نکنید',
 
     // Relays - Info
     Operator: 'اپراتور',
@@ -747,18 +810,21 @@ export default {
     Recommended: 'توصیه‌شده',
     'Recommended relays': 'رله‌های توصیه‌شده',
     'Recommended from follows': 'توصیه‌شده از دنبال‌شده‌ها',
-    'Relays where people you follow publish. Add fast ones as read relays.': 'رله‌هایی که افرادی که دنبال می‌کنید در آن‌ها منتشر می‌کنند. سریع‌ها را به عنوان رله خواندن اضافه کنید.',
+    'Relays where people you follow publish. Add fast ones as read relays.':
+      'رله‌هایی که افرادی که دنبال می‌کنید در آن‌ها منتشر می‌کنند. سریع‌ها را به عنوان رله خواندن اضافه کنید.',
     'Finding relays from your follows...': 'در حال یافتن رله‌ها از دنبال‌شده‌های شما...',
     'Failed to load recommendations': 'بارگذاری توصیه‌ها ناموفق بود',
     'n follows use this_one': '{{count}} دنبال‌شده از این استفاده می‌کند',
     'n follows use this_other': '{{count}} دنبال‌شده از این استفاده می‌کنند',
     'n follows use this': '{{count}} دنبال‌شده از این استفاده می‌کنند',
-    'follows relay tooltip': 'این رله توسط افرادی که دنبال می‌کنید برای انتشار محتوایشان استفاده می‌شود. افزودن آن به عنوان رله خواندن به شما کمک می‌کند پست‌هایشان را ببینید.',
+    'follows relay tooltip':
+      'این رله توسط افرادی که دنبال می‌کنید برای انتشار محتوایشان استفاده می‌شود. افزودن آن به عنوان رله خواندن به شما کمک می‌کند پست‌هایشان را ببینید.',
 
     // Relays - Reviews
     '{{count}} reviews': '{{count}} بررسی',
     'Write a review': 'نوشتن بررسی',
-    'No reviews yet. Be the first to write one!': 'هنوز بررسی‌ای وجود ندارد. اولین نفر باشید که می‌نویسد!',
+    'No reviews yet. Be the first to write one!':
+      'هنوز بررسی‌ای وجود ندارد. اولین نفر باشید که می‌نویسد!',
     'View more reviews': 'مشاهده بررسی‌های بیشتر',
     'Failed to review': 'بررسی ناموفق بود',
     'Write a review and pick a star rating': 'بررسی بنویسید و امتیاز ستاره انتخاب کنید',
@@ -772,10 +838,11 @@ export default {
     // Relays - Favorites
     'Favorite Relays': 'رله‌های مورد علاقه',
     Favorites: 'موردعلاقه‌ها',
-    'Following\'s Favorites': 'موردعلاقه‌های دنبال‌شده‌ها',
+    "Following's Favorites": 'موردعلاقه‌های دنبال‌شده‌ها',
     'Favorited by': 'مورد علاقه توسط',
     Unfavorite: 'حذف از موردعلاقه‌ها',
-    FollowListNotFoundConfirmation: 'لیست دنبال‌شده‌ها یافت نشد. آیا می‌خواهید یک لیست جدید ایجاد کنید؟ اگر قبلاً کاربرانی را دنبال کرده‌اید، لطفاً تأیید نکنید زیرا این عملیات باعث از دست دادن لیست دنبال‌شده‌های قبلی شما می‌شود.',
+    FollowListNotFoundConfirmation:
+      'لیست دنبال‌شده‌ها یافت نشد. آیا می‌خواهید یک لیست جدید ایجاد کنید؟ اگر قبلاً کاربرانی را دنبال کرده‌اید، لطفاً تأیید نکنید زیرا این عملیات باعث از دست دادن لیست دنبال‌شده‌های قبلی شما می‌شود.',
 
     Sats: 'ساتوشی',
     sats: 'ساتوشی',
@@ -806,14 +873,16 @@ export default {
 
     // Post Settings - Blossom
     'Blossom server URLs': 'آدرس سرورهای Blossom',
-    'You need to add at least one blossom server in order to upload media files.': 'برای بارگذاری فایل‌های رسانه باید حداقل یک سرور blossom اضافه کنید.',
+    'You need to add at least one blossom server in order to upload media files.':
+      'برای بارگذاری فایل‌های رسانه باید حداقل یک سرور blossom اضافه کنید.',
     'Recommended blossom servers': 'سرورهای blossom توصیه‌شده',
     'Enter Blossom server URL': 'آدرس سرور Blossom را وارد کنید',
     Preferred: 'ترجیحی',
 
     // Post Settings - Note Expiration
     'Default Note Expiration': 'انقضای پیش‌فرض پست',
-    'Set the default expiration time for your notes (NIP-40)': 'زمان انقضای پیش‌فرض برای پست‌های خود را تنظیم کنید (NIP-40)',
+    'Set the default expiration time for your notes (NIP-40)':
+      'زمان انقضای پیش‌فرض برای پست‌های خود را تنظیم کنید (NIP-40)',
     Expires: 'منقضی می‌شود',
     Day: 'روز',
     Week: 'هفته',
@@ -826,12 +895,15 @@ export default {
 
     // Post Settings - Default Reaction Emojis
     'Default Reaction Emojis': 'ایموجی‌های واکنش پیش‌فرض',
-    'Customize the emojis that appear in the quick-reaction bar on notes.': 'ایموجی‌هایی را که در نوار واکنش سریع روی پست‌ها ظاهر می‌شوند سفارشی کنید.',
-    'Click an emoji to change it, or click the X to remove it. Maximum 10 emojis.': 'روی ایموجی کلیک کنید تا تغییر دهید، یا روی X کلیک کنید تا حذف شود. حداکثر 10 ایموجی.',
+    'Customize the emojis that appear in the quick-reaction bar on notes.':
+      'ایموجی‌هایی را که در نوار واکنش سریع روی پست‌ها ظاهر می‌شوند سفارشی کنید.',
+    'Click an emoji to change it, or click the X to remove it. Maximum 10 emojis.':
+      'روی ایموجی کلیک کنید تا تغییر دهید، یا روی X کلیک کنید تا حذف شود. حداکثر 10 ایموجی.',
 
     // Post Settings - Custom Emojis
     'Custom Emojis': 'ایموجی‌های سفارشی',
-    'Create and manage custom emoji sets to use in your posts': 'مجموعه ایموجی‌های سفارشی ایجاد و مدیریت کنید تا در پست‌های خود استفاده کنید',
+    'Create and manage custom emoji sets to use in your posts':
+      'مجموعه ایموجی‌های سفارشی ایجاد و مدیریت کنید تا در پست‌های خود استفاده کنید',
     'Manage on Emojito': 'مدیریت در Emojito',
 
     // Translation
@@ -846,9 +918,11 @@ export default {
     'Top up {n} sats': 'شارژ {{n}} ساتوشی',
     'Minimum top up is {n} sats': 'حداقل شارژ {{n}} ساتوشی است',
     'Reset API key': 'بازنشانی کلید API',
-    'Are you sure you want to reset your API key? This action cannot be undone.': 'آیا مطمئن هستید که می‌خواهید کلید API خود را بازنشانی کنید؟ این عمل قابل بازگشت نیست.',
+    'Are you sure you want to reset your API key? This action cannot be undone.':
+      'آیا مطمئن هستید که می‌خواهید کلید API خود را بازنشانی کنید؟ این عمل قابل بازگشت نیست.',
     Warning: 'هشدار',
-    'Your current API key will become invalid immediately, and any applications using it will stop working until you update them with the new key.': 'کلید API فعلی شما فوراً نامعتبر می‌شود و هر برنامه‌ای که از آن استفاده می‌کند تا زمانی که آن را با کلید جدید به‌روزرسانی کنید کار نخواهد کرد.',
+    'Your current API key will become invalid immediately, and any applications using it will stop working until you update them with the new key.':
+      'کلید API فعلی شما فوراً نامعتبر می‌شود و هر برنامه‌ای که از آن استفاده می‌کند تا زمانی که آن را با کلید جدید به‌روزرسانی کنید کار نخواهد کرد.',
     'Service address': 'آدرس سرویس',
 
     // Backup & Sync
@@ -859,8 +933,10 @@ export default {
     'Platinum Sponsors': 'حامیان پلاتینیوم',
 
     // Reads (Long-form Articles)
-    'Please login to view reads from people you follow': 'لطفاً برای مشاهده خواندنی‌های افرادی که دنبال می‌کنید وارد شوید',
-    'Follow some people to see their long-form articles here': 'برخی افراد را دنبال کنید تا مقالات بلند آن‌ها را اینجا ببینید',
+    'Please login to view reads from people you follow':
+      'لطفاً برای مشاهده خواندنی‌های افرادی که دنبال می‌کنید وارد شوید',
+    'Follow some people to see their long-form articles here':
+      'برخی افراد را دنبال کنید تا مقالات بلند آن‌ها را اینجا ببینید',
     'No articles found': 'مقاله‌ای یافت نشد',
     'Load More': 'بارگذاری بیشتر',
     Article: 'مقاله',
@@ -887,16 +963,21 @@ export default {
 
     // Widgets
     Widgets: 'ابزارک‌ها',
-    'Customize which widgets appear in your sidebar. Drag widgets to reorder them.': 'سفارشی کردن ابزارک‌هایی که در نوار کناری شما ظاهر می‌شوند. ابزارک‌ها را برای مرتب‌سازی مجدد بکشید.',
+    'Customize which widgets appear in your sidebar. Drag widgets to reorder them.':
+      'سفارشی کردن ابزارک‌هایی که در نوار کناری شما ظاهر می‌شوند. ابزارک‌ها را برای مرتب‌سازی مجدد بکشید.',
     'Sidebar Title': 'عنوان نوار کناری',
-    'Customize the title displayed at the top of your widget sidebar': 'سفارشی کردن عنوان نمایش داده شده در بالای نوار کناری ابزارک',
+    'Customize the title displayed at the top of your widget sidebar':
+      'سفارشی کردن عنوان نمایش داده شده در بالای نوار کناری ابزارک',
     'Sidebar Icon': 'نماد نوار کناری',
     'No icon selected': 'هیچ نمادی انتخاب نشده است',
-    'Choose an icon to display next to your sidebar title': 'یک نماد برای نمایش کنار عنوان نوار کناری خود انتخاب کنید',
+    'Choose an icon to display next to your sidebar title':
+      'یک نماد برای نمایش کنار عنوان نوار کناری خود انتخاب کنید',
     'Hide widget titles': 'مخفی کردن عناوین ابزارک',
     'Hide Widget Titles': 'مخفی کردن عناوین ابزارک',
-    'Hide the title text in each widget to make them more compact': 'متن عنوان را در هر ابزارک مخفی کنید تا فشرده‌تر شوند',
-    'Remove titles from all widgets for a cleaner look': 'حذف عناوین از همه ابزارک‌ها برای ظاهری تمیزتر',
+    'Hide the title text in each widget to make them more compact':
+      'متن عنوان را در هر ابزارک مخفی کنید تا فشرده‌تر شوند',
+    'Remove titles from all widgets for a cleaner look':
+      'حذف عناوین از همه ابزارک‌ها برای ظاهری تمیزتر',
     'Widget Height': 'ارتفاع ابزارک',
     'Choose icon': 'انتخاب نماد',
     'Remove icon': 'حذف نماد',
@@ -917,13 +998,16 @@ export default {
     'Display current Bitcoin block height': 'نمایش ارتفاع فعلی بلوک بیت‌کوین',
     'Show sats mode': 'نمایش حالت ساتوشی',
     'Show Sats per Dollar': 'نمایش ساتوشی به ازای دلار',
-    'Display sats per dollar instead of USD price': 'نمایش ساتوشی به ازای دلار به جای قیمت دلار آمریکا',
+    'Display sats per dollar instead of USD price':
+      'نمایش ساتوشی به ازای دلار به جای قیمت دلار آمریکا',
     'Bitcoin Ticker': 'نمایشگر بیت‌کوین',
-    'Display real-time Bitcoin price from CoinGecko': 'نمایش قیمت بیت‌کوین در زمان واقعی از CoinGecko',
+    'Display real-time Bitcoin price from CoinGecko':
+      'نمایش قیمت بیت‌کوین در زمان واقعی از CoinGecko',
     'Trending Notes': 'یادداشت‌های پرطرفدار',
     'Display trending notes from across Nostr': 'نمایش یادداشت‌های پرطرفدار از سراسر Nostr',
     'Invite Friends': 'دعوت از دوستان',
-    'Share your invite link and see who joined through you': 'لینک دعوت خود را به اشتراک بگذارید و ببینید چه کسی از طریق شما پیوسته است',
+    'Share your invite link and see who joined through you':
+      'لینک دعوت خود را به اشتراک بگذارید و ببینید چه کسی از طریق شما پیوسته است',
 
     // Misc UI
     'Lost in the void': 'گم شده در خلأ',

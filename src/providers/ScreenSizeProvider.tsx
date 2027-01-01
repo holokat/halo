@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo } from 'react'
+import { createContext, useContext, useEffect, useState } from 'react'
 
 type TScreenSizeContext = {
   isSmallScreen: boolean
@@ -15,18 +15,27 @@ export const useScreenSize = () => {
   return context
 }
 
-export function ScreenSizeProvider({ children }: { children: React.ReactNode }) {
-  const isSmallScreen = useMemo(() => window.innerWidth <= 768, [])
-  const isLargeScreen = useMemo(() => window.innerWidth >= 1280, [])
+const read = () => ({
+  isSmallScreen: window.innerWidth <= 768,
+  isLargeScreen: window.innerWidth >= 1280
+})
 
-  return (
-    <ScreenSizeContext.Provider
-      value={{
-        isSmallScreen,
-        isLargeScreen
-      }}
-    >
-      {children}
-    </ScreenSizeContext.Provider>
-  )
+export function ScreenSizeProvider({ children }: { children: React.ReactNode }) {
+  const [size, setSize] = useState(read)
+
+  // The layout follows the window, so a narrow desktop window gets the phone layout.
+  useEffect(() => {
+    const update = () => {
+      const next = read()
+      setSize((current) =>
+        current.isSmallScreen === next.isSmallScreen && current.isLargeScreen === next.isLargeScreen
+          ? current
+          : next
+      )
+    }
+    window.addEventListener('resize', update)
+    return () => window.removeEventListener('resize', update)
+  }, [])
+
+  return <ScreenSizeContext.Provider value={size}>{children}</ScreenSizeContext.Provider>
 }

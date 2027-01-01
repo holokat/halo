@@ -1,11 +1,9 @@
 import Note from '@/components/Note'
-import { Button } from '@/components/ui/button'
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from '@/components/ui/drawer'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { ImageAttachment } from '@/services/post-editor-cache.service'
+import type { TUpload } from '@/hooks/useAttachments'
 import { TPollCreateData } from '@/types'
-import { IconClock as Clock } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconClock'
-import { IconCrossLarge as X } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconCrossLarge'
 import { Dispatch, SetStateAction } from 'react'
 import { Event } from 'nostr-tools'
 import PollEditor from '../PollEditor'
@@ -18,8 +16,8 @@ export function ParentEventPreview({ parentEvent }: { parentEvent?: Event }) {
   }
 
   return (
-    <ScrollArea className="flex max-h-48 max-w-full flex-col overflow-x-hidden overflow-y-auto rounded-lg border bg-muted/40">
-      <div className="pointer-events-none min-w-0 max-w-full overflow-x-hidden p-2 sm:p-3">
+    <ScrollArea className="flex max-h-48 max-w-full flex-col overflow-x-hidden overflow-y-auto">
+      <div className="pointer-events-none min-w-0 max-w-full overflow-x-hidden">
         <Note
           className="min-w-0 max-w-full overflow-x-hidden"
           size="small"
@@ -32,41 +30,28 @@ export function ParentEventPreview({ parentEvent }: { parentEvent?: Event }) {
   )
 }
 
-export function UploadProgressList({
-  onCancelUpload,
-  t,
-  uploadProgresses
-}: {
-  onCancelUpload: (file: File, cancel?: () => void) => void
-  t: TTranslate
-  uploadProgresses: { file: File; progress: number; cancel: () => void }[]
-}) {
-  if (uploadProgresses.length === 0) {
+export function UploadProgressList({ t, uploads }: { t: TTranslate; uploads: TUpload[] }) {
+  if (uploads.length === 0) {
     return null
   }
 
   return (
     <>
-      {uploadProgresses.map(({ file, progress, cancel }, index) => (
+      {uploads.map(({ file, progress, cancel }, index) => (
         <div key={`${file.name}-${index}`} className="mt-2 flex items-end gap-2">
           <div className="min-w-0 flex-1">
-            <div className="mb-1 truncate text-xs text-muted-foreground">
+            <div className="mb-1 truncate text-muted-foreground">
               {file.name ?? t('Uploading...')}
             </div>
             <div className="h-0.5 w-full overflow-hidden rounded-full bg-muted">
               <div
-                className="h-full bg-primary transition-[width] duration-200 ease-out"
+                className="h-full bg-foreground transition-[width] duration-200 ease-out"
                 style={{ width: `${progress}%` }}
               />
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => onCancelUpload(file, cancel)}
-            className="text-muted-foreground hover:text-foreground"
-            title={t('Cancel')}
-          >
-            <X className="h-4 w-4" />
+          <button type="button" onClick={cancel} className="q-w">
+            {t('Cancel')}
           </button>
         </div>
       ))}
@@ -90,24 +75,17 @@ export function ScheduledBanner({
   }
 
   return (
-    <div className="flex items-center justify-between gap-3 rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 text-xs">
-      <div className="flex min-w-0 items-center gap-2 text-muted-foreground">
-        <Clock className="h-3.5 w-3.5 shrink-0 text-primary" />
+    <div className="q-write-line">
+      <div className="min-w-0">
         <span className="truncate">
           {t('Scheduled for {{time}}', {
             time: formatScheduledDateTime(scheduledFor)
           })}
         </span>
       </div>
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        className="h-6 px-2 text-[11px] text-muted-foreground hover:text-foreground"
-        onClick={onClear}
-      >
+      <button type="button" className="q-w" onClick={onClear}>
         {t('Clear')}
-      </Button>
+      </button>
     </div>
   )
 }
@@ -124,13 +102,13 @@ export function PrivateKeyWarningBanner({
   }
 
   return (
-    <div className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+    <div className="text-destructive" role="alert">
       <p className="font-medium">
         {t('Private key detected. Posting is blocked for your safety.', {
           defaultValue: 'Private key detected. Posting is blocked for your safety.'
         })}
       </p>
-      <p className="mt-1 text-destructive/90">
+      <p className="mt-1">
         {t('Remove any nsec value from this note, then post again.', {
           defaultValue: 'Remove any nsec value from this note, then post again.'
         })}
@@ -157,7 +135,7 @@ export function PollEditorDrawer({
   return (
     <Drawer open={pollEditorOpen} onOpenChange={onOpenChange} shouldScaleBackground={false}>
       <DrawerContent className="max-h-[85dvh] bg-background">
-        <DrawerTitle className="px-4 text-base">{t('Create Poll')}</DrawerTitle>
+        <DrawerTitle className="px-4">{t('Create Poll')}</DrawerTitle>
         <DrawerDescription className="sr-only">
           {t('Configure poll options and end date')}
         </DrawerDescription>

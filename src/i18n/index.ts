@@ -127,7 +127,7 @@ i18n
     detection: {
       convertDetectedLanguage: (lng) => {
         const supported = supportedLanguages.find((supported) => lng.startsWith(supported))
-        return supported || 'en'
+        return supported ?? supportedLanguages.find((known) => known.startsWith(`${lng}-`)) ?? 'en'
       }
     }
   })

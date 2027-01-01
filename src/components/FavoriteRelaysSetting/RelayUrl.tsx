@@ -1,11 +1,9 @@
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { isWebsocketUrl, normalizeUrl } from '@/lib/url'
+import { isWebsocketUrl, normalizeUrl, simplifyUrl } from '@/lib/url'
 import { useFavoriteRelays } from '@/providers/FavoriteRelaysProvider'
-import { IconCircleX as CircleX } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconCircleX'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import RelayIcon from '../RelayIcon'
 
 export default function RelayUrls({ relaySetId }: { relaySetId: string }) {
   const { t } = useTranslation()
@@ -57,41 +55,43 @@ export default function RelayUrls({ relaySetId }: { relaySetId: string }) {
 
   return (
     <>
-      <div className="mt-1">
+      <div>
         {relaySet.relayUrls.map((url, index) => (
           <RelayUrl key={index} url={url} onRemove={() => removeRelayUrl(url)} />
         ))}
       </div>
-      <div className="mt-2 flex gap-2">
+      <div className="mt-2 flex gap-3">
         <Input
-          className={newRelayUrlError ? 'border-destructive' : ''}
+          aria-invalid={!!newRelayUrlError}
+          aria-label={t('Add a new relay')}
           placeholder={t('Add a new relay')}
           value={newRelayUrl}
           onKeyDown={handleRelayUrlInputKeyDown}
           onChange={handleRelayUrlInputChange}
           onBlur={saveNewRelayUrl}
         />
-        <Button onClick={saveNewRelayUrl}>{t('Add')}</Button>
+        <Button variant="secondary" onClick={saveNewRelayUrl}>
+          {t('Add')}
+        </Button>
       </div>
-      {newRelayUrlError && <div className="text-xs text-destructive mt-1">{newRelayUrlError}</div>}
+      {newRelayUrlError && (
+        <div className="mt-2 text-destructive" role="alert">
+          {newRelayUrlError}
+        </div>
+      )}
     </>
   )
 }
 
 function RelayUrl({ url, onRemove }: { url: string; onRemove: () => void }) {
+  const { t } = useTranslation()
+
   return (
-    <div className="flex items-center justify-between pl-1 pr-3">
-      <div className="flex gap-3 items-center flex-1 w-0">
-        <RelayIcon url={url} className="w-4 h-4" iconSize={10} />
-        <div className="text-muted-foreground text-sm truncate">{url}</div>
-      </div>
-      <div className="shrink-0">
-        <CircleX
-          size={16}
-          onClick={onRemove}
-          className="text-muted-foreground hover:text-destructive cursor-pointer"
-        />
-      </div>
+    <div className="q-line">
+      <span>{simplifyUrl(url)}</span>
+      <button type="button" className="q-w" onClick={onRemove}>
+        {t('Remove')}
+      </button>
     </div>
   )
 }

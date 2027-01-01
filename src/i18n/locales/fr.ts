@@ -608,6 +608,9 @@ export default {
     // NSpam and spam-filter UI
     'Hide likely spam replies and posts with excessive hashtags or mentions':
       'Masquer les réponses probablement indésirables et les publications contenant trop de hashtags ou de mentions',
+    'Hide likely spam': 'Masquer les spams probables',
+    SpamFilterScope:
+      'Vérifie les fils, les réponses et les notifications sur cet appareil. Les personnes marquées comme spam restent masquées même si le filtre est désactivé.',
     'Hide likely spam replies': 'Masquer les réponses probablement indésirables',
     'Score replies on this device and keep likely spam collapsed. Authors you mark as spam stay hidden when this is off.':
       'Évaluez les réponses sur cet appareil et laissez le contenu probablement indésirable replié. Les auteurs que vous marquez comme indésirables restent masqués lorsque cette option est désactivée.',

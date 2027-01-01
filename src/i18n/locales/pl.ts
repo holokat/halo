@@ -604,6 +604,9 @@ export default {
     tags: 'tagi',
     'Hide likely spam replies and posts with excessive hashtags or mentions':
       'Ukrywaj odpowiedzi prawdopodobnie będące spamem oraz wpisy z nadmierną liczbą hashtagów lub wzmianek',
+    'Hide likely spam': 'Ukrywaj prawdopodobny spam',
+    SpamFilterScope:
+      'Sprawdza kanały, odpowiedzi i powiadomienia na tym urządzeniu. Osoby oznaczone jako spam pozostają ukryte po wyłączeniu filtra.',
     'Hide likely spam replies': 'Ukrywaj odpowiedzi prawdopodobnie będące spamem',
     'Score replies on this device and keep likely spam collapsed. Authors you mark as spam stay hidden when this is off.':
       'Sprawdzaj odpowiedzi na tym urządzeniu i zwijaj te, które prawdopodobnie są spamem. Autorzy oznaczeni jako spam pozostają ukryci, gdy ta opcja jest wyłączona.',

@@ -18,8 +18,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
     <Sonner
       theme={themeSetting}
       className="toaster group"
-      richColors
-      mobileOffset={64}
+      position="bottom-center"
+      mobileOffset={76}
       icons={{
         success: <IconCheckmark1 size={16} aria-hidden="true" />,
         info: <IconCircleInfo size={16} aria-hidden="true" />,
@@ -31,10 +31,11 @@ const Toaster = ({ ...props }: ToasterProps) => {
       toastOptions={{
         classNames: {
           toast:
-            'group toast group-[.toaster]:bg-background group-[.toaster]:text-foreground group-[.toaster]:border-border group-[.toaster]:shadow-lg',
-          description: 'group-[.toast]:text-muted-foreground',
-          actionButton: 'group-[.toast]:bg-primary group-[.toast]:text-primary-foreground',
-          cancelButton: 'group-[.toast]:bg-muted group-[.toast]:text-muted-foreground'
+            'group toast group-[.toaster]:!bg-foreground group-[.toaster]:!text-background group-[.toaster]:!border-0 group-[.toaster]:!shadow-none group-[.toaster]:!rounded-[10px] group-[.toaster]:!text-[15px] group-[.toaster]:!font-sans',
+          description: 'group-[.toast]:!text-background/70',
+          actionButton:
+            'group-[.toast]:!bg-transparent group-[.toast]:!text-background group-[.toast]:!underline group-[.toast]:!underline-offset-4',
+          cancelButton: 'group-[.toast]:bg-muted group-[.toast]:!text-background/70'
         }
       }}
       {...props}

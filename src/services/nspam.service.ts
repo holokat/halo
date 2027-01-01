@@ -85,6 +85,8 @@ export class NSpamService {
   private scorerPromise?: Promise<NSpamAuthorScorer>
   private nextNoteRevision = 0
   private nextRevision = 0
+  private ready = false
+  private readonly readyListeners = new Set<() => void>()
 
   constructor(options: TNSpamServiceOptions = {}) {
     this.classifierLoader =
@@ -256,6 +258,21 @@ export class NSpamService {
     }
   }
 
+  /** Whether the model is on this device already, so a check costs next to nothing. */
+  isReady = () => this.ready
+
+  onReady = (listener: () => void) => {
+    this.readyListeners.add(listener)
+    return () => {
+      this.readyListeners.delete(listener)
+    }
+  }
+
+  /** Load the model before it is needed. */
+  preload() {
+    return this.getScorer()
+  }
+
   private getScorer() {
     if (!this.scorerPromise) {
       const loading = this.classifierLoader().then(
@@ -266,11 +283,17 @@ export class NSpamService {
           })
       )
       this.scorerPromise = loading
-      void loading.catch(() => {
-        if (this.scorerPromise === loading) {
-          this.scorerPromise = undefined
+      loading.then(
+        () => {
+          this.ready = true
+          this.readyListeners.forEach((listener) => listener())
+        },
+        () => {
+          if (this.scorerPromise === loading) {
+            this.scorerPromise = undefined
+          }
         }
-      })
+      )
     }
     return this.scorerPromise
   }

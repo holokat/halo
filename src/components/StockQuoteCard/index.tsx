@@ -1,9 +1,7 @@
-import { Card } from '@/components/ui/card'
-import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import stockQuoteService from '@/services/stock-quote.service'
 import { TStockQuote } from '@/types'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 type TStockQuoteState =
@@ -71,130 +69,56 @@ export default function StockQuoteCard({
   const quote = state.status === 'success' ? state.quote : null
   const isPositive = (quote?.change ?? 0) > 0
   const isNegative = (quote?.change ?? 0) < 0
-  const content = (
-    <>
-      <div
-        className={cn(
-          'border-b px-4 py-3',
-          variant === 'feed'
-            ? 'bg-[radial-gradient(circle_at_top_left,rgba(245,158,11,0.18),transparent_42%),radial-gradient(circle_at_top_right,rgba(56,189,248,0.18),transparent_38%),linear-gradient(180deg,rgba(250,250,250,0.92),rgba(245,245,245,0.96))] dark:bg-[radial-gradient(circle_at_top_left,rgba(245,158,11,0.18),transparent_42%),radial-gradient(circle_at_top_right,rgba(56,189,248,0.18),transparent_38%),linear-gradient(180deg,rgba(24,24,27,0.98),rgba(15,15,18,0.98))]'
-            : 'bg-muted/40'
+  const facts: [string, string][] = [
+    [t('Open', { defaultValue: 'Open' }), formatDecimal(quote?.open ?? null)],
+    [
+      t('Previous close', { defaultValue: 'Previous close' }),
+      formatDecimal(quote?.previousClose ?? null)
+    ],
+    [t('High', { defaultValue: 'High' }), formatDecimal(quote?.high ?? null)],
+    [t('Low', { defaultValue: 'Low' }), formatDecimal(quote?.low ?? null)],
+    [t('Volume', { defaultValue: 'Volume' }), formatInteger(quote?.volume ?? null)]
+  ]
+
+  return (
+    <div className={cn(variant === 'feed' ? 'q-col pb-6' : 'p-5', className)}>
+      <div className="flex flex-wrap items-baseline gap-x-4">
+        <span className="q-title-sm">${normalizedSymbol}</span>
+        {quote && <span className="q-title-sm">{formatDecimal(quote.price)}</span>}
+        {quote && (
+          <span
+            className={cn(
+              isPositive && 'text-emerald-600 dark:text-emerald-400',
+              isNegative && 'text-red-600 dark:text-red-400'
+            )}
+          >
+            {formatSignedDecimal(quote.change)}
+            {quote.changePercent !== null ? ` (${formatSignedPercent(quote.changePercent)})` : ''}
+          </span>
         )}
-      >
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <div className="text-lg font-semibold leading-none">${normalizedSymbol}</div>
-            {quote?.latestTradingDay ? (
-              <div className="mt-1 text-xs text-muted-foreground">
-                {t('Latest trading day', { defaultValue: 'Latest trading day' })}:{' '}
-                {formatTradingDay(quote.latestTradingDay)}
-              </div>
-            ) : null}
-          </div>
-          {quote ? (
-            <div className="text-right">
-              <div className="text-2xl font-semibold leading-none">{formatDecimal(quote.price)}</div>
-              <div
-                className={cn(
-                  'mt-1 text-sm font-medium',
-                  isPositive && 'text-emerald-600 dark:text-emerald-400',
-                  isNegative && 'text-red-600 dark:text-red-400'
-                )}
-              >
-                {formatSignedDecimal(quote.change)}
-                {quote.changePercent !== null ? ` (${formatSignedPercent(quote.changePercent)})` : ''}
-              </div>
-            </div>
-          ) : null}
-        </div>
       </div>
-
-      {state.status === 'loading' || state.status === 'idle' ? (
-        <LoadingState />
-      ) : state.status === 'error' ? (
-        <ErrorState error={state.error} />
+      {state.status === 'error' ? (
+        <p className="mt-2 text-muted-foreground">{state.error}</p>
+      ) : !quote ? (
+        <p className="mt-2 text-muted-foreground" role="status">
+          {t('Loading...')}
+        </p>
       ) : (
-        <div className="grid grid-cols-2 gap-3 px-4 py-3">
-          <StockStat
-            label={t('Open', { defaultValue: 'Open' })}
-            value={formatDecimal(quote?.open ?? null)}
-          />
-          <StockStat
-            label={t('Previous close', { defaultValue: 'Previous close' })}
-            value={formatDecimal(quote?.previousClose ?? null)}
-          />
-          <StockStat
-            label={t('High', { defaultValue: 'High' })}
-            value={formatDecimal(quote?.high ?? null)}
-          />
-          <StockStat
-            label={t('Low', { defaultValue: 'Low' })}
-            value={formatDecimal(quote?.low ?? null)}
-          />
-          <StockStat
-            label={t('Volume', { defaultValue: 'Volume' })}
-            value={formatInteger(quote?.volume ?? null)}
-            className="col-span-2"
-          />
-        </div>
+        <dl className="q-facts mt-3">
+          {facts.map(([label, value]) => (
+            <Fragment key={label}>
+              <dt>{label}</dt>
+              <dd>{value}</dd>
+            </Fragment>
+          ))}
+          {quote.latestTradingDay && (
+            <>
+              <dt>{t('Latest trading day', { defaultValue: 'Latest trading day' })}</dt>
+              <dd>{formatTradingDay(quote.latestTradingDay)}</dd>
+            </>
+          )}
+        </dl>
       )}
-    </>
-  )
-
-  if (variant === 'hover') {
-    return <div className={className}>{content}</div>
-  }
-
-  return (
-    <Card
-      className={cn('overflow-hidden border-border/70 bg-card/95 shadow-sm backdrop-blur', className)}
-      style={{
-        borderRadius: 'var(--media-radius, 14px)',
-        borderTopLeftRadius: 0,
-        borderTopRightRadius: 0
-      }}
-    >
-      {content}
-    </Card>
-  )
-}
-
-function LoadingState() {
-  return (
-    <div className="space-y-3 px-4 py-3">
-      <div className="grid grid-cols-2 gap-3">
-        <Skeleton className="h-14 w-full" />
-        <Skeleton className="h-14 w-full" />
-        <Skeleton className="h-14 w-full" />
-        <Skeleton className="h-14 w-full" />
-      </div>
-      <Skeleton className="h-14 w-full" />
-    </div>
-  )
-}
-
-function ErrorState({ error }: { error: string }) {
-  return (
-    <div className="px-4 py-3 text-sm">
-      <div className="font-medium">Stock data unavailable</div>
-      <div className="mt-1 text-muted-foreground">{error}</div>
-    </div>
-  )
-}
-
-function StockStat({
-  label,
-  value,
-  className
-}: {
-  label: string
-  value: string
-  className?: string
-}) {
-  return (
-    <div className={cn('rounded-md border bg-background/60 px-3 py-2', className)}>
-      <div className="text-[11px] uppercase tracking-wide text-muted-foreground">{label}</div>
-      <div className="mt-1 text-sm font-medium">{value}</div>
     </div>
   )
 }

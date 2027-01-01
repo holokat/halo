@@ -96,6 +96,11 @@ export function appendImageMetadataTags(draftEvent: TDraftEvent, images: ImageAt
     return draftEvent
   }
 
+  // The note's text already gave its photos plain tags. What was attached knows more about them.
+  const attachedUrls = new Set(images.map((image) => `url ${image.url}`))
+  draftEvent.tags = draftEvent.tags.filter(
+    ([name, ...items]) => name !== 'imeta' || !items.some((item) => attachedUrls.has(item))
+  )
   images.forEach((image) => {
     draftEvent.tags.push(buildImageAttachmentImetaTag(image))
   })

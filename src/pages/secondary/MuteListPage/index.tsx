@@ -8,7 +8,6 @@ import { useFetchProfile } from '@/hooks'
 import SecondaryPageLayout from '@/layouts/SecondaryPageLayout'
 import { useMuteList } from '@/providers/MuteListProvider'
 import { useNostr } from '@/providers/NostrProvider'
-import { IconNoteText as StickyNote } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconNoteText'
 import { forwardRef, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import NotFoundPage from '../NotFoundPage'
@@ -29,7 +28,7 @@ const MuteListPage = forwardRef(({ index }: { index?: number }, ref) => {
   useEffect(() => {
     const options = {
       root: null,
-      rootMargin: '10px',
+      rootMargin: '1000px 0px',
       threshold: 1
     }
 
@@ -62,23 +61,26 @@ const MuteListPage = forwardRef(({ index }: { index?: number }, ref) => {
     <SecondaryPageLayout
       ref={ref}
       index={index}
-      title={t("username's muted", { username: profile.username })}
-      displayScrollToTopButton
+      title={t('People you muted', { defaultValue: 'People you muted' })}
     >
-      <div className="px-4 pt-2 pb-3 sticky top-0 bg-background z-10">
+      <div className="q-col">
+        <p className="mb-5 text-muted-foreground">
+          {t(
+            'Mutes created in Halo are private and encrypted. Public mutes from other clients are also respected.'
+          )}
+        </p>
         <SearchInput
-          placeholder="Search muted users..."
+          placeholder={t('Search muted people', { defaultValue: 'Search muted people' })}
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
         />
-      </div>
-      <div className="px-4">
-        <div className="mb-4 p-3 bg-muted/50 rounded-lg text-sm text-muted-foreground">
-          {t('Mutes created in Halo are private and encrypted. Public mutes from other clients are also respected.')}
-        </div>
-        <div className="space-y-2">
+        <div className="mt-4">
           {visibleMutePubkeys.map((pubkey, index) => (
-            <FilteredUserItem key={`${index}-${pubkey}`} pubkey={pubkey} searchQuery={searchQuery} />
+            <FilteredUserItem
+              key={`${index}-${pubkey}`}
+              pubkey={pubkey}
+              searchQuery={searchQuery}
+            />
           ))}
           {mutePubkeys.length > visibleMutePubkeys.length && <div ref={bottomRef} />}
         </div>
@@ -145,61 +147,60 @@ function UserItem({ pubkey }: { pubkey: string }) {
   }
 
   return (
-    <div className="flex flex-col gap-2 p-2 border rounded-lg">
-      <div className="flex gap-2 items-start">
-        <UserAvatar userId={pubkey} className="shrink-0" />
-        <div className="w-full overflow-hidden">
-          <div className="flex items-center gap-2">
-            <Username
-              userId={pubkey}
-              className="font-semibold truncate max-w-full w-fit"
-              skeletonClassName="h-4"
-            />
-          </div>
-          <div className="truncate text-muted-foreground text-sm">{profile?.about}</div>
-        </div>
-        <div className="flex gap-2 items-center shrink-0">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => setShowNoteInput(!showNoteInput)}
-            title={t('Add note')}
+    <div className="q-item items-start">
+      <UserAvatar userId={pubkey} className="q-face size-11 shrink-0" />
+      <div className="min-w-0 flex-1">
+        <Username
+          userId={pubkey}
+          className="w-fit max-w-full truncate font-medium text-foreground"
+          skeletonClassName="h-4"
+        />
+        <div className="truncate text-muted-foreground">{existingNote || profile?.about}</div>
+        {showNoteInput && (
+          <form
+            className="mt-3 space-y-3"
+            onSubmit={(e) => {
+              e.preventDefault()
+              handleSaveNote()
+            }}
           >
-            <StickyNote className={existingNote ? 'text-yellow-600' : ''} />
-          </Button>
-          <MuteButton pubkey={pubkey} />
-        </div>
+            <Textarea
+              autoFocus
+              value={noteText}
+              onChange={(e) => setNoteText(e.target.value)}
+              aria-label={t('Why you muted them', { defaultValue: 'Why you muted them' })}
+              placeholder={t('Why you muted them', { defaultValue: 'Why you muted them' })}
+              className="min-h-[72px] resize-none"
+            />
+            <div className="q-row mt-0">
+              <Button size="sm" type="submit">
+                {t('Save')}
+              </Button>
+              <button
+                type="button"
+                className="q-w"
+                onClick={() => {
+                  setNoteText(existingNote || '')
+                  setShowNoteInput(false)
+                }}
+              >
+                {t('Cancel')}
+              </button>
+            </div>
+          </form>
+        )}
       </div>
-      {showNoteInput && (
-        <div className="space-y-2 pl-12">
-          <Textarea
-            value={noteText}
-            onChange={(e) => setNoteText(e.target.value)}
-            placeholder={t('Add a note about why you muted this user...')}
-            className="text-xs min-h-[60px] resize-none"
-          />
-          <div className="flex gap-2 justify-end">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setNoteText(existingNote || '')
-                setShowNoteInput(false)
-              }}
-            >
-              {t('Cancel')}
-            </Button>
-            <Button size="sm" onClick={handleSaveNote}>
-              {t('Save')}
-            </Button>
-          </div>
-        </div>
-      )}
-      {existingNote && !showNoteInput && (
-        <div className="pl-12 text-xs text-muted-foreground italic">
-          {existingNote}
-        </div>
-      )}
+      <button
+        type="button"
+        className="q-w shrink-0"
+        aria-expanded={showNoteInput}
+        onClick={() => setShowNoteInput(!showNoteInput)}
+      >
+        {existingNote
+          ? t('Edit note', { defaultValue: 'Edit note' })
+          : t('Add note', { defaultValue: 'Add note' })}
+      </button>
+      <MuteButton pubkey={pubkey} />
     </div>
   )
 }

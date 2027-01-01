@@ -25,6 +25,7 @@ type TSubscribeCallbacks = {
 type TQueryOptions = {
   timeoutMs?: number
   eoseThreshold?: number
+  stopAtFirst?: boolean
 }
 
 export function querySync(host: ClientQueryHost, relayUrls: string[], filter: Filter) {
@@ -149,10 +150,7 @@ export async function query(
   urls: string[],
   filter: Filter | Filter[],
   onevent?: (evt: NEvent) => void,
-  {
-    timeoutMs,
-    eoseThreshold
-  }: TQueryOptions = {}
+  { timeoutMs, eoseThreshold, stopAtFirst }: TQueryOptions = {}
 ): Promise<NEvent[]> {
   return await new Promise<NEvent[]>((resolve) => {
     const events: NEvent[] = []
@@ -191,6 +189,7 @@ export async function query(
       onevent(evt) {
         onevent?.(evt)
         events.push(evt)
+        if (stopAtFirst) finish()
       },
       oneose: (eosed) => {
         if (done) return

@@ -1,8 +1,9 @@
 import { BIG_RELAY_URLS } from '@/constants'
 import { createFollowListDraftEvent } from '@/lib/draft-event'
+import { useLoadOwnList } from '@/hooks/useLoadOwnList'
 import { getPubkeysFromPTags } from '@/lib/tag'
 import client from '@/services/client.service'
-import { Event } from 'nostr-tools'
+import { Event, kinds } from 'nostr-tools'
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { useNostr } from '@/providers/NostrProvider'
 
@@ -31,6 +32,7 @@ export function FollowListProvider({ children }: { children: React.ReactNode }) 
     signEvent,
     updateFollowListEvent
   } = useNostr()
+  const loadOwnList = useLoadOwnList()
   const [optimisticFollowListEvent, setOptimisticFollowListEvent] = useState<Event | null>(null)
   const committedFollowListEventRef = useRef<Event | null>(followListEvent)
   const optimisticFollowListEventRef = useRef<Event | null>(null)
@@ -63,21 +65,11 @@ export function FollowListProvider({ children }: { children: React.ReactNode }) 
       return null
     }
 
-    if (optimisticFollowListEventRef.current) {
-      return optimisticFollowListEventRef.current
-    }
-
-    if (committedFollowListEventRef.current) {
-      return committedFollowListEventRef.current
-    }
-
-    const cachedFollowListEvent = await client.fetchFollowListEvent(accountPubkey)
-    if (cachedFollowListEvent) {
-      return cachedFollowListEvent
-    }
-
-    const refreshedFollowListEvent = await client.fetchFollowListEvent(accountPubkey, { refresh: true })
-    return refreshedFollowListEvent ?? committedFollowListEventRef.current
+    // Another app may have changed it since, and publishing replaces the whole list.
+    return loadOwnList(
+      kinds.Contacts,
+      optimisticFollowListEventRef.current ?? committedFollowListEventRef.current
+    )
   }
 
   const queueFollowListMutation = async (
@@ -87,6 +79,9 @@ export function FollowListProvider({ children }: { children: React.ReactNode }) 
       const nextFollowListEvent = await createNextEvent(await loadMutableFollowListEvent())
       if (!nextFollowListEvent) {
         return
+      }
+      if (nextFollowListEvent.pubkey !== accountPubkey) {
+        throw new Error('Signed by another account')
       }
 
       setOptimisticFollowListEvent(nextFollowListEvent)
@@ -115,7 +110,10 @@ export function FollowListProvider({ children }: { children: React.ReactNode }) 
     if (!accountPubkey) return
 
     await queueFollowListMutation(async (currentFollowListEvent) => {
-      if (currentFollowListEvent && getPubkeysFromPTags(currentFollowListEvent.tags).includes(pubkey)) {
+      if (
+        currentFollowListEvent &&
+        getPubkeysFromPTags(currentFollowListEvent.tags).includes(pubkey)
+      ) {
         return null
       }
 

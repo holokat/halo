@@ -41,7 +41,9 @@ export function useFetchProfile(id?: string, skipCache = false) {
     return null
   }
   const [profile, setProfile] = useState<TProfile | null>(() => getImmediateProfile())
-  const [isFetching, setIsFetching] = useState(() => Boolean(resolvedPubkey && !getImmediateProfile()))
+  const [isFetching, setIsFetching] = useState(() =>
+    Boolean(resolvedPubkey && !getImmediateProfile())
+  )
   const [error, setError] = useState<Error | null>(null)
   const [pubkey, setPubkey] = useState<string | null>(null)
 
@@ -74,7 +76,8 @@ export function useFetchProfile(id?: string, skipCache = false) {
         const profile = await getOrCreateInFlightProfileFetch(resolvedPubkey, skipCache)
         if (cancelled) return
         if (profile) {
-          setProfile(profile)
+          // While waiting, the name may already have arrived, possibly in a newer version.
+          setProfile(client.getCachedProfile(resolvedPubkey) ?? profile)
         }
       } catch (err) {
         if (cancelled) return
@@ -92,6 +95,14 @@ export function useFetchProfile(id?: string, skipCache = false) {
       cancelled = true
     }
   }, [resolvedPubkey, skipCache, currentAccountProfile])
+
+  useEffect(() => {
+    if (!resolvedPubkey) return
+    return client.onProfile(resolvedPubkey, (arrived) => {
+      setProfile(arrived)
+      setIsFetching(false)
+    })
+  }, [resolvedPubkey])
 
   useEffect(() => {
     if (currentAccountProfile && pubkey === currentAccountProfile.pubkey) {

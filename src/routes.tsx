@@ -125,8 +125,8 @@ const ROUTES = [
   { path: '/profile-editor', element: <SuspendedProfileEditorPage /> },
   { path: '/lists', element: <SuspendedListsIndexPage /> },
   { path: '/lists/create', element: <SuspendedListEditorPage /> },
-  { path: '/lists/:id', element: <SuspendedListPage listId="" /> },
-  { path: '/lists/:id/edit', element: <SuspendedListEditorPage listId="" /> },
+  { path: '/lists/:listId', element: <SuspendedListPage listId="" /> },
+  { path: '/lists/:listId/edit', element: <SuspendedListEditorPage listId="" /> },
   { path: '/live/:naddr', element: <SuspendedLiveStreamPage naddr="" /> }
 ]
 

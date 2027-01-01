@@ -172,7 +172,9 @@ export default function ClientSelect({
               setOpen(false)
             }}
           />
-          <DrawerContent hideOverlay>{content}</DrawerContent>
+          <DrawerContent label={t('Open in another client')} hideOverlay>
+            {content}
+          </DrawerContent>
         </Drawer>
       </div>
     )
@@ -182,7 +184,11 @@ export default function ClientSelect({
     <div onClick={(e) => e.stopPropagation()}>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogTrigger asChild>{trigger}</DialogTrigger>
-        <DialogContent className="px-8" onOpenAutoFocus={(e) => e.preventDefault()}>
+        <DialogContent
+          label={t('Open in another client')}
+          className="px-8"
+          onOpenAutoFocus={(e) => e.preventDefault()}
+        >
           {content}
         </DialogContent>
       </Dialog>

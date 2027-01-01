@@ -1,6 +1,7 @@
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
-import relayHealthService, { TRelayHealthResult, TRelayHealthStatus } from '@/services/relay-health.service'
-import { IconLoadingCircle as Loader } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconLoadingCircle'
+import relayHealthService, {
+  TRelayHealthResult,
+  TRelayHealthStatus
+} from '@/services/relay-health.service'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -10,35 +11,12 @@ type RelayHealthBadgeProps = {
   result?: TRelayHealthResult
 }
 
-const STATUS_CONFIG: Record<
-  Exclude<TRelayHealthStatus, 'checking'>,
-  { label: string; color: string; bgColor: string }
-> = {
-  great: {
-    label: 'Great',
-    color: 'text-green-700 dark:text-green-400',
-    bgColor: 'bg-green-100 dark:bg-green-900/30'
-  },
-  good: {
-    label: 'Good',
-    color: 'text-lime-700 dark:text-lime-400',
-    bgColor: 'bg-lime-100 dark:bg-lime-900/30'
-  },
-  average: {
-    label: 'Average',
-    color: 'text-amber-700 dark:text-amber-400',
-    bgColor: 'bg-amber-100 dark:bg-amber-900/30'
-  },
-  poor: {
-    label: 'Poor',
-    color: 'text-orange-700 dark:text-orange-400',
-    bgColor: 'bg-orange-100 dark:bg-orange-900/30'
-  },
-  unreachable: {
-    label: 'Offline',
-    color: 'text-red-700 dark:text-red-400',
-    bgColor: 'bg-red-100 dark:bg-red-900/30'
-  }
+const STATUS_LABELS: Record<Exclude<TRelayHealthStatus, 'checking'>, string> = {
+  great: 'Great',
+  good: 'Good',
+  average: 'Average',
+  poor: 'Poor',
+  unreachable: 'Offline'
 }
 
 export default function RelayHealthBadge({ url, autoCheck = true, result }: RelayHealthBadgeProps) {
@@ -71,39 +49,18 @@ export default function RelayHealthBadge({ url, autoCheck = true, result }: Rela
 
   if (status === 'checking') {
     return (
-      <div className="flex items-center justify-center w-16">
-        <Loader className="w-3 h-3 animate-spin text-muted-foreground" />
-      </div>
+      <span className="text-muted-foreground" role="status">
+        {t('Checking', { defaultValue: 'Checking' })}
+      </span>
     )
   }
 
-  const config = STATUS_CONFIG[status]
-
   return (
-    <TooltipProvider>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <div
-            className={`px-2 py-0.5 rounded text-xs font-medium cursor-help ${config.color} ${config.bgColor}`}
-          >
-            {t(config.label)}
-          </div>
-        </TooltipTrigger>
-        <TooltipContent className="max-w-xs">
-          <div className="space-y-1">
-            {latency !== undefined ? (
-              <p className="font-medium">
-                {t('Latency')}: {latency}ms
-              </p>
-            ) : (
-              <p className="font-medium">{t('Unable to connect')}</p>
-            )}
-            <p className="text-muted-foreground">
-              {t('Relay latency tooltip')}
-            </p>
-          </div>
-        </TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
+    <span
+      className={status === 'unreachable' ? 'text-destructive' : 'text-muted-foreground'}
+      title={latency !== undefined ? `${t('Latency')}: ${latency}ms` : t('Unable to connect')}
+    >
+      {t(STATUS_LABELS[status])}
+    </span>
   )
 }

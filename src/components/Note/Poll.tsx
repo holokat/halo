@@ -1,6 +1,4 @@
 import Image from '@/components/Image'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { POLL_TYPE } from '@/constants'
 import { useFetchPollResults } from '@/hooks/useFetchPollResults'
 import { createPollResponseDraftEvent } from '@/lib/draft-event'
@@ -10,8 +8,6 @@ import { useNostr } from '@/providers/NostrProvider'
 import client from '@/services/client.service'
 import pollResultsService from '@/services/poll-results.service'
 import dayjs from 'dayjs'
-import { IconCircleCheck as CheckCircle2 } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconCircleCheck'
-import { IconLoadingCircle as Loader2 } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconLoadingCircle'
 import { Event } from 'nostr-tools'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -36,7 +32,6 @@ export default function Poll({ event, className }: { event: Event; className?: s
   const validPollOptionIds = useMemo(() => poll?.options.map((option) => option.id) || [], [poll])
   const isExpired = useMemo(() => !!poll?.endsAt && dayjs().unix() > poll.endsAt, [poll])
   const isMultipleChoice = useMemo(() => poll?.pollType === POLL_TYPE.MULTIPLE_CHOICE, [poll])
-  const hasVoted = votedOptionIds.length > 0
   const canVote = useMemo(
     () => supportsStandardPollInteractions && !isExpired && !votedOptionIds.length,
     [isExpired, supportsStandardPollInteractions, votedOptionIds]
@@ -142,169 +137,102 @@ export default function Poll({ event, className }: { event: Event; className?: s
     }
   }
 
-  const statusBadge = isExpired
-    ? {
-        label: t('Ended', { defaultValue: 'Ended' }),
-        className: 'border-amber-500/30 bg-amber-500/15 text-amber-700 dark:text-amber-300'
-      }
-    : hasVoted
-      ? {
-          label: t('Voted', { defaultValue: 'Voted' }),
-          className: 'border-primary/20 bg-primary/10 text-primary'
-        }
-      : canVote
-        ? {
-            label: t('Open', { defaultValue: 'Open' }),
-            className:
-              'border-emerald-500/25 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'
-          }
+  const note = !supportsStandardPollInteractions
+    ? t('Results unavailable', { defaultValue: 'Results unavailable' })
+    : isExpired
+      ? t('Voting has ended', { defaultValue: 'Voting has ended' })
+      : poll.endsAt
+        ? t('Open until {{time}}', {
+            time: new Date(poll.endsAt * 1000).toLocaleString(undefined, {
+              dateStyle: 'medium',
+              timeStyle: 'short'
+            }),
+            defaultValue: 'Open until {{time}}'
+          })
         : null
 
   return (
-    <div className={className} ref={setContainerElement}>
-      <div className="space-y-2">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {statusBadge && (
-            <Badge variant="outline" className={cn('rounded-full px-2 py-0.5 text-[11px]', statusBadge.className)}>
-              {statusBadge.label}
-            </Badge>
-          )}
-          {poll.pollType === POLL_TYPE.MULTIPLE_CHOICE && (
-            <Badge variant="outline" className="rounded-full px-2 py-0.5 text-[11px] text-muted-foreground">
-              {t('Multiple choice', { defaultValue: 'Multiple choice' })}
-            </Badge>
-          )}
-        </div>
+    <div className={cn('q-votes', className)} ref={setContainerElement}>
+      {canVote && isMultipleChoice && (
+        <p className="text-muted-foreground">{t('Select one or more options')}</p>
+      )}
+      {poll.options.map((option) => {
+        const votes = pollResults?.results?.[option.id]?.size ?? 0
+        const totalVotes = pollResults?.totalVotes ?? 0
+        const percentage = showResults && totalVotes > 0 ? (votes / totalVotes) * 100 : 0
+        const isMax =
+          totalVotes > 0 && showResults
+            ? Object.values(pollResults!.results).every((res) => res.size <= votes)
+            : false
+        const isMine = votedOptionIds.includes(option.id)
 
-        <div className="text-sm text-muted-foreground">
-          <p>{poll.pollType === POLL_TYPE.MULTIPLE_CHOICE && t('Select one or more options')}</p>
-          <p>
-            {!!poll.endsAt &&
-              (isExpired
-                ? t('Voting is closed for this poll.', {
-                    defaultValue: 'Voting is closed for this poll.'
-                  })
-                : t('Poll ends at {{time}}', {
-                    time: new Date(poll.endsAt * 1000).toLocaleString()
-                  }))}
-          </p>
-        </div>
+        return (
+          <button
+            key={option.id}
+            type="button"
+            title={option.label}
+            className="q-vote"
+            aria-pressed={canVote ? selectedOptionIds.includes(option.id) : isMine}
+            data-lead={isMax || undefined}
+            onClick={(e) => {
+              e.stopPropagation()
+              handleOptionClick(option.id)
+            }}
+            disabled={!canVote}
+          >
+            {showResults && <i style={{ width: `${percentage}%` }} aria-hidden="true" />}
+            {option.image && (
+              <Image
+                image={{ url: option.image }}
+                alt=""
+                className="h-full w-full object-cover"
+                classNames={{ wrapper: 'size-9 shrink-0 rounded-md' }}
+                hideIfError
+              />
+            )}
+            <span className="line-clamp-2 min-w-0 flex-1">
+              {option.label}
+              {isMine && <em> {t('your vote', { defaultValue: 'your vote' })}</em>}
+            </span>
+            {showResults && <span className="tabular-nums">{Math.round(percentage)}%</span>}
+          </button>
+        )
+      })}
 
-        {/* Poll Options */}
-        <div className="grid gap-1.5">
-          {poll.options.map((option) => {
-            const votes = pollResults?.results?.[option.id]?.size ?? 0
-            const totalVotes = pollResults?.totalVotes ?? 0
-            const percentage = showResults
-              ? totalVotes > 0
-                ? (votes / totalVotes) * 100
-                : 0
-              : 0
-            const isMax =
-              pollResults && pollResults.totalVotes > 0 && showResults
-                ? Object.values(pollResults.results).every((res) => res.size <= votes)
-                : false
-            const hasSelectedVote = selectedOptionIds.includes(option.id)
-
-            return (
-              <button
-                key={option.id}
-                title={option.label}
-                className={cn(
-                  'relative flex w-full items-center gap-1.5 overflow-hidden rounded-lg border px-3.5 py-2 transition-all',
-                  canVote ? 'cursor-pointer' : 'cursor-default',
-                  canVote &&
-                    (hasSelectedVote
-                      ? 'border-primary bg-primary/20'
-                      : 'hover:border-primary/40 hover:bg-primary/5')
-                )}
-                onClick={(e) => {
-                  e.stopPropagation()
-                  handleOptionClick(option.id)
-                }}
-                disabled={!canVote}
-              >
-                <div className="z-10 flex min-w-0 flex-1 items-center gap-2">
-                  {option.image && (
-                    <Image
-                      image={{ url: option.image }}
-                      alt={option.label}
-                      className="h-full w-full object-cover"
-                      classNames={{ wrapper: 'size-8 shrink-0 rounded-md border bg-muted/30' }}
-                      hideIfError
-                    />
-                  )}
-                  <div
-                    className={cn(
-                      'min-w-0 flex-1 line-clamp-2 text-left text-sm leading-snug',
-                      isMax ? 'font-semibold' : ''
-                    )}
-                  >
-                    {option.label}
-                  </div>
-                  {votedOptionIds.includes(option.id) && (
-                    <CheckCircle2 className="size-3.5 shrink-0" />
-                  )}
-                </div>
-                {showResults && (
-                  <div
-                    className={cn(
-                      'z-10 shrink-0 text-sm text-muted-foreground',
-                      isMax ? 'font-semibold text-foreground' : ''
-                    )}
-                  >
-                    {percentage.toFixed(1)}%
-                  </div>
-                )}
-
-                <div
-                  className={cn(
-                    'absolute inset-0 rounded-r-sm transition-all duration-700 ease-out',
-                    isMax ? 'bg-primary/60' : 'bg-muted/90'
-                  )}
-                  style={{ width: `${percentage}%` }}
-                />
-              </button>
-            )
-          })}
-        </div>
-
-        <div className="flex items-center justify-between text-sm text-muted-foreground">
-          <div>
-            {supportsStandardPollInteractions
-              ? t('{{number}} votes', { number: pollResults?.totalVotes ?? 0 })
-              : t('Results unavailable', { defaultValue: 'Results unavailable' })}
-          </div>
-
-          {isLoadingResults && t('Loading...')}
-          {!isLoadingResults && showResults && supportsStandardPollInteractions && (
-            <div
-              className="hover:underline cursor-pointer"
+      <div className="q-row mt-1">
+        {supportsStandardPollInteractions && canVote && selectedOptionIds.length > 0 && (
+          <button
+            type="button"
+            className="q-act"
+            onClick={(e) => {
+              e.stopPropagation()
+              handleVote()
+            }}
+            disabled={isVoting}
+          >
+            {t('Vote')}
+          </button>
+        )}
+        {supportsStandardPollInteractions && (
+          <span>{t('{{number}} votes', { number: pollResults?.totalVotes ?? 0 })}</span>
+        )}
+        {note && <span>{note}</span>}
+        {isLoadingResults ? (
+          <span role="status">{t('Loading...')}</span>
+        ) : (
+          showResults && (
+            <button
+              type="button"
+              className="q-w"
               onClick={(e) => {
                 e.stopPropagation()
                 fetchResults()
               }}
             >
               {!pollResults ? t('Load results') : t('Refresh results')}
-            </div>
-          )}
-        </div>
-
-        {supportsStandardPollInteractions && canVote && !!selectedOptionIds.length && (
-          <Button
-            onClick={(e) => {
-              e.stopPropagation()
-              if (selectedOptionIds.length === 0) return
-              handleVote()
-            }}
-            disabled={!selectedOptionIds.length || isVoting}
-            className="w-full"
-          >
-            {isVoting && <Loader2 className="animate-spin" />}
-            {t('Vote')}
-          </Button>
+            </button>
+          )
         )}
-
       </div>
     </div>
   )

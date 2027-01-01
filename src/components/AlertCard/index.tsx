@@ -1,13 +1,9 @@
-import { IconWarningSign as TriangleAlert } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconWarningSign'
-
+/** Something to know before going on. It reads as a sentence, not a warning box. */
 export default function AlertCard({ title, content }: { title: string; content: string }) {
   return (
-    <div className="p-3 rounded-lg text-sm bg-amber-100/20 dark:bg-amber-950/20 border border-amber-500 text-amber-500 [&_svg]:size-4">
-      <div className="flex items-center gap-2">
-        <TriangleAlert />
-        <div className="font-medium">{title}</div>
-      </div>
-      <div className="pl-6">{content}</div>
+    <div className="mt-6 border-l-2 border-[var(--pencil)] ps-4" role="note">
+      <p className="font-medium">{title}</p>
+      <p className="text-muted-foreground">{content}</p>
     </div>
   )
 }

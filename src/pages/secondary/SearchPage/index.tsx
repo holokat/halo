@@ -1,15 +1,13 @@
 import SearchBar, { TSearchBarRef } from '@/components/SearchBar'
 import SearchResult from '@/components/SearchResult'
-import { Button } from '@/components/ui/button'
 import SecondaryPageLayout from '@/layouts/SecondaryPageLayout'
 import { toSearch } from '@/lib/link'
 import { useSecondaryPage } from '@/PageManager'
 import { TSearchParams } from '@/types'
-import { IconChevronLeft as ChevronLeft } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconChevronLeft'
 import { forwardRef, useEffect, useMemo, useRef, useState } from 'react'
 
 const SearchPage = forwardRef(({ index }: { index?: number }, ref) => {
-  const { push, pop } = useSecondaryPage()
+  const { push } = useSecondaryPage()
   const [input, setInput] = useState('')
   const searchBarRef = useRef<TSearchBarRef>(null)
   const searchParams = useMemo(() => {
@@ -46,19 +44,8 @@ const SearchPage = forwardRef(({ index }: { index?: number }, ref) => {
   }
 
   return (
-    <SecondaryPageLayout
-      ref={ref}
-      index={index}
-      titlebar={
-        <div className="flex items-center gap-1 h-full">
-          <Button variant="ghost" size="titlebar-icon" onClick={() => pop()}>
-            <ChevronLeft />
-          </Button>
-          <SearchBar ref={searchBarRef} input={input} setInput={setInput} onSearch={onSearch} />
-        </div>
-      }
-      displayScrollToTopButton
-    >
+    <SecondaryPageLayout ref={ref} index={index}>
+      <SearchBar ref={searchBarRef} input={input} setInput={setInput} onSearch={onSearch} />
       <SearchResult searchParams={searchParams} />
     </SecondaryPageLayout>
   )

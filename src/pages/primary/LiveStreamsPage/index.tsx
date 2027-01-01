@@ -2,14 +2,12 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 're
 import { useTranslation } from 'react-i18next'
 import PrimaryPageLayout from '@/layouts/PrimaryPageLayout'
 import { RefreshButton } from '@/components/RefreshButton'
-import PinButton from '@/components/PinButton'
+import { useScreenSize } from '@/providers/ScreenSizeProvider'
 import { TPageRef } from '@/types'
 import { isTouchDevice } from '@/lib/utils'
 import { useMemo } from 'react'
 import LiveEventList, { TLiveEventListRef } from '@/components/LiveEventList'
 import LiveStreamView from '@/components/LiveStreamView'
-import { Button } from '@/components/ui/button'
-import { IconChevronLeft as ChevronLeft } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconChevronLeft'
 import { Event as NostrEvent } from 'nostr-tools'
 
 type LiveStreamsPageProps = {
@@ -23,6 +21,7 @@ type LiveStreamsPageProps = {
 
 const LiveStreamsPage = forwardRef<TPageRef, LiveStreamsPageProps>(({ streamToOpen }, ref) => {
   const { t } = useTranslation()
+  const { isSmallScreen } = useScreenSize()
   const layoutRef = useRef<TPageRef>(null)
   const liveEventListRef = useRef<TLiveEventListRef>(null)
   const supportTouch = useMemo(() => isTouchDevice(), [])
@@ -60,16 +59,23 @@ const LiveStreamsPage = forwardRef<TPageRef, LiveStreamsPageProps>(({ streamToOp
     <PrimaryPageLayout
       pageName="livestreams"
       ref={layoutRef}
-      titlebar={
+      left={
         activeStream ? (
-          <ActiveStreamTitlebar title={activeStream.title} onBack={handleCloseStream} />
-        ) : (
-          <LiveStreamsPageTitlebar liveEventListRef={liveEventListRef} supportTouch={supportTouch} />
-        )
+          <button type="button" className="q-w" onClick={handleCloseStream}>
+            {t('Back', { defaultValue: 'Back' })}
+          </button>
+        ) : null
       }
-      displayScrollToTopButton
-      hideBottomSpacer={!!activeStream}
-      hideScrollBar={!!activeStream}
+      title={activeStream ? undefined : t('Live', { defaultValue: 'Live' })}
+      controls={
+        activeStream
+          ? isSmallScreen && (
+              <button type="button" className="q-w" onClick={handleCloseStream}>
+                {t('Back', { defaultValue: 'Back' })}
+              </button>
+            )
+          : !supportTouch && <RefreshButton onClick={() => liveEventListRef.current?.refresh()} />
+      }
     >
       {activeStream ? (
         <LiveStreamView naddr={activeStream.naddr} initialEvent={activeStream.event} />
@@ -82,36 +88,3 @@ const LiveStreamsPage = forwardRef<TPageRef, LiveStreamsPageProps>(({ streamToOp
 
 LiveStreamsPage.displayName = 'LiveStreamsPage'
 export default LiveStreamsPage
-
-function LiveStreamsPageTitlebar({
-  liveEventListRef,
-  supportTouch
-}: {
-  liveEventListRef: React.RefObject<TLiveEventListRef>
-  supportTouch: boolean
-}) {
-  const { t } = useTranslation()
-
-  return (
-    <div className="flex gap-1 items-center h-full justify-between">
-      <div className="flex-1 pl-4">
-        <div className="font-semibold text-lg">{t('Live Streams')}</div>
-      </div>
-      <div className="shrink-0 flex gap-1 items-center">
-        <PinButton column={{ type: 'livestreams' }} size="titlebar-icon" />
-        {!supportTouch && <RefreshButton onClick={() => liveEventListRef.current?.refresh()} />}
-      </div>
-    </div>
-  )
-}
-
-function ActiveStreamTitlebar({ title, onBack }: { title: string; onBack: () => void }) {
-  return (
-    <div className="flex gap-1 items-center h-full">
-      <Button variant="ghost" size="titlebar-icon" onClick={onBack}>
-        <ChevronLeft />
-      </Button>
-      <div className="font-semibold text-lg truncate pr-2">{title}</div>
-    </div>
-  )
-}

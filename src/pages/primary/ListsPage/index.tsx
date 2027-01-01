@@ -1,31 +1,14 @@
-import { IconStar as FilledStar } from '@central-icons-react/round-filled-radius-2-stroke-1.5/IconStar'
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import PrimaryPageLayout from '@/layouts/PrimaryPageLayout'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
 import { useNostr } from '@/providers/NostrProvider'
 import { useSecondaryPage } from '@/PageManager'
 import { useLists } from '@/providers/ListsProvider'
 import { useScreenSize } from '@/providers/ScreenSizeProvider'
 import { TPageRef } from '@/types'
-import { IconPlusLarge as Plus } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconPlusLarge'
-import { IconPencil as Edit } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconPencil'
-import { IconTrashCan as Trash2 } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconTrashCan'
-import { IconUserGroup as Users } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconUserGroup'
-import { IconMagnifyingGlass as Search } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconMagnifyingGlass'
-import { IconArrowLeft as ArrowLeft } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconArrowLeft'
-import { IconUserAdd as UserPlus } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconUserAdd'
-import { IconShareAndroid as Share2 } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconShareAndroid'
-import { IconLoadingCircle as Loader2 } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconLoadingCircle'
-import { IconStar as Star } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconStar'
-import { IconPin as Pin } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconPin'
-import { IconCheckmark1 as Check } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconCheckmark1'
-import { toCreateList, toList, toEditList } from '@/lib/link'
+import { toCreateList, toEditList } from '@/lib/link'
 import UserAvatar from '@/components/UserAvatar'
 import Username from '@/components/Username'
-import PinButton from '@/components/PinButton'
 import { toast } from 'sonner'
 import {
   AlertDialog,
@@ -37,25 +20,16 @@ import {
   AlertDialogHeader,
   AlertDialogTitle
 } from '@/components/ui/alert-dialog'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger
-} from '@/components/ui/dropdown-menu'
-import { IconSortArrowUpDown as ArrowUpDown } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconSortArrowUpDown'
 import client from '@/services/client.service'
 import { ExtendedKind, BIG_RELAY_URLS } from '@/constants'
-import { Event, nip19 } from 'nostr-tools'
+import { Event } from 'nostr-tools'
 import { TStarterPack } from '@/providers/ListsProvider'
-import NoteList from '@/components/NoteList'
+import ListNotes from '@/components/ListNotes'
 import { useFollowList } from '@/providers/FollowListProvider'
 import localStorageService from '@/services/local-storage.service'
 import ProfileList from '@/components/ProfileList'
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
-import { useDeckView } from '@/providers/DeckViewProvider'
-import { useLayoutMode } from '@/providers/LayoutModeProvider'
-import { DECK_VIEW_MODE, LAYOUT_MODE } from '@/constants'
+import SearchInput from '@/components/SearchInput'
+import Tabs from '@/components/Tabs'
 import ShareListDialog from '@/components/ShareListDialog'
 
 const ListsPage = forwardRef((_, ref) => {
@@ -65,23 +39,18 @@ const ListsPage = forwardRef((_, ref) => {
   const { push } = useSecondaryPage()
   const { lists, isLoading: isLoadingMyLists, deleteList, fetchLists } = useLists()
   const { followings, followMultiple } = useFollowList()
-  const { deckViewMode, pinColumn, pinnedColumns } = useDeckView()
-  const { layoutMode } = useLayoutMode()
+  const { isSmallScreen } = useScreenSize()
   const [searchQuery, setSearchQuery] = useState('')
   const [isSearching, setIsSearching] = useState(false)
   const [searchResults, setSearchResults] = useState<TStarterPack[]>([])
   const [allPublicLists, setAllPublicLists] = useState<TStarterPack[]>([])
   const [isLoadingPublicLists, setIsLoadingPublicLists] = useState(false)
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [listToDelete, setListToDelete] = useState<string | null>(null)
   const [selectedList, setSelectedList] = useState<TStarterPack | null>(null)
-  const [isLoadingSelectedList, setIsLoadingSelectedList] = useState(false)
   const [favoriteLists, setFavoriteLists] = useState<string[]>([])
   const [activeTab, setActiveTab] = useState('notes')
-  const [expandedDescriptions, setExpandedDescriptions] = useState<Set<string>>(new Set())
   const [followedLists, setFollowedLists] = useState<Set<string>>(new Set())
   const [shareDialogOpen, setShareDialogOpen] = useState(false)
-  const [sortBy, setSortBy] = useState<'recent'>('recent')
 
   useImperativeHandle(ref, () => layoutRef.current)
 
@@ -112,10 +81,10 @@ const ListsPage = forwardRef((_, ref) => {
         parsedLists.sort((a, b) => b.event.created_at - a.event.created_at)
 
         // Remove duplicates (same author + d-tag)
-        const uniqueLists = parsedLists.filter((list, index, self) =>
-          index === self.findIndex((l) =>
-            l.event.pubkey === list.event.pubkey && l.id === list.id
-          )
+        const uniqueLists = parsedLists.filter(
+          (list, index, self) =>
+            index ===
+            self.findIndex((l) => l.event.pubkey === list.event.pubkey && l.id === list.id)
         )
 
         setAllPublicLists(uniqueLists)
@@ -179,64 +148,10 @@ const ListsPage = forwardRef((_, ref) => {
     push(toCreateList())
   }
 
-  const handleListClick = async (listId: string) => {
-    // Parse listId - could be "d-tag" or "pubkey:d-tag"
-    let ownerPubkey: string | undefined
-    let dTag: string
-
-    if (listId.includes(':')) {
-      const [pubkey, tag] = listId.split(':')
-      ownerPubkey = pubkey
-      dTag = tag
-    } else {
-      ownerPubkey = pubkey ?? undefined
-      dTag = listId
-    }
-
-    // Check if it's in our lists
-    const ownList = Array.isArray(lists) ? lists.find((l) => l.id === dTag) : null
-
-    if (ownList) {
-      setSelectedList(ownList)
-      return
-    }
-
-    // Otherwise, fetch the external list
-    if (!ownerPubkey || !dTag) return
-
-    setIsLoadingSelectedList(true)
-    try {
-      const events = await client.fetchEvents(BIG_RELAY_URLS.slice(0, 5), {
-        kinds: [ExtendedKind.STARTER_PACK],
-        authors: [ownerPubkey],
-        '#d': [dTag],
-        limit: 1
-      })
-
-      if (events.length > 0) {
-        const event = events[0]
-        const parsedList = parseStarterPackEvent(event)
-        setSelectedList(parsedList)
-      } else {
-        toast.error(t('List not found'))
-      }
-    } catch (error) {
-      console.error('Failed to fetch list:', error)
-      toast.error(t('Failed to load list'))
-    } finally {
-      setIsLoadingSelectedList(false)
-    }
-  }
-
-  const handleEditList = (e: React.MouseEvent, id: string) => {
-    e.stopPropagation()
-    push(toEditList(id))
-  }
-
-  const handleDeleteList = (e: React.MouseEvent, id: string) => {
-    e.stopPropagation()
-    setListToDelete(id)
-    setDeleteDialogOpen(true)
+  const openList = (list: TStarterPack) => {
+    setSelectedList(list)
+    setActiveTab('notes')
+    layoutRef.current?.scrollToTop('instant')
   }
 
   const confirmDelete = async () => {
@@ -248,45 +163,30 @@ const ListsPage = forwardRef((_, ref) => {
       error: (err) => t('Failed to delete list: {{error}}', { error: err.message })
     })
     await unwrap()
-    setDeleteDialogOpen(false)
+    if (selectedList?.id === listToDelete) setSelectedList(null)
     setListToDelete(null)
   }
 
-  const handleFollowAll = async () => {
+  const followAll = async (list: TStarterPack) => {
     if (!pubkey) {
       checkLogin()
       return
     }
-
-    // Ensure selectedList.pubkeys is an array
-    const listPubkeys = Array.isArray(selectedList?.pubkeys) ? selectedList.pubkeys : []
-
-    if (!selectedList || listPubkeys.length === 0) {
+    const members = Array.isArray(list.pubkeys) ? list.pubkeys : []
+    if (!members.length) {
       toast.error(t('No members to follow'))
       return
     }
-
-    // Ensure followings is an array
-    const currentFollowing = Array.isArray(followings) ? followings : []
-
-    // Filter out already followed pubkeys and self
-    const pubkeysToFollow = listPubkeys.filter(
-      (pk) => pk && !currentFollowing.includes(pk) && pk !== pubkey
-    )
-
-    if (pubkeysToFollow.length === 0) {
+    const current = Array.isArray(followings) ? followings : []
+    const pubkeysToFollow = members.filter((pk) => pk && !current.includes(pk) && pk !== pubkey)
+    if (!pubkeysToFollow.length) {
       toast.info(t('You are already following everyone in this list'))
       return
     }
-
-    const listKey = `${selectedList.event.pubkey}:${selectedList.id}`
-
     const { unwrap } = toast.promise(
       (async () => {
         await followMultiple(pubkeysToFollow)
-
-        // Mark list as followed
-        setFollowedLists(prev => new Set(prev).add(listKey))
+        setFollowedLists((prev) => new Set(prev).add(keyOf(list)))
       })(),
       {
         loading: t('Following {{count}} users...', { count: pubkeysToFollow.length }),
@@ -297,583 +197,208 @@ const ListsPage = forwardRef((_, ref) => {
     await unwrap()
   }
 
-  const handleShare = () => {
-    if (!selectedList) return
-    setShareDialogOpen(true)
-  }
-
-  const sortLists = (lists: TStarterPack[]) => {
-    // Default to recent (by creation time)
-    return [...lists].sort((a, b) => b.event.created_at - a.event.created_at)
-  }
-
-  const toggleFavorite = (e: React.MouseEvent, listKey: string) => {
-    e.stopPropagation()
-    const isFavorite = localStorageService.isFavoriteList(listKey, pubkey)
-
-    if (isFavorite) {
+  const toggleFavorite = (list: TStarterPack) => {
+    const listKey = keyOf(list)
+    if (localStorageService.isFavoriteList(listKey, pubkey)) {
       localStorageService.removeFavoriteList(listKey, pubkey)
-      toast.success(t('Removed from favorites'))
     } else {
       localStorageService.addFavoriteList(listKey, pubkey)
-      toast.success(t('Added to favorites'))
     }
-
-    // Update the state immediately to reflect the change
     setFavoriteLists(localStorageService.getFavoriteLists(pubkey))
   }
 
-  const renderListCard = (list: TStarterPack, isOwned: boolean = false) => {
-    // Ensure we have a valid pubkeys array
-    const pubkeys = Array.isArray(list?.pubkeys) ? list.pubkeys : []
-    const memberCount = pubkeys.length
-    const listKey = `${list.event.pubkey}:${list.id}`
-    const isFavorite = favoriteLists.includes(listKey)
-    const isExpanded = expandedDescriptions.has(listKey)
-    const descriptionNeedsTruncation = (list.description?.length || 0) > 140
-    const isMultiColumn = layoutMode === LAYOUT_MODE.FULL_WIDTH && deckViewMode === DECK_VIEW_MODE.MULTI_COLUMN
-    const isPinned = pinnedColumns.some((col) => col.type === 'list' && col.props?.listId === listKey)
-
-    const handleFollowAllClick = async (e: React.MouseEvent) => {
-      e.stopPropagation()
-
-      if (!pubkey) {
-        checkLogin()
-        return
-      }
-
-      if (memberCount === 0) {
-        toast.error(t('No members to follow'))
-        return
-      }
-
-      // Ensure followings is an array
-      const currentFollowing = Array.isArray(followings) ? followings : []
-
-      // Filter out already followed pubkeys and self
-      const pubkeysToFollow = pubkeys.filter(
-        (pk) => pk && !currentFollowing.includes(pk) && pk !== pubkey
-      )
-
-      if (pubkeysToFollow.length === 0) {
-        toast.info(t('You are already following everyone in this list'))
-        return
-      }
-
-      const { unwrap } = toast.promise(
-        (async () => {
-          await followMultiple(pubkeysToFollow)
-
-          // Mark list as followed
-          setFollowedLists(prev => new Set(prev).add(listKey))
-        })(),
-        {
-          loading: t('Following {{count}} users...', { count: pubkeysToFollow.length }),
-          success: t('Successfully followed {{count}} users!', { count: pubkeysToFollow.length }),
-          error: (err) => t('Failed to follow users: {{error}}', { error: err.message })
-        }
-      )
-      await unwrap()
-    }
-
-    const handlePinClick = (e: React.MouseEvent) => {
-      e.stopPropagation()
-
-      if (isPinned) {
-        toast.info(t('List already pinned'))
-        return
-      }
-
-      pinColumn({
-        type: 'list',
-        props: {
-          listId: listKey,
-          title: list.title
-        }
-      })
-      toast.success(t('List pinned to deck view'))
-    }
-
+  const actions = (list: TStarterPack) => {
+    const isOwned = list.event.pubkey === pubkey
+    const isFavorite = favoriteLists.includes(keyOf(list))
     return (
-      <Card
-        key={`${list.event.pubkey}-${list.id}`}
-        className="cursor-pointer hover:bg-accent/50 transition-colors overflow-hidden"
-        onClick={() => handleListClick(`${list.event.pubkey}:${list.id}`)}
-      >
-        <CardContent className="p-4">
-          <div className="flex flex-col gap-3">
-            {/* Header with image and title */}
-            <div className="flex items-start gap-3">
-              {list.image && (
-                <img
-                  src={list.image}
-                  alt={list.title}
-                  className="w-16 h-16 rounded-lg object-cover flex-shrink-0"
-                />
-              )}
-              <div className="flex-1 min-w-0">
-                <h3 className="font-semibold text-lg line-clamp-2 mb-1">{list.title}</h3>
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-sm text-muted-foreground">
-                    {memberCount}{' '}
-                    {memberCount === 1 ? t('member') : t('members')}
-                  </span>
-                  {!isOwned && (
-                    <>
-                      <span className="text-muted-foreground">•</span>
-                      <div className="text-sm text-muted-foreground inline-flex items-center gap-1">
-                        <span>By</span>
-                        <UserAvatar userId={list.event.pubkey} size="xSmall" className="inline-block" />
-                        <Username userId={list.event.pubkey} className="font-medium inline" />
-                      </div>
-                    </>
-                  )}
-                </div>
-              </div>
-              <div className="flex gap-1 flex-shrink-0">
-                {!isOwned && (
-                  <Button
-                    variant={followedLists.has(listKey) ? "default" : "outline"}
-                    size="sm"
-                    onClick={handleFollowAllClick}
-                    title={followedLists.has(listKey) ? t('Followed all members') : t('Follow all members')}
-                    className="text-xs px-2 h-8 whitespace-nowrap"
-                  >
-                    {followedLists.has(listKey) ? (
-                      <>
-                        <Check className="w-3 h-3 mr-1" />
-                        {t('Followed')}
-                      </>
-                    ) : (
-                      t('Follow all')
-                    )}
-                  </Button>
-                )}
-                {isMultiColumn && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={handlePinClick}
-                    title={isPinned ? t('List already pinned') : t('Pin list as column')}
-                    className={isPinned ? 'text-primary' : ''}
-                  >
-                    <Pin className="w-4 h-4" />
-                  </Button>
-                )}
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={(e) => toggleFavorite(e, listKey)}
-                  title={isFavorite ? t('Remove from favorites') : t('Add to favorites')}
-                >
-                  {isFavorite ? <FilledStar className="w-4 h-4 text-yellow-500" /> : <Star className="w-4 h-4 text-muted-foreground" />}
-                </Button>
-                {isOwned && (
-                  <>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={(e) => handleEditList(e, list.id)}
-                      title={t('Edit')}
-                    >
-                      <Edit className="w-4 h-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={(e) => handleDeleteList(e, list.id)}
-                      title={t('Delete')}
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
-                  </>
-                )}
-              </div>
-            </div>
-
-            {/* Description */}
-            {list.description && (
-              <div className="text-sm text-muted-foreground">
-                {descriptionNeedsTruncation && !isExpanded ? (
-                  <>
-                    {list.description.substring(0, 140)}...{' '}
-                    <button
-                      className="text-primary hover:underline"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        setExpandedDescriptions(prev => new Set(prev).add(listKey))
-                      }}
-                    >
-                      {t('more')}
-                    </button>
-                  </>
-                ) : (
-                  list.description
-                )}
-              </div>
-            )}
-          </div>
-        </CardContent>
-      </Card>
+      <>
+        {!isOwned && (
+          <button
+            type="button"
+            className="q-w"
+            data-on={followedLists.has(keyOf(list))}
+            onClick={() => followAll(list)}
+          >
+            {followedLists.has(keyOf(list)) ? t('Followed') : t('Follow all')}
+          </button>
+        )}
+        <button
+          type="button"
+          className="q-w"
+          aria-pressed={isFavorite}
+          data-on={isFavorite}
+          onClick={() => toggleFavorite(list)}
+        >
+          {isFavorite ? t('Favorite', { defaultValue: 'Favorite' }) : t('Add to favorites')}
+        </button>
+        {isOwned && (
+          <>
+            <button type="button" className="q-w" onClick={() => push(toEditList(list.id))}>
+              {t('Edit')}
+            </button>
+            <button type="button" className="q-w" onClick={() => setListToDelete(list.id)}>
+              {t('Delete')}
+            </button>
+          </>
+        )}
+      </>
     )
   }
 
-  let content: React.ReactNode = null
+  const byline = (list: TStarterPack) => (
+    <span className="q-by">
+      {t('{{count}} people', {
+        count: list.pubkeys?.length ?? 0,
+        defaultValue_one: '{{count}} person',
+        defaultValue: '{{count}} people'
+      })}
+      {list.event.pubkey !== pubkey && (
+        <>
+          <span>{t('by', { defaultValue: 'by' })}</span>
+          <UserAvatar userId={list.event.pubkey} size="xSmall" />
+          <Username userId={list.event.pubkey} className="truncate" />
+        </>
+      )}
+    </span>
+  )
 
-  // Show selected list view
-  if (selectedList) {
-    const isOwnList = selectedList.event?.pubkey === pubkey
-    const pubkeys = Array.isArray(selectedList?.pubkeys) ? selectedList.pubkeys : []
-    const memberCount = pubkeys.length
-    const validPubkeys = pubkeys.filter(pk => pk && typeof pk === 'string' && pk.length > 0)
-    const selectedListKey = `${selectedList.event.pubkey}:${selectedList.id}`
-
-    content = (
-      <div className="flex flex-col h-full">
-        {/* List Header */}
-        <div className="border-b px-4 py-3">
-          <div className="flex items-center justify-between mb-3">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setSelectedList(null)}
-            >
-              <ArrowLeft className="w-4 h-4 mr-2" />
-              {t('Back to Lists')}
-            </Button>
-
-            {memberCount > 0 && (
-              <div className="flex gap-2">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    const listKey = `${selectedList.event.pubkey}:${selectedList.id}`
-                    toggleFavorite(e, listKey)
-                  }}
-                  title={favoriteLists.includes(`${selectedList.event.pubkey}:${selectedList.id}`) ? t('Remove from favorites') : t('Add to favorites')}
-                >
-                  {favoriteLists.includes(`${selectedList.event.pubkey}:${selectedList.id}`) ? <FilledStar className="w-4 h-4 text-yellow-500" /> : <Star className="w-4 h-4 text-muted-foreground" />}
-                </Button>
-                <Button
-                  variant={followedLists.has(selectedListKey) ? "default" : "outline"}
-                  size="sm"
-                  onClick={handleFollowAll}
-                  disabled={!pubkey}
-                >
-                  {followedLists.has(selectedListKey) ? (
-                    <>
-                      <Check className="w-4 h-4 mr-1" />
-                      {t('Followed')}
-                    </>
-                  ) : (
-                    <>
-                      <UserPlus className="w-4 h-4 mr-1" />
-                      {t('Follow All')}
-                    </>
-                  )}
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleShare}
-                >
-                  <Share2 className="w-4 h-4 mr-1" />
-                  {t('Share')}
-                </Button>
-              </div>
-            )}
-          </div>
-
-          <div className="flex items-start gap-4">
-            {selectedList.image && (
-              <img
-                src={selectedList.image}
-                alt={selectedList.title}
-                className="w-20 h-20 rounded-lg object-cover flex-shrink-0"
-              />
-            )}
-            <div className="flex-1 min-w-0">
-              <div className="flex items-start justify-between gap-2">
-                <h2 className="text-2xl font-bold mb-1">{selectedList.title}</h2>
-                {isOwnList && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => push(toEditList(selectedList.id))}
-                  >
-                    <Edit className="w-4 h-4 mr-2" />
-                    {t('Edit')}
-                  </Button>
-                )}
-              </div>
-              {!isOwnList && (
-                <div className="text-sm text-muted-foreground mb-2 flex items-center gap-1">
-                  <span>{t('By')}</span>
-                  <UserAvatar userId={selectedList.event.pubkey} size="small" />
-                  <Username userId={selectedList.event.pubkey} className="font-medium" />
-                </div>
-              )}
-              <div className="text-sm text-muted-foreground mb-3">
-                {memberCount}{' '}
-                {memberCount === 1 ? t('member') : t('members')}
-              </div>
-              {selectedList.description && (
-                <p className="text-sm text-muted-foreground">
-                  {selectedList.description.length > 140 ? (
-                    <>
-                      {expandedDescriptions.has(`${selectedList.event.pubkey}:${selectedList.id}`) ? (
-                        selectedList.description
-                      ) : (
-                        <>
-                          {selectedList.description.substring(0, 140)}...{' '}
-                          <button
-                            className="text-primary hover:underline"
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              const listKey = `${selectedList.event.pubkey}:${selectedList.id}`
-                              setExpandedDescriptions(prev => new Set(prev).add(listKey))
-                            }}
-                          >
-                            {t('more')}
-                          </button>
-                        </>
-                      )}
-                    </>
-                  ) : (
-                    selectedList.description
-                  )}
-                </p>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* List Content */}
-        <div className="flex-1 overflow-auto">
-          {validPubkeys.length === 0 ? (
-            <div className="flex flex-col items-center justify-center h-64 gap-4">
-              <Users className="w-16 h-16 text-muted-foreground opacity-50" />
-              <div className="text-muted-foreground">{t('No members in this list')}</div>
-              {isOwnList && (
-                <Button onClick={() => push(toEditList(selectedList.id))} variant="outline">
-                  {t('Add Members')}
-                </Button>
-              )}
-            </div>
+  const renderLists = (items: TStarterPack[]) =>
+    [...items]
+      .sort((a, b) => b.event.created_at - a.event.created_at)
+      .map((list) => (
+        <article key={keyOf(list)} className="q-list">
+          {list.image ? (
+            <img src={list.image} alt="" loading="lazy" />
           ) : (
-            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-              <div className="border-b">
-                <TabsList className="w-full justify-start h-auto p-0 bg-transparent px-4">
-                  <TabsTrigger
-                    value="notes"
-                    className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none px-4 py-3"
-                  >
-                    {t('Notes')}
-                  </TabsTrigger>
-                  <TabsTrigger
-                    value="people"
-                    className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none px-4 py-3"
-                  >
-                    {t('People')} ({memberCount})
-                  </TabsTrigger>
-                </TabsList>
-              </div>
-              <TabsContent value="notes" className="mt-0">
-                <NoteList
-                  subRequests={[
-                    {
-                      urls: BIG_RELAY_URLS,
-                      filter: {
-                        authors: validPubkeys,
-                        kinds: [1, 6]
-                      }
-                    }
-                  ]}
-                  showKinds={[1, 6]}
-                />
-              </TabsContent>
-              <TabsContent value="people" className="mt-0">
-                <ProfileList pubkeys={validPubkeys} compactFollowButton />
-              </TabsContent>
-            </Tabs>
+            <div className="q-list-blank" aria-hidden="true" />
           )}
-        </div>
-      </div>
+          <div>
+            <h3>
+              <button type="button" className="text-start" onClick={() => openList(list)}>
+                {list.title}
+              </button>
+            </h3>
+            {byline(list)}
+            {list.description && <p className="line-clamp-2">{list.description}</p>}
+            <div className="q-row mt-1">{actions(list)}</div>
+          </div>
+        </article>
+      ))
+
+  let content: React.ReactNode
+
+  if (selectedList) {
+    const members = (Array.isArray(selectedList.pubkeys) ? selectedList.pubkeys : []).filter(
+      (pk) => typeof pk === 'string' && pk.length > 0
     )
-  } else if (isLoadingSelectedList) {
     content = (
-      <div className="flex items-center justify-center h-64">
-        <div className="text-muted-foreground">{t('Loading list...')}</div>
-      </div>
+      <>
+        <div className="q-col pb-2">
+          {byline(selectedList)}
+          {selectedList.description && (
+            <p className="qr mt-3 whitespace-pre-wrap break-words">{selectedList.description}</p>
+          )}
+          <div className="q-row">
+            {actions(selectedList)}
+            {members.length > 0 && (
+              <button type="button" className="q-w" onClick={() => setShareDialogOpen(true)}>
+                {t('Share')}
+              </button>
+            )}
+          </div>
+        </div>
+        {members.length === 0 ? (
+          <div className="q-end">
+            {t('No members in this list')}.{' '}
+            {selectedList.event.pubkey === pubkey && (
+              <button
+                type="button"
+                className="q-word"
+                onClick={() => push(toEditList(selectedList.id))}
+              >
+                {t('Add Members')}
+              </button>
+            )}
+          </div>
+        ) : (
+          <>
+            <Tabs
+              value={activeTab}
+              tabs={[
+                { value: 'notes', label: 'Notes' },
+                { value: 'people', label: 'People' }
+              ]}
+              onTabChange={setActiveTab}
+            />
+            {activeTab === 'notes' ? (
+              <ListNotes pubkeys={members} />
+            ) : (
+              <ProfileList pubkeys={members} />
+            )}
+          </>
+        )}
+      </>
     )
   } else if (!pubkey) {
     content = (
-      <div className="flex flex-col items-center justify-center w-full pt-8 gap-4">
-        <Users className="w-16 h-16 opacity-50" />
-        <p className="text-muted-foreground">{t('Login to create and manage your lists')}</p>
-        <Button size="lg" onClick={() => checkLogin()}>
-          {t('Login')}
-        </Button>
+      <div className="q-end">
+        {t('Lists are groups of people you can read together.', {
+          defaultValue: 'Lists are groups of people you can read together.'
+        })}{' '}
+        <button type="button" className="q-word" onClick={() => checkLogin()}>
+          {t('Log in to make one', { defaultValue: 'Log in to make one' })}
+        </button>
       </div>
     )
   } else {
+    const query = searchQuery.trim()
+    const known = [...(lists ?? []), ...allPublicLists]
+    const favorites = favoriteLists
+      .map((key) => known.find((list) => keyOf(list) === key))
+      .filter((list): list is TStarterPack => !!list)
+    const own = (lists ?? []).filter((list) => !favoriteLists.includes(keyOf(list)))
+    const others = allPublicLists.filter(
+      (list) => !favoriteLists.includes(keyOf(list)) && list.event.pubkey !== pubkey
+    )
+    const groups: [string, TStarterPack[]][] = query
+      ? [[t('Search Results'), searchResults]]
+      : [
+          [t('Favorites'), favorites],
+          [t('My Lists'), own],
+          [t('Made by others', { defaultValue: 'Made by others' }), others]
+        ]
+    const isLoading = isSearching || isLoadingMyLists || isLoadingPublicLists
+
     content = (
-      <div className="p-4 space-y-6">
-        {/* Search Bar */}
-        <div className="space-y-2">
-          <div className="flex items-center gap-2">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <Input
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={t('Search lists...')}
-                className="pl-9 rounded-full"
-              />
-            </div>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="default">
-                  <ArrowUpDown className="w-4 h-4 mr-1" />
-                  {t('Recent')}
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={() => setSortBy('recent')}>
-                  {t('Recent')}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-            <Button onClick={handleCreateList} size="default">
-              <Plus className="w-4 h-4 mr-1" />
-              {t('Create')}
-            </Button>
-          </div>
+      <>
+        <div className="q-col">
+          <SearchInput
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder={t('Search lists...')}
+          />
         </div>
-
-        {/* Search Results */}
-        {searchQuery && (
-          <div className="space-y-4">
-            <h2 className="text-xl font-bold">{t('Search Results')}</h2>
-            {isSearching && (
-              <div className="text-center text-muted-foreground py-8">{t('Searching...')}</div>
-            )}
-            {!isSearching && (!searchResults || searchResults.length === 0) && (
-              <div className="text-center text-muted-foreground py-8">
-                {t('No starter packs found')}
-              </div>
-            )}
-            {searchResults && searchResults.length > 0 && (
-              <div className="grid gap-4">
-                {sortLists(searchResults).map((list) => renderListCard(list, list?.event?.pubkey === pubkey))}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Favorites */}
-        {!searchQuery && favoriteLists.length > 0 && (() => {
-          const favListObjects: TStarterPack[] = []
-          favoriteLists.forEach((listKey) => {
-            const [pubkeyPart, idPart] = listKey.split(':')
-            // Check if it's in my lists
-            const ownList = lists.find((l) => l.id === idPart && l.event.pubkey === pubkeyPart)
-            if (ownList) {
-              favListObjects.push(ownList)
-              return
-            }
-            // Check if it's in public lists
-            const publicList = allPublicLists.find(
-              (l) => l.id === idPart && l.event.pubkey === pubkeyPart
+        {groups.map(
+          ([title, items]) =>
+            items.length > 0 && (
+              <section key={title} className="q-set">
+                <h2>{title}</h2>
+                {renderLists(items)}
+              </section>
             )
-            if (publicList) {
-              favListObjects.push(publicList)
-            }
-          })
-
-          if (favListObjects.length === 0) return null
-
-          return (
-            <div className="space-y-4">
-              <h2 className="text-xl font-bold">{t('Favorites')}</h2>
-              <div className="grid gap-4">
-                {sortLists(favListObjects).map((list) =>
-                  renderListCard(list, list.event.pubkey === pubkey)
-                )}
-              </div>
-            </div>
-          )
-        })()}
-
-        {/* My Lists */}
-        {!searchQuery && lists && lists.length > 0 && (() => {
-          const nonFavoriteLists = lists.filter((list) => {
-            const listKey = `${list.event.pubkey}:${list.id}`
-            return !favoriteLists.includes(listKey)
-          })
-
-          if (nonFavoriteLists.length === 0) return null
-
-          return (
-            <div className="space-y-4">
-              <h2 className="text-xl font-bold">{t('My Lists')}</h2>
-
-              {isLoadingMyLists && (
-                <div className="text-center text-muted-foreground py-8">
-                  {t('Loading lists...')}
-                </div>
-              )}
-
-              <div className="grid gap-4">
-                {sortLists(nonFavoriteLists).map((list) => renderListCard(list, true))}
-              </div>
-            </div>
-          )
-        })()}
-
-        {/* Discover Public Lists */}
-        {!searchQuery && (
-          <div className="space-y-4">
-            {isLoadingPublicLists && (
-              <div className="flex flex-col items-center justify-center py-12 gap-3">
-                <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-                <div className="text-center text-muted-foreground">
-                  {t('Loading lists...')}
-                </div>
-              </div>
-            )}
-
-            {!isLoadingPublicLists && (() => {
-              const nonFavoritePublicLists = (allPublicLists || []).filter((list) => {
-                const listKey = `${list.event.pubkey}:${list.id}`
-                return !favoriteLists.includes(listKey)
-              })
-
-              if (nonFavoritePublicLists.length === 0 && (!allPublicLists || allPublicLists.length === 0)) {
-                return (
-                  <div className="text-center text-muted-foreground py-8">
-                    <Users className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                    <p>{t('No starter packs found')}</p>
-                    <p className="text-sm">{t('Try searching or create your own')}</p>
-                  </div>
-                )
-              }
-
-              if (nonFavoritePublicLists.length === 0) {
-                return null
-              }
-
-              return (
-                <div className="grid gap-4">
-                  {sortLists(nonFavoritePublicLists).map((list) => renderListCard(list, list?.event?.pubkey === pubkey))}
-                </div>
-              )
-            })()}
+        )}
+        {groups.every(([, items]) => !items.length) && (
+          <div className="q-end" role="status">
+            {isLoading
+              ? t('Looking for lists', { defaultValue: 'Looking for lists' })
+              : query
+                ? t('No list matches that.', { defaultValue: 'No list matches that.' })
+                : t('No lists yet. Make the first one.', {
+                    defaultValue: 'No lists yet. Make the first one.'
+                  })}
           </div>
         )}
-      </div>
+      </>
     )
   }
 
@@ -881,12 +406,31 @@ const ListsPage = forwardRef((_, ref) => {
     <PrimaryPageLayout
       pageName="lists"
       ref={layoutRef}
-      titlebar={<ListsPageTitlebar selectedList={selectedList} />}
-      displayScrollToTopButton
+      title={selectedList ? selectedList.title : t('Lists')}
+      left={
+        selectedList ? (
+          <button type="button" className="q-w q-back" onClick={() => setSelectedList(null)}>
+            {t('All lists', { defaultValue: 'All lists' })}
+          </button>
+        ) : undefined
+      }
+      controls={
+        selectedList ? (
+          isSmallScreen && (
+            <button type="button" className="q-w" onClick={() => setSelectedList(null)}>
+              {t('All lists', { defaultValue: 'All lists' })}
+            </button>
+          )
+        ) : (
+          <button type="button" className="q-word" onClick={handleCreateList}>
+            {t('Make a list', { defaultValue: 'Make a list' })}
+          </button>
+        )
+      }
     >
       {content}
 
-      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+      <AlertDialog open={!!listToDelete} onOpenChange={(open) => !open && setListToDelete(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{t('Delete List?')}</AlertDialogTitle>
@@ -901,7 +445,6 @@ const ListsPage = forwardRef((_, ref) => {
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Share List Dialog */}
       {selectedList && (
         <ShareListDialog
           open={shareDialogOpen}
@@ -921,18 +464,4 @@ const ListsPage = forwardRef((_, ref) => {
 ListsPage.displayName = 'ListsPage'
 export default ListsPage
 
-function ListsPageTitlebar({ selectedList }: { selectedList: TStarterPack | null }) {
-  const { t } = useTranslation()
-  const { isSmallScreen } = useScreenSize()
-
-  return (
-    <div className="flex gap-1 items-center h-full justify-between">
-      <div className="font-semibold text-lg flex-1 pl-4 truncate">
-        {selectedList ? selectedList.title : t('Lists')}
-      </div>
-      <div className="shrink-0 flex gap-1 items-center">
-        <PinButton column={{ type: 'lists' }} size="titlebar-icon" />
-      </div>
-    </div>
-  )
-}
+const keyOf = (list: TStarterPack) => `${list.event.pubkey}:${list.id}`

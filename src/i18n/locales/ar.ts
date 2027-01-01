@@ -14,6 +14,7 @@ export default {
     SidebarRelays: 'المُرحِّلات',
     Settings: 'الإعدادات',
     YouTabName: 'أنت',
+    'With you': 'أنت',
     Lists: 'القوائم',
     Reads: 'القراءات',
 
@@ -48,7 +49,8 @@ export default {
     // Custom Feeds
     'Save feed': 'حفظ التدفق',
     'Save Custom Feed': 'حفظ تدفق مخصص',
-    'Give this search feed a name to quickly access it later.': 'امنح هذا التدفق اسماً للوصول إليه بسرعة لاحقاً.',
+    'Give this search feed a name to quickly access it later.':
+      'امنح هذا التدفق اسماً للوصول إليه بسرعة لاحقاً.',
     'Feed name': 'اسم التدفق',
     'Custom Feeds': 'التدفقات المخصصة',
     'Custom Feed': 'تدفق مخصص',
@@ -128,11 +130,15 @@ export default {
     // Notes / Posts - Republish
     'Republish to ...': 'إعادة النشر إلى ...',
     'Successfully republish to your write relays': 'تم إعادة النشر إلى مُرحِّلات الكتابة بنجاح',
-    'Failed to republish to your write relays: {{error}}': 'فشل إعادة النشر إلى مُرحِّلات الكتابة: {{error}}',
-    'Successfully republish to relay set: {{name}}': 'تم إعادة النشر إلى مجموعة المُرحِّلات: {{name}}',
-    'Failed to republish to relay set: {{name}}. Error: {{error}}': 'فشل إعادة النشر إلى مجموعة المُرحِّلات: {{name}}. الخطأ: {{error}}',
+    'Failed to republish to your write relays: {{error}}':
+      'فشل إعادة النشر إلى مُرحِّلات الكتابة: {{error}}',
+    'Successfully republish to relay set: {{name}}':
+      'تم إعادة النشر إلى مجموعة المُرحِّلات: {{name}}',
+    'Failed to republish to relay set: {{name}}. Error: {{error}}':
+      'فشل إعادة النشر إلى مجموعة المُرحِّلات: {{name}}. الخطأ: {{error}}',
     'Successfully republish to relay: {{url}}': 'تم إعادة النشر إلى المُرحِّل: {{url}}',
-    'Failed to republish to relay: {{url}}. Error: {{error}}': 'فشل إعادة النشر إلى المُرحِّل: {{url}}. الخطأ: {{error}}',
+    'Failed to republish to relay: {{url}}. Error: {{error}}':
+      'فشل إعادة النشر إلى المُرحِّل: {{url}}. الخطأ: {{error}}',
     'Republishing...': 'جارٍ إعادة النشر...',
 
     // Notes / Posts - Reporting
@@ -155,7 +161,8 @@ export default {
     'Post successful': 'تم النشر بنجاح',
     'Your post has been published': 'تم نشر منشورك',
     'Paste or drop media files to upload': 'الصق أو أسقط ملفات الوسائط للرفع',
-    'You are about to publish an event signed by [{{eventAuthorName}}]. You are currently logged in as [{{currentUsername}}]. Are you sure?': 'أنت على وشك نشر حدث موقع بواسطة [{{eventAuthorName}}]. أنت مسجل حالياً باسم [{{currentUsername}}]. هل أنت متأكد؟',
+    'You are about to publish an event signed by [{{eventAuthorName}}]. You are currently logged in as [{{currentUsername}}]. Are you sure?':
+      'أنت على وشك نشر حدث موقع بواسطة [{{eventAuthorName}}]. أنت مسجل حالياً باسم [{{currentUsername}}]. هل أنت متأكد؟',
 
     // Compose - Client Tag
     'Add client tag': 'إضافة علامة التطبيق',
@@ -175,7 +182,8 @@ export default {
     Image: 'صورة',
     Media: 'وسائط',
     'Add alt text': 'إضافة نص بديل',
-    'Alt text helps people who use screen readers by describing what is in the image. Good descriptions are concise and provide important context.': 'النص البديل يساعد الأشخاص الذين يستخدمون قارئات الشاشة من خلال وصف ما في الصورة. الأوصاف الجيدة موجزة وتوفر سياقاً مهماً.',
+    'Alt text helps people who use screen readers by describing what is in the image. Good descriptions are concise and provide important context.':
+      'النص البديل يساعد الأشخاص الذين يستخدمون قارئات الشاشة من خلال وصف ما في الصورة. الأوصاف الجيدة موجزة وتوفر سياقاً مهماً.',
     'Uploaded image': 'صورة محملة',
     Description: 'الوصف',
     'Describe this image...': 'وصف هذه الصورة...',
@@ -193,29 +201,36 @@ export default {
     'My GIFs': 'صوري المتحركة',
     'Upload GIF': 'رفع صورة متحركة',
     'Please log in to view and upload your GIFs': 'يرجى تسجيل الدخول لعرض ورفع الصور المتحركة',
-    'You haven\'t uploaded any GIFs yet': 'لم ترفع أي صور متحركة بعد',
-    'Upload a GIF to share with the Nostr community. It will be published as a kind 1063 event.': 'ارفع صورة متحركة لمشاركتها مع مجتمع Nostr. سيتم نشرها كحدث من النوع 1063.',
+    "You haven't uploaded any GIFs yet": 'لم ترفع أي صور متحركة بعد',
+    'Upload a GIF to share with the Nostr community. It will be published as a kind 1063 event.':
+      'ارفع صورة متحركة لمشاركتها مع مجتمع Nostr. سيتم نشرها كحدث من النوع 1063.',
     'Click to select a GIF file': 'انقر لتحديد ملف صورة متحركة',
     'Max size: 10MB': 'الحجم الأقصى: 10 ميجابايت',
     'Please select a GIF file': 'يرجى تحديد ملف صورة متحركة',
     'Please select a GIF smaller than 10MB': 'يرجى تحديد صورة متحركة أصغر من 10 ميجابايت',
-    'Describe your GIF to help others find it (e.g., "happy cat dancing")': 'وصف الصورة المتحركة لمساعدة الآخرين في العثور عليها (مثلاً: "قطة سعيدة ترقص")',
-    'This description will be used for searching and accessibility': 'سيتم استخدام هذا الوصف للبحث وإمكانية الوصول',
+    'Describe your GIF to help others find it (e.g., "happy cat dancing")':
+      'وصف الصورة المتحركة لمساعدة الآخرين في العثور عليها (مثلاً: "قطة سعيدة ترقص")',
+    'This description will be used for searching and accessibility':
+      'سيتم استخدام هذا الوصف للبحث وإمكانية الوصول',
     'Please log in and select a file': 'يرجى تسجيل الدخول وتحديد ملف',
-    'Please add a description to help others find your GIF': 'يرجى إضافة وصف لمساعدة الآخرين في العثور على الصورة المتحركة',
-    'Your GIF has been uploaded successfully and is now available in "My Gifs"': 'تم رفع الصورة المتحركة بنجاح وهي الآن متاحة في "صوري المتحركة"',
+    'Please add a description to help others find your GIF':
+      'يرجى إضافة وصف لمساعدة الآخرين في العثور على الصورة المتحركة',
+    'Your GIF has been uploaded successfully and is now available in "My Gifs"':
+      'تم رفع الصورة المتحركة بنجاح وهي الآن متاحة في "صوري المتحركة"',
     'Failed to upload GIF': 'فشل رفع الصورة المتحركة',
 
     // Compose - Picture Note
     Pictures: 'الصور',
     'Picture note': 'منشور صور',
-    'A special note for picture-first clients like Olas': 'منشور خاص للتطبيقات المعتمدة على الصور مثل Olas',
+    'A special note for picture-first clients like Olas':
+      'منشور خاص للتطبيقات المعتمدة على الصور مثل Olas',
     'Picture note requires images': 'منشور الصور يتطلب صوراً',
 
     // Compose - Poll Creation
     Poll: 'استطلاع رأي',
     'This is a poll note.': 'هذا منشور استطلاع رأي.',
-    'Unlike regular notes, polls are not widely supported and may not display on other clients.': 'على عكس المنشورات العادية، استطلاعات الرأي غير مدعومة على نطاق واسع وقد لا تُعرض على التطبيقات الأخرى.',
+    'Unlike regular notes, polls are not widely supported and may not display on other clients.':
+      'على عكس المنشورات العادية، استطلاعات الرأي غير مدعومة على نطاق واسع وقد لا تُعرض على التطبيقات الأخرى.',
     'Option {{number}}': 'الخيار {{number}}',
     'Add Option': 'إضافة خيار',
     'Multiple choice (select one or more)': 'اختيار متعدد (اختر واحداً أو أكثر)',
@@ -241,7 +256,8 @@ export default {
     'Search and insert GIFs': 'البحث عن وإدراج صور متحركة',
     'Insert emojis (including custom emojis)': 'إدراج الرموز التعبيرية (بما في ذلك الرموز المخصصة)',
     'Mention users': 'الإشارة إلى المستخدمين',
-    'More features will be added over time. Start typing these commands to try them out!': 'سيتم إضافة المزيد من الميزات بمرور الوقت. ابدأ في كتابة هذه الأوامر لتجربتها!',
+    'More features will be added over time. Start typing these commands to try them out!':
+      'سيتم إضافة المزيد من الميزات بمرور الوقت. ابدأ في كتابة هذه الأوامر لتجربتها!',
 
     // Interactions & Stats - Timestamps
     'just now': 'الآن',
@@ -264,9 +280,9 @@ export default {
     'No reposts yet': 'لا توجد إعادة نشر بعد',
 
     // User Profiles - Profile Info
-    'username\'s following': 'متابَعو {{username}}',
-    'username\'s used relays': 'مُرحِّلات {{username}}',
-    'username\'s muted': 'مكتومو {{username}}',
+    "username's following": 'متابَعو {{username}}',
+    "username's used relays": 'مُرحِّلات {{username}}',
+    "username's muted": 'مكتومو {{username}}',
     'Follows you': 'يتابعك',
     followings: 'متابَعون',
     'Followed by': 'متابَع بواسطة',
@@ -306,7 +322,8 @@ export default {
     Bio: 'السيرة الذاتية',
     Website: 'الموقع الإلكتروني',
     'Nostr Address': 'عنوان Nostr',
-    'Nostr Address Info': 'عنوان Nostr هو اسم مستخدم يشبه البريد الإلكتروني (مثل user@domain.com) ويرتبط بحساب Nostr الخاص بك حتى يتمكن الآخرون من العثور عليك والتحقق منك بسهولة.',
+    'Nostr Address Info':
+      'عنوان Nostr هو اسم مستخدم يشبه البريد الإلكتروني (مثل user@domain.com) ويرتبط بحساب Nostr الخاص بك حتى يتمكن الآخرون من العثور عليك والتحقق منك بسهولة.',
     'Copy private key': 'نسخ المفتاح الخاص',
 
     // User Profiles - Invite Info
@@ -314,7 +331,8 @@ export default {
     'Joined on': 'انضم في',
     Joined: 'انضم',
     'Hide join information': 'إخفاء معلومات الانضمام',
-    'Hide when you joined and who invited you from your profile': 'إخفاء وقت انضمامك ومن دعاك من ملفك الشخصي',
+    'Hide when you joined and who invited you from your profile':
+      'إخفاء وقت انضمامك ومن دعاك من ملفك الشخصي',
 
     // Search
     'People, keywords, or relays': 'أشخاص، كلمات رئيسية، أو مُرحِّلات',
@@ -360,17 +378,20 @@ export default {
     'No tags yet': 'لا توجد علامات بعد',
     'Filter by tag': 'تصفية حسب العلامة',
     'Show all': 'عرض الكل',
-    'Are you sure you want to delete this tag from all bookmarks?': 'هل أنت متأكد من حذف هذه العلامة من جميع المفضلات؟',
+    'Are you sure you want to delete this tag from all bookmarks?':
+      'هل أنت متأكد من حذف هذه العلامة من جميع المفضلات؟',
     'Delete tag from all bookmarks': 'حذف العلامة من جميع المفضلات',
     'Delete Tag?': 'حذف العلامة؟',
-    'This will remove the tag "{{tag}}" from {{count}} bookmark(s). This action cannot be undone.': 'سيؤدي هذا إلى إزالة العلامة "{{tag}}" من {{count}} مفضلة. لا يمكن التراجع عن هذا الإجراء.',
+    'This will remove the tag "{{tag}}" from {{count}} bookmark(s). This action cannot be undone.':
+      'سيؤدي هذا إلى إزالة العلامة "{{tag}}" من {{count}} مفضلة. لا يمكن التراجع عن هذا الإجراء.',
 
     // Lists (Starter Packs)
     'Create List': 'إنشاء قائمة',
     'Edit List': 'تعديل القائمة',
     'View List': 'عرض القائمة',
     'Delete List?': 'حذف القائمة؟',
-    'This action cannot be undone. This will permanently delete the list.': 'لا يمكن التراجع عن هذا الإجراء. سيتم حذف القائمة نهائياً.',
+    'This action cannot be undone. This will permanently delete the list.':
+      'لا يمكن التراجع عن هذا الإجراء. سيتم حذف القائمة نهائياً.',
     'Deleting list...': 'جارٍ حذف القائمة...',
     'List deleted!': 'تم حذف القائمة!',
     'Failed to delete list: {{error}}': 'فشل حذف القائمة: {{error}}',
@@ -404,7 +425,8 @@ export default {
 
     // Lists - Sharing & Discovery
     'Share this link': 'شارك هذا الرابط',
-    'Share this list with others. They can view and follow all members.': 'شارك هذه القائمة مع الآخرين. يمكنهم عرض ومتابعة جميع الأعضاء.',
+    'Share this list with others. They can view and follow all members.':
+      'شارك هذه القائمة مع الآخرين. يمكنهم عرض ومتابعة جميع الأعضاء.',
     'Join List': 'الانضمام للقائمة',
     'Follow all members from this curated list': 'متابعة جميع الأعضاء من هذه القائمة المنسقة',
     'Already Following All': 'تتابع الجميع بالفعل',
@@ -429,14 +451,16 @@ export default {
 
     // Widgets - Trending Notes
     'Trending Notes': 'المنشورات الرائجة',
-    'Powered by nostr.band API. Issues may be due to API availability.': 'مدعوم بواسطة nostr.band API. قد تكون المشاكل بسبب توفر الخدمة.',
+    'Powered by nostr.band API. Issues may be due to API availability.':
+      'مدعوم بواسطة nostr.band API. قد تكون المشاكل بسبب توفر الخدمة.',
 
     // Widgets - Recent Supporters
     'Recent Supporters': 'الداعمون الأخيرون',
 
     // Widgets - Donation
     'Enjoying Jumble?': 'تستمتع بـ Jumble؟',
-    'Your donation helps me maintain Jumble and make it better! 😊': 'تبرعك يساعدني في صيانة Jumble وتحسينه! 😊',
+    'Your donation helps me maintain Jumble and make it better! 😊':
+      'تبرعك يساعدني في صيانة Jumble وتحسينه! 😊',
 
     // User Menu
     'Logged in Accounts': 'الحسابات المسجلة',
@@ -447,7 +471,8 @@ export default {
 
     // Login / Sign Up / Onboarding - Login
     Login: 'تسجيل دخول',
-    'Using private key login is insecure. It is recommended to use a browser extension for login, such as alby, nostr-keyx or nos2x. If you must use a private key, please set a password for encryption at minimum.': 'استخدام المفتاح الخاص لتسجيل الدخول غير آمن. يُوصى باستخدام ملحق المتصفح لتسجيل الدخول، مثل alby أو nostr-keyx أو nos2x. إذا كان يجب عليك استخدام مفتاح خاص، يرجى تعيين كلمة مرور للتشفير على الأقل.',
+    'Using private key login is insecure. It is recommended to use a browser extension for login, such as alby, nostr-keyx or nos2x. If you must use a private key, please set a password for encryption at minimum.':
+      'استخدام المفتاح الخاص لتسجيل الدخول غير آمن. يُوصى باستخدام ملحق المتصفح لتسجيل الدخول، مثل alby أو nostr-keyx أو nos2x. إذا كان يجب عليك استخدام مفتاح خاص، يرجى تعيين كلمة مرور للتشفير على الأقل.',
     'Login with Browser Extension': 'تسجيل دخول بملحق المتصفح',
     'Login with Bunker': 'تسجيل دخول بـ Bunker',
     'Login with Private Key': 'تسجيل دخول بمفتاح خاص',
@@ -457,15 +482,17 @@ export default {
 
     // Login / Sign Up / Onboarding - Sign Up
     'Sign up': 'التسجيل',
-    'Don\'t have an account yet?': 'ليس لديك حساب بعد؟',
+    "Don't have an account yet?": 'ليس لديك حساب بعد؟',
     'or simply generate a private key': 'أو ببساطة أنشئ مفتاحاً خاصاً',
-    'This is a private key. Do not share it with anyone. Keep it safe and secure. You will not be able to recover it if you lose it.': 'هذا مفتاح خاص. لا تشاركه مع أي شخص. احتفظ به آمناً ومؤمناً. لن تتمكن من استعادته إذا فقدته.',
+    'This is a private key. Do not share it with anyone. Keep it safe and secure. You will not be able to recover it if you lose it.':
+      'هذا مفتاح خاص. لا تشاركه مع أي شخص. احتفظ به آمناً ومؤمناً. لن تتمكن من استعادته إذا فقدته.',
     'optional: encrypt nsec': 'اختياري: تشفير nsec',
 
     // Login / Sign Up / Onboarding - Tour
     'Welcome to Nostr': 'مرحباً بك في Nostr',
     'New to Nostr?': 'جديد على Nostr؟',
-    'Take a quick tour to learn about decentralized social networking, relays, and how Nostr works.': 'قم بجولة سريعة لتتعرف على الشبكات الاجتماعية اللامركزية والمُرحِّلات وكيف يعمل Nostr.',
+    'Take a quick tour to learn about decentralized social networking, relays, and how Nostr works.':
+      'قم بجولة سريعة لتتعرف على الشبكات الاجتماعية اللامركزية والمُرحِّلات وكيف يعمل Nostr.',
     'Start Tour': 'بدء الجولة',
     'Skip Tour': 'تخطي الجولة',
     'Get Started': 'ابدأ',
@@ -494,10 +521,12 @@ export default {
 
     // Settings - Display
     'Text Only Mode': 'وضع النص فقط',
-    'Strip media from notes and profiles to reduce bandwidth usage. Images and videos will be replaced with clickable load links.': 'إزالة الوسائط من المنشورات والملفات الشخصية لتقليل استخدام النطاق الترددي. سيتم استبدال الصور ومقاطع الفيديو بروابط تحميل قابلة للنقر.',
+    'Strip media from notes and profiles to reduce bandwidth usage. Images and videos will be replaced with clickable load links.':
+      'إزالة الوسائط من المنشورات والملفات الشخصية لتقليل استخدام النطاق الترددي. سيتم استبدال الصور ومقاطع الفيديو بروابط تحميل قابلة للنقر.',
     'Slow Connection Mode': 'وضع الاتصال البطيء',
     'Disable Avatar Animations': 'تعطيل تحريك الصور الرمزية',
-    'Stop animated GIFs in profile avatars. Only affects avatars, not GIFs in notes.': 'إيقاف الصور المتحركة في الصور الرمزية للملفات الشخصية. يؤثر فقط على الصور الرمزية، وليس الصور المتحركة في المنشورات.',
+    'Stop animated GIFs in profile avatars. Only affects avatars, not GIFs in notes.':
+      'إيقاف الصور المتحركة في الصور الرمزية للملفات الشخصية. يؤثر فقط على الصور الرمزية، وليس الصور المتحركة في المنشورات.',
     enabled: 'مفعّل',
     disabled: 'معطّل',
 
@@ -533,9 +562,11 @@ export default {
     Autoplay: 'تشغيل تلقائي',
     'Enable video autoplay on this device': 'تفعيل التشغيل التلقائي للفيديو على هذا الجهاز',
     'Collapse long notes': 'طي المنشورات الطويلة',
-    'Show "Show more" button for notes taller than 1000px': 'عرض زر "عرض المزيد" للمنشورات التي يزيد ارتفاعها عن 1000 بكسل',
+    'Show "Show more" button for notes taller than 1000px':
+      'عرض زر "عرض المزيد" للمنشورات التي يزيد ارتفاعها عن 1000 بكسل',
     'Always show full media': 'عرض الوسائط الكاملة دائماً',
-    'Never hide media behind "Show more" button, even in long notes': 'عدم إخفاء الوسائط خلف زر "عرض المزيد"، حتى في المنشورات الطويلة',
+    'Never hide media behind "Show more" button, even in long notes':
+      'عدم إخفاء الوسائط خلف زر "عرض المزيد"، حتى في المنشورات الطويلة',
     'Auto-load media': 'تحميل الوسائط تلقائياً',
     'Auto-load media from': 'تحميل الوسائط تلقائياً من',
     Always: 'دائماً',
@@ -546,17 +577,22 @@ export default {
     'Wi-Fi only (everyone)': 'Wi-Fi فقط (الجميع)',
     'No one (click to load)': 'لا أحد (انقر للتحميل)',
     'Media will load automatically from everyone': 'سيتم تحميل الوسائط تلقائياً من الجميع',
-    'Media will load only from people you follow and people they follow': 'سيتم تحميل الوسائط فقط من الأشخاص الذين تتابعهم والأشخاص الذين يتابعونهم',
-    'Media will load only from people you directly follow': 'سيتم تحميل الوسائط فقط من الأشخاص الذين تتابعهم مباشرة',
-    'Media will load automatically only on Wi-Fi or ethernet connections': 'سيتم تحميل الوسائط تلقائياً فقط على اتصالات Wi-Fi أو إيثرنت',
-    'Media will never load automatically - click to load each image/video': 'لن يتم تحميل الوسائط تلقائياً أبداً - انقر لتحميل كل صورة/فيديو',
+    'Media will load only from people you follow and people they follow':
+      'سيتم تحميل الوسائط فقط من الأشخاص الذين تتابعهم والأشخاص الذين يتابعونهم',
+    'Media will load only from people you directly follow':
+      'سيتم تحميل الوسائط فقط من الأشخاص الذين تتابعهم مباشرة',
+    'Media will load automatically only on Wi-Fi or ethernet connections':
+      'سيتم تحميل الوسائط تلقائياً فقط على اتصالات Wi-Fi أو إيثرنت',
+    'Media will never load automatically - click to load each image/video':
+      'لن يتم تحميل الوسائط تلقائياً أبداً - انقر لتحميل كل صورة/فيديو',
     'Click to load image': 'انقر لتحميل الصورة',
     'Click to load media': 'انقر لتحميل الوسائط',
     'Click to load YouTube video': 'انقر لتحميل فيديو يوتيوب',
 
     // Content & Privacy - Web of Trust
     'Web of Trust': 'شبكة الثقة',
-    'Control who can appear in your feed and notifications based on your social network': 'التحكم في من يمكنه الظهور في تدفقك وإشعاراتك بناءً على شبكتك الاجتماعية',
+    'Control who can appear in your feed and notifications based on your social network':
+      'التحكم في من يمكنه الظهور في تدفقك وإشعاراتك بناءً على شبكتك الاجتماعية',
     'Hide untrusted notes': 'إخفاء المنشورات غير الموثوقة',
     'Who can appear in your feed?': 'من يمكنه الظهور في تدفقك؟',
     Everyone: 'الجميع',
@@ -567,44 +603,57 @@ export default {
     Follows: 'المتابَعون',
     You: 'أنت',
     'Show notes from everyone on Nostr': 'عرض منشورات الجميع على Nostr',
-    'Show notes from people you follow and people they follow': 'عرض منشورات الأشخاص الذين تتابعهم والأشخاص الذين يتابعونهم',
-    'Show notes only from people you directly follow': 'عرض منشورات الأشخاص الذين تتابعهم مباشرة فقط',
+    'Show notes from people you follow and people they follow':
+      'عرض منشورات الأشخاص الذين تتابعهم والأشخاص الذين يتابعونهم',
+    'Show notes only from people you directly follow':
+      'عرض منشورات الأشخاص الذين تتابعهم مباشرة فقط',
     'Show only your own notes': 'عرض منشوراتك فقط',
     'Also filter notifications': 'تصفية الإشعارات أيضاً',
     'Apply the same trust level to your notifications': 'تطبيق نفس مستوى الثقة على إشعاراتك',
 
     // Content & Privacy - Content Filtering
     'Hide content from untrusted users': 'إخفاء المحتوى من المستخدمين غير الموثوقين',
-    'Only show content from your followed users and the users they follow': 'عرض المحتوى فقط من المستخدمين المتابَعين والمستخدمين الذين يتابعونهم',
+    'Only show content from your followed users and the users they follow':
+      'عرض المحتوى فقط من المستخدمين المتابَعين والمستخدمين الذين يتابعونهم',
     'Show untrusted {type}': 'عرض {{type}} غير الموثوقة',
     'Hide untrusted {type}': 'إخفاء {{type}} غير الموثوقة',
-    'Currently hiding {type} from untrusted users.': 'يتم حالياً إخفاء {{type}} من المستخدمين غير الموثوقين.',
+    'Currently hiding {type} from untrusted users.':
+      'يتم حالياً إخفاء {{type}} من المستخدمين غير الموثوقين.',
     'Currently showing all {type}.': 'يتم حالياً عرض كل {{type}}.',
     'Click continue to show all {type}.': 'انقر على متابعة لعرض كل {{type}}.',
-    'Click continue to hide {type} from untrusted users.': 'انقر على متابعة لإخفاء {{type}} من المستخدمين غير الموثوقين.',
-    'Trusted users include people you follow and people they follow.': 'المستخدمون الموثوقون يشملون الأشخاص الذين تتابعهم والأشخاص الذين يتابعونهم.',
+    'Click continue to hide {type} from untrusted users.':
+      'انقر على متابعة لإخفاء {{type}} من المستخدمين غير الموثوقين.',
+    'Trusted users include people you follow and people they follow.':
+      'المستخدمون الموثوقون يشملون الأشخاص الذين تتابعهم والأشخاص الذين يتابعونهم.',
     Continue: 'متابعة',
 
     // Content & Privacy - Muted Users
     'Muted Users': 'المستخدمون المكتومون',
     'Manage how content from muted users appears': 'إدارة كيفية ظهور محتوى المستخدمين المكتومين',
     'Always hide muted notes': 'إخفاء المنشورات المكتومة دائماً',
-    'Completely hide notes from muted users, even in reposts': 'إخفاء منشورات المستخدمين المكتومين بالكامل، حتى في إعادة النشر',
+    'Completely hide notes from muted users, even in reposts':
+      'إخفاء منشورات المستخدمين المكتومين بالكامل، حتى في إعادة النشر',
     'Hide content mentioning muted users': 'إخفاء المحتوى الذي يذكر المستخدمين المكتومين',
     'Hide notifications from muted users': 'إخفاء الإشعارات من المستخدمين المكتومين',
     'Successfully updated mute list': 'تم تحديث قائمة الكتم بنجاح',
-    MuteListNotFoundConfirmation: 'لم يتم العثور على قائمة الكتم. هل تريد إنشاء واحدة جديدة؟ إذا كنت قد كتمت مستخدمين من قبل، يرجى عدم التأكيد حيث ستفقد قائمة الكتم السابقة.',
+    MuteListNotFoundConfirmation:
+      'لم يتم العثور على قائمة الكتم. هل تريد إنشاء واحدة جديدة؟ إذا كنت قد كتمت مستخدمين من قبل، يرجى عدم التأكيد حيث ستفقد قائمة الكتم السابقة.',
 
     // Content & Privacy - Spam Filters
     'Spam Filters': 'مرشحات البريد المزعج',
-    'Automatically hide posts with excessive hashtags or mentions': 'إخفاء المنشورات التي تحتوي على علامات أو إشارات زائدة تلقائياً',
+    'Automatically hide posts with excessive hashtags or mentions':
+      'إخفاء المنشورات التي تحتوي على علامات أو إشارات زائدة تلقائياً',
     'Hide hashtag spam': 'إخفاء البريد المزعج بالعلامات',
     'No hashtag filtering': 'بدون تصفية العلامات',
-    'Hide notes with more than {{count}} hashtags': 'إخفاء المنشورات التي تحتوي على أكثر من {{count}} علامة',
+    'Hide notes with more than {{count}} hashtags':
+      'إخفاء المنشورات التي تحتوي على أكثر من {{count}} علامة',
     tags: 'علامات',
 
     'Hide likely spam replies and posts with excessive hashtags or mentions':
       'إخفاء الردود التي يُحتمل أن تكون مزعجة والمنشورات التي تحتوي على عدد مفرط من الوسوم أو الإشارات',
+    'Hide likely spam': 'إخفاء المحتوى المشتبه بأنه مزعج',
+    SpamFilterScope:
+      'يفحص الخلاصات والردود والإشعارات على هذا الجهاز. يظل الأشخاص الذين حددتهم كمزعجين مخفيين حتى عند إيقاف الفلتر.',
     'Hide likely spam replies': 'إخفاء الردود التي يُحتمل أن تكون مزعجة',
     'Score replies on this device and keep likely spam collapsed. Authors you mark as spam stay hidden when this is off.':
       'تقييم الردود على هذا الجهاز وإبقاء الردود التي يُحتمل أن تكون مزعجة مطوية. يظل المؤلفون الذين تضع عليهم علامة مزعج مخفيين عند إيقاف هذا الخيار.',
@@ -643,7 +692,8 @@ export default {
 
     // Content & Privacy - Media & Content
     'Media & Content': 'الوسائط والمحتوى',
-    'Control how media and sensitive content is displayed': 'التحكم في كيفية عرض الوسائط والمحتوى الحساس',
+    'Control how media and sensitive content is displayed':
+      'التحكم في كيفية عرض الوسائط والمحتوى الحساس',
 
     // Relays - Management
     'Relay Settings': 'إعدادات المُرحِّلات',
@@ -675,7 +725,8 @@ export default {
     'no more relays': 'لا مزيد من المُرحِّلات',
 
     // Relays - Descriptions
-    'read relays description': 'من أين تحصل على المحتوى. يُفضل المُرحِّلات السريعة (ممتاز/جيد) للحصول على تجربة أفضل.',
+    'read relays description':
+      'من أين تحصل على المحتوى. يُفضل المُرحِّلات السريعة (ممتاز/جيد) للحصول على تجربة أفضل.',
     'write relays description': 'إلى أين تنشر. السرعة أقل أهمية هنا.',
     'read & write relays notice': 'يُوصى بـ 2-4 مُرحِّلات. استخدم حالة الصحة للعثور على أسرعها.',
 
@@ -707,13 +758,16 @@ export default {
     // Relays - Warnings
     'Too many read relays': 'عدد كبير جداً من مُرحِّلات القراءة',
     'Too many write relays': 'عدد كبير جداً من مُرحِّلات الكتابة',
-    'You have {{count}} read relays. Most clients only use 2-4 relays, setting more is unnecessary.': 'لديك {{count}} مُرحِّل قراءة. معظم التطبيقات تستخدم 2-4 مُرحِّلات فقط، تعيين المزيد غير ضروري.',
-    'You have {{count}} write relays. Most clients only use 2-4 relays, setting more is unnecessary.': 'لديك {{count}} مُرحِّل كتابة. معظم التطبيقات تستخدم 2-4 مُرحِّلات فقط، تعيين المزيد غير ضروري.',
+    'You have {{count}} read relays. Most clients only use 2-4 relays, setting more is unnecessary.':
+      'لديك {{count}} مُرحِّل قراءة. معظم التطبيقات تستخدم 2-4 مُرحِّلات فقط، تعيين المزيد غير ضروري.',
+    'You have {{count}} write relays. Most clients only use 2-4 relays, setting more is unnecessary.':
+      'لديك {{count}} مُرحِّل كتابة. معظم التطبيقات تستخدم 2-4 مُرحِّلات فقط، تعيين المزيد غير ضروري.',
     'Optimize Relay Settings': 'تحسين إعدادات المُرحِّلات',
-    'Your current relay configuration may not be optimal. This could make it difficult for others to find your posts and may result in incomplete notifications.': 'تكوين المُرحِّلات الحالي قد لا يكون الأمثل. قد يصعب على الآخرين العثور على منشوراتك وقد ينتج عنه إشعارات غير كاملة.',
+    'Your current relay configuration may not be optimal. This could make it difficult for others to find your posts and may result in incomplete notifications.':
+      'تكوين المُرحِّلات الحالي قد لا يكون الأمثل. قد يصعب على الآخرين العثور على منشوراتك وقد ينتج عنه إشعارات غير كاملة.',
     'Optimize Now': 'تحسين الآن',
     'Maybe Later': 'ربما لاحقاً',
-    'Don\'t remind me again': 'لا تذكرني مرة أخرى',
+    "Don't remind me again": 'لا تذكرني مرة أخرى',
 
     // Relays - Info
     Operator: 'المشغّل',
@@ -744,13 +798,15 @@ export default {
     Recommended: 'موصى به',
     'Recommended relays': 'مُرحِّلات موصى بها',
     'Recommended from follows': 'موصى بها من المتابَعين',
-    'Relays where people you follow publish. Add fast ones as read relays.': 'المُرحِّلات التي ينشر فيها الأشخاص الذين تتابعهم. أضف السريعة منها كمُرحِّلات قراءة.',
+    'Relays where people you follow publish. Add fast ones as read relays.':
+      'المُرحِّلات التي ينشر فيها الأشخاص الذين تتابعهم. أضف السريعة منها كمُرحِّلات قراءة.',
     'Finding relays from your follows...': 'جارٍ البحث عن مُرحِّلات من متابَعيك...',
     'Failed to load recommendations': 'فشل تحميل التوصيات',
     'n follows use this_one': 'يستخدم {{count}} متابَع هذا',
     'n follows use this_other': 'يستخدم {{count}} متابَع هذا',
     'n follows use this': 'يستخدم {{count}} متابَع هذا',
-    'follows relay tooltip': 'هذا المُرحِّل مستخدم من قِبل الأشخاص الذين تتابعهم لنشر محتواهم. إضافته كمُرحِّل قراءة يساعدك على رؤية منشوراتهم.',
+    'follows relay tooltip':
+      'هذا المُرحِّل مستخدم من قِبل الأشخاص الذين تتابعهم لنشر محتواهم. إضافته كمُرحِّل قراءة يساعدك على رؤية منشوراتهم.',
 
     // Relays - Reviews
     '{{count}} reviews': '{{count}} تقييم',
@@ -769,10 +825,11 @@ export default {
     // Relays - Favorites
     'Favorite Relays': 'المُرحِّلات المفضلة',
     Favorites: 'المفضلة',
-    'Following\'s Favorites': 'مفضلة المتابَعين',
+    "Following's Favorites": 'مفضلة المتابَعين',
     'Favorited by': 'أُضيف إلى المفضلة بواسطة',
     Unfavorite: 'إزالة من المفضلة',
-    FollowListNotFoundConfirmation: 'لم يتم العثور على قائمة المتابَعين. هل تريد إنشاء واحدة جديدة؟ إذا كنت قد تابعت مستخدمين من قبل، يرجى عدم التأكيد حيث ستفقد قائمة المتابَعين السابقة.',
+    FollowListNotFoundConfirmation:
+      'لم يتم العثور على قائمة المتابَعين. هل تريد إنشاء واحدة جديدة؟ إذا كنت قد تابعت مستخدمين من قبل، يرجى عدم التأكيد حيث ستفقد قائمة المتابَعين السابقة.',
 
     Sats: 'ساتوشي',
     sats: 'ساتوشي',
@@ -803,14 +860,16 @@ export default {
 
     // Post Settings - Blossom
     'Blossom server URLs': 'روابط خادم Blossom',
-    'You need to add at least one blossom server in order to upload media files.': 'تحتاج إلى إضافة خادم Blossom واحد على الأقل لرفع ملفات الوسائط.',
+    'You need to add at least one blossom server in order to upload media files.':
+      'تحتاج إلى إضافة خادم Blossom واحد على الأقل لرفع ملفات الوسائط.',
     'Recommended blossom servers': 'خوادم Blossom الموصى بها',
     'Enter Blossom server URL': 'أدخل رابط خادم Blossom',
     Preferred: 'مفضّل',
 
     // Post Settings - Note Expiration
     'Default Note Expiration': 'انتهاء المنشور الافتراضي',
-    'Set the default expiration time for your notes (NIP-40)': 'حدد وقت الانتهاء الافتراضي لمنشوراتك (NIP-40)',
+    'Set the default expiration time for your notes (NIP-40)':
+      'حدد وقت الانتهاء الافتراضي لمنشوراتك (NIP-40)',
     Expires: 'ينتهي',
     Day: 'يوم',
     Week: 'أسبوع',
@@ -823,12 +882,15 @@ export default {
 
     // Post Settings - Default Reaction Emojis
     'Default Reaction Emojis': 'الرموز التعبيرية الافتراضية للتفاعل',
-    'Customize the emojis that appear in the quick-reaction bar on notes.': 'تخصيص الرموز التعبيرية التي تظهر في شريط التفاعل السريع على المنشورات.',
-    'Click an emoji to change it, or click the X to remove it. Maximum 10 emojis.': 'انقر على رمز تعبيري لتغييره، أو انقر على X لإزالته. 10 رموز تعبيرية كحد أقصى.',
+    'Customize the emojis that appear in the quick-reaction bar on notes.':
+      'تخصيص الرموز التعبيرية التي تظهر في شريط التفاعل السريع على المنشورات.',
+    'Click an emoji to change it, or click the X to remove it. Maximum 10 emojis.':
+      'انقر على رمز تعبيري لتغييره، أو انقر على X لإزالته. 10 رموز تعبيرية كحد أقصى.',
 
     // Post Settings - Custom Emojis
     'Custom Emojis': 'الرموز التعبيرية المخصصة',
-    'Create and manage custom emoji sets to use in your posts': 'أنشئ وأدر مجموعات الرموز التعبيرية المخصصة لاستخدامها في منشوراتك',
+    'Create and manage custom emoji sets to use in your posts':
+      'أنشئ وأدر مجموعات الرموز التعبيرية المخصصة لاستخدامها في منشوراتك',
     'Manage on Emojito': 'إدارة على Emojito',
 
     // Translation
@@ -843,9 +905,11 @@ export default {
     'Top up {n} sats': 'إعادة شحن {{n}} ساتوشي',
     'Minimum top up is {n} sats': 'الحد الأدنى للشحن هو {{n}} ساتوشي',
     'Reset API key': 'إعادة تعيين مفتاح API',
-    'Are you sure you want to reset your API key? This action cannot be undone.': 'هل أنت متأكد من إعادة تعيين مفتاح API؟ لا يمكن التراجع عن هذا الإجراء.',
+    'Are you sure you want to reset your API key? This action cannot be undone.':
+      'هل أنت متأكد من إعادة تعيين مفتاح API؟ لا يمكن التراجع عن هذا الإجراء.',
     Warning: 'تحذير',
-    'Your current API key will become invalid immediately, and any applications using it will stop working until you update them with the new key.': 'سيصبح مفتاح API الحالي غير صالح على الفور، وستتوقف أي تطبيقات تستخدمه عن العمل حتى تحديثها بالمفتاح الجديد.',
+    'Your current API key will become invalid immediately, and any applications using it will stop working until you update them with the new key.':
+      'سيصبح مفتاح API الحالي غير صالح على الفور، وستتوقف أي تطبيقات تستخدمه عن العمل حتى تحديثها بالمفتاح الجديد.',
     'Service address': 'عنوان الخدمة',
 
     // Backup & Sync
@@ -856,8 +920,10 @@ export default {
     'Platinum Sponsors': 'الرعاة البلاتينيون',
 
     // Reads (Long-form Articles)
-    'Please login to view reads from people you follow': 'يرجى تسجيل الدخول لعرض قراءات الأشخاص الذين تتابعهم',
-    'Follow some people to see their long-form articles here': 'تابع بعض الأشخاص لرؤية مقالاتهم الطويلة هنا',
+    'Please login to view reads from people you follow':
+      'يرجى تسجيل الدخول لعرض قراءات الأشخاص الذين تتابعهم',
+    'Follow some people to see their long-form articles here':
+      'تابع بعض الأشخاص لرؤية مقالاتهم الطويلة هنا',
     'No articles found': 'لم يتم العثور على مقالات',
     'Load More': 'تحميل المزيد',
     Article: 'مقال',
@@ -884,16 +950,21 @@ export default {
 
     // Widgets
     Widgets: 'الأدوات',
-    'Customize which widgets appear in your sidebar. Drag widgets to reorder them.': 'قم بتخصيص الأدوات التي تظهر في الشريط الجانبي. اسحب الأدوات لإعادة ترتيبها.',
+    'Customize which widgets appear in your sidebar. Drag widgets to reorder them.':
+      'قم بتخصيص الأدوات التي تظهر في الشريط الجانبي. اسحب الأدوات لإعادة ترتيبها.',
     'Sidebar Title': 'عنوان الشريط الجانبي',
-    'Customize the title displayed at the top of your widget sidebar': 'قم بتخصيص العنوان المعروض في أعلى الشريط الجانبي للأدوات',
+    'Customize the title displayed at the top of your widget sidebar':
+      'قم بتخصيص العنوان المعروض في أعلى الشريط الجانبي للأدوات',
     'Sidebar Icon': 'أيقونة الشريط الجانبي',
     'No icon selected': 'لم يتم اختيار أيقونة',
-    'Choose an icon to display next to your sidebar title': 'اختر أيقونة لعرضها بجوار عنوان الشريط الجانبي',
+    'Choose an icon to display next to your sidebar title':
+      'اختر أيقونة لعرضها بجوار عنوان الشريط الجانبي',
     'Hide widget titles': 'إخفاء عناوين الأدوات',
     'Hide Widget Titles': 'إخفاء عناوين الأدوات',
-    'Hide the title text in each widget to make them more compact': 'إخفاء نص العنوان في كل أداة لجعلها أكثر إحكاماً',
-    'Remove titles from all widgets for a cleaner look': 'إزالة العناوين من جميع الأدوات للحصول على مظهر أنظف',
+    'Hide the title text in each widget to make them more compact':
+      'إخفاء نص العنوان في كل أداة لجعلها أكثر إحكاماً',
+    'Remove titles from all widgets for a cleaner look':
+      'إزالة العناوين من جميع الأدوات للحصول على مظهر أنظف',
     'Widget Height': 'ارتفاع الأداة',
     'Choose icon': 'اختر أيقونة',
     'Remove icon': 'إزالة الأيقونة',
@@ -914,13 +985,16 @@ export default {
     'Display current Bitcoin block height': 'عرض ارتفاع كتلة البيتكوين الحالي',
     'Show sats mode': 'إظهار وضع الساتوشي',
     'Show Sats per Dollar': 'إظهار الساتوشي لكل دولار',
-    'Display sats per dollar instead of USD price': 'عرض الساتوشي لكل دولار بدلاً من السعر بالدولار',
+    'Display sats per dollar instead of USD price':
+      'عرض الساتوشي لكل دولار بدلاً من السعر بالدولار',
     'Bitcoin Ticker': 'مؤشر البيتكوين',
-    'Display real-time Bitcoin price from CoinGecko': 'عرض سعر البيتكوين في الوقت الفعلي من CoinGecko',
+    'Display real-time Bitcoin price from CoinGecko':
+      'عرض سعر البيتكوين في الوقت الفعلي من CoinGecko',
     'Trending Notes': 'الملاحظات الرائجة',
     'Display trending notes from across Nostr': 'عرض الملاحظات الرائجة من جميع أنحاء Nostr',
     'Invite Friends': 'دعوة الأصدقاء',
-    'Share your invite link and see who joined through you': 'شارك رابط الدعوة الخاص بك وشاهد من انضم من خلالك',
+    'Share your invite link and see who joined through you':
+      'شارك رابط الدعوة الخاص بك وشاهد من انضم من خلالك',
 
     // Misc UI
     'Lost in the void': 'ضائع في الفراغ',

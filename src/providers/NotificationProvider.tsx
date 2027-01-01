@@ -230,6 +230,8 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
     <NotificationContext.Provider
       value={{
         hasNewNotification: filteredNewNotifications.length > 0,
+        newNotificationCount:
+          filteredNewNotifications.length >= 10 ? '10+' : `${filteredNewNotifications.length}`,
         getNotificationsSeenAt,
         isNotificationRead,
         markNotificationAsRead

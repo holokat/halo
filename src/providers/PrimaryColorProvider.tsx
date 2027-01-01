@@ -37,11 +37,12 @@ export function PrimaryColorProvider({ children }: PrimaryColorProviderProps) {
     const colorConfig = PRIMARY_COLORS[color]
 
     const primaryValue = currentTheme === 'dark' ? colorConfig.dark : colorConfig.light
-    const foregroundValue = currentTheme === 'dark' ? colorConfig.foreground.dark : colorConfig.foreground.light
+    const foregroundValue =
+      currentTheme === 'dark' ? colorConfig.foreground.dark : colorConfig.foreground.light
 
     root.style.setProperty('--primary', primaryValue)
     root.style.setProperty('--primary-hover', colorConfig.hover)
-    root.style.setProperty('--ring', primaryValue)
+    root.style.setProperty('--highlight', primaryValue)
     root.style.setProperty('--primary-foreground', foregroundValue)
   }
 

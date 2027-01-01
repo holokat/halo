@@ -1,0 +1,90 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "halo",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "vite",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "5180",
+        "--strictPort"
+      ],
+      "port": 5180
+    },
+    {
+      "name": "halo-fast",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "vite",
+        "preview",
+        "--outDir",
+        "node_modules/.cache/halo-fast",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "5181",
+        "--strictPort"
+      ],
+      "port": 5181
+    },
+    {
+      "name": "anime-feed",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4177",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "prototypes/anime-feed"
+      ],
+      "port": 4177
+    },
+    {
+      "name": "clean-feed",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4178",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "prototypes/clean-feed"
+      ],
+      "port": 4178
+    },
+    {
+      "name": "dark-feed",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4179",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "prototypes/dark-feed"
+      ],
+      "port": 4179
+    },
+    {
+      "name": "film-feed",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4180",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "prototypes/film-feed"
+      ],
+      "port": 4180
+    }
+  ]
+}

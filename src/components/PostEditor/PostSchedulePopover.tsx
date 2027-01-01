@@ -1,5 +1,10 @@
-import { Button } from '@/components/ui/button'
-import { Drawer, DrawerContent, DrawerDescription, DrawerTitle, DrawerTrigger } from '@/components/ui/drawer'
+import {
+  Drawer,
+  DrawerContent,
+  DrawerDescription,
+  DrawerTitle,
+  DrawerTrigger
+} from '@/components/ui/drawer'
 import { Input } from '@/components/ui/input'
 import { toScheduledPostsSettings } from '@/lib/link'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -8,7 +13,6 @@ import { useSecondaryPage } from '@/PageManager'
 import { useScreenSize } from '@/providers/ScreenSizeProvider'
 import { TSignerType } from '@/types'
 import dayjs from 'dayjs'
-import { IconClock as Clock } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconClock'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -84,18 +88,9 @@ export default function PostSchedulePopover({
   const minDateValue = dayjs().format('YYYY-MM-DD')
 
   const button = (
-    <Button
-      variant="ghost"
-      size="icon"
-      title={scheduledFor ? t('Edit scheduled time') : t('Schedule post')}
-      className={cn(
-        'bg-foreground/5 hover:bg-foreground/10',
-        scheduledFor && 'bg-primary/12 text-primary hover:bg-primary/18 hover:text-primary',
-        buttonClassName
-      )}
-    >
-      <Clock />
-    </Button>
+    <button type="button" className={cn('q-w', buttonClassName)} data-on={!!scheduledFor}>
+      {scheduledFor ? formatScheduledDateTime(scheduledFor) : t('Later', { defaultValue: 'Later' })}
+    </button>
   )
 
   const handleDateChange = (dateValue: string) => {
@@ -104,7 +99,8 @@ export default function PostSchedulePopover({
       return
     }
 
-    const timeValue = formatTimeInputValue(scheduledFor) || dayjs().add(30, 'minute').format('HH:mm')
+    const timeValue =
+      formatTimeInputValue(scheduledFor) || dayjs().add(30, 'minute').format('HH:mm')
     onScheduledForChange(parseDateAndTimeInputValue(dateValue, timeValue))
   }
 
@@ -114,102 +110,99 @@ export default function PostSchedulePopover({
     onScheduledForChange(parseDateAndTimeInputValue(dateValue, timeValue))
   }
 
+  const viewQueue = () => {
+    setOpen(false)
+    window.setTimeout(() => {
+      if (onViewQueue) {
+        onViewQueue()
+        return
+      }
+      push(toScheduledPostsSettings())
+    }, 0)
+  }
+
+  const content = (
+    <div className="grid gap-4">
+      <p>
+        {t(
+          'Halo has to be open to send it. If it is closed, the note goes out when you come back.',
+          {
+            defaultValue:
+              'Halo has to be open to send it. If it is closed, the note goes out when you come back.'
+          }
+        )}{' '}
+        {signerType === 'nip-07' &&
+          t('Your signer may still ask you to approve when it is time to send.')}
+      </p>
+      {isSmallScreen ? (
+        <div className="grid grid-cols-2 gap-3">
+          <Input
+            type="date"
+            min={minDateValue}
+            value={formatDateInputValue(scheduledFor)}
+            onChange={(event) => handleDateChange(event.target.value)}
+            aria-label={t('Schedule date')}
+          />
+          <Input
+            type="time"
+            value={formatTimeInputValue(scheduledFor)}
+            onChange={(event) => handleTimeChange(event.target.value)}
+            aria-label={t('Schedule time')}
+            disabled={!scheduledFor}
+          />
+        </div>
+      ) : (
+        <Input
+          type="datetime-local"
+          min={minValue}
+          value={formatDateTimeInputValue(scheduledFor)}
+          onChange={(event) => onScheduledForChange(parseDateTimeInputValue(event.target.value))}
+          aria-label={t('Schedule time')}
+        />
+      )}
+      <div className="q-row mt-0">
+        {quickOptions.map((option) => (
+          <button
+            key={option.label}
+            type="button"
+            className="q-w"
+            data-on={scheduledFor === option.timestamp}
+            onClick={() => onScheduledForChange(option.timestamp)}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+      <div className="q-row mt-0">
+        {scheduledFor && (
+          <button type="button" className="q-act" onClick={() => setOpen(false)}>
+            {t('Done', { defaultValue: 'Done' })}
+          </button>
+        )}
+        {scheduledFor && (
+          <button type="button" className="q-w" onClick={() => onScheduledForChange(null)}>
+            {t('Send now instead', { defaultValue: 'Send now instead' })}
+          </button>
+        )}
+        <button type="button" className="q-word" onClick={viewQueue}>
+          {t('Scheduled notes', { defaultValue: 'Scheduled notes' })}
+        </button>
+      </div>
+    </div>
+  )
+
   if (isSmallScreen) {
     return (
       <Drawer open={open} onOpenChange={setOpen} shouldScaleBackground={false}>
         <DrawerTrigger asChild>{button}</DrawerTrigger>
-        <DrawerContent className="max-h-[85dvh] bg-background">
-          <DrawerTitle className="px-4 text-base">{t('Schedule post')}</DrawerTitle>
+        <DrawerContent className="max-h-[85dvh]">
+          <DrawerTitle className="q-title-sm px-6">
+            {t('Send it later', { defaultValue: 'Send it later' })}
+          </DrawerTitle>
           <DrawerDescription className="sr-only">
             {t('Pick a date and time to schedule your post')}
           </DrawerDescription>
-          <div className="space-y-4 px-4 pb-[max(env(safe-area-inset-bottom),1rem)] pt-1">
-            <p className="text-xs leading-5 text-muted-foreground">
-              {t(
-                'Scheduled notes publish locally from this browser when this account is active. If Halo is closed, they send the next time you reopen it.'
-              )}
-            </p>
-
-            <div className="grid gap-2">
-              <div className="grid grid-cols-2 gap-2">
-                <Input
-                  type="date"
-                  min={minDateValue}
-                  value={formatDateInputValue(scheduledFor)}
-                  onChange={(event) => handleDateChange(event.target.value)}
-                  aria-label={t('Schedule date')}
-                  className="h-10 text-sm"
-                />
-                <Input
-                  type="time"
-                  value={formatTimeInputValue(scheduledFor)}
-                  onChange={(event) => handleTimeChange(event.target.value)}
-                  aria-label={t('Schedule time')}
-                  className="h-10 text-sm"
-                  disabled={!scheduledFor}
-                />
-              </div>
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              {quickOptions.map((option) => (
-                <Button
-                  key={option.label}
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => onScheduledForChange(option.timestamp)}
-                >
-                  {option.label}
-                </Button>
-              ))}
-            </div>
-
-            {scheduledFor && (
-              <div className="rounded-lg border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
-                {t('Scheduled for {{time}}', {
-                  time: formatScheduledDateTime(scheduledFor)
-                })}
-              </div>
-            )}
-
-            <div className="flex items-center justify-between gap-3">
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="h-8 px-0 text-xs text-muted-foreground"
-                onClick={() => {
-                  setOpen(false)
-                  window.setTimeout(() => {
-                    if (onViewQueue) {
-                      onViewQueue()
-                      return
-                    }
-                    push(toScheduledPostsSettings())
-                  }, 0)
-                }}
-              >
-                {t('View queue', { defaultValue: 'View queue' })}
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="h-8 px-0 text-xs text-muted-foreground"
-                onClick={() => onScheduledForChange(null)}
-                disabled={!scheduledFor}
-              >
-                {t('Clear')}
-              </Button>
-            </div>
-
-            {signerType === 'nip-07' && (
-              <p className="text-[11px] leading-4 text-muted-foreground">
-                {t('Your signer may still ask you to approve when it is time to send.')}
-              </p>
-            )}
-          </div>
+          <div className="px-6 pb-[max(env(safe-area-inset-bottom),1.5rem)] pt-2">{content}</div>
         </DrawerContent>
       </Drawer>
     )
@@ -218,82 +211,11 @@ export default function PostSchedulePopover({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>{button}</PopoverTrigger>
-      <PopoverContent align="start" side="top" className="w-80 space-y-3">
-        <div className="space-y-1">
-          <div className="text-sm font-medium">{t('Schedule post')}</div>
-          <p className="text-xs leading-5 text-muted-foreground">
-            {t(
-              'Scheduled notes publish locally from this browser when this account is active. If Halo is closed, they send the next time you reopen it.'
-            )}
-          </p>
+      <PopoverContent align="start" side="top" className="w-96 p-6">
+        <div className="q-title-sm mb-2">
+          {t('Send it later', { defaultValue: 'Send it later' })}
         </div>
-
-        <Input
-          type="datetime-local"
-          min={minValue}
-          value={formatDateTimeInputValue(scheduledFor)}
-          onChange={(event) => onScheduledForChange(parseDateTimeInputValue(event.target.value))}
-        />
-
-        <div className="flex flex-wrap gap-2">
-          {quickOptions.map((option) => (
-            <Button
-              key={option.label}
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => onScheduledForChange(option.timestamp)}
-            >
-              {option.label}
-            </Button>
-          ))}
-        </div>
-
-        {scheduledFor && (
-          <div className="rounded-lg border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
-            {t('Scheduled for {{time}}', {
-              time: formatScheduledDateTime(scheduledFor)
-            })}
-          </div>
-        )}
-
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="h-7 px-0 text-xs text-muted-foreground"
-              onClick={() => {
-                setOpen(false)
-                window.setTimeout(() => {
-                  if (onViewQueue) {
-                    onViewQueue()
-                    return
-                  }
-                  push(toScheduledPostsSettings())
-                }, 0)
-              }}
-            >
-              {t('View queue', { defaultValue: 'View queue' })}
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="h-7 px-0 text-xs text-muted-foreground"
-              onClick={() => onScheduledForChange(null)}
-              disabled={!scheduledFor}
-            >
-              {t('Clear')}
-            </Button>
-          </div>
-          {signerType === 'nip-07' && (
-            <p className="text-right text-[11px] leading-4 text-muted-foreground">
-              {t('Your signer may still ask you to approve when it is time to send.')}
-            </p>
-          )}
-        </div>
+        {content}
       </PopoverContent>
     </Popover>
   )

@@ -42,8 +42,8 @@ export default function FavoriteRelayList({ hideTitle = false }: { hideTitle?: b
   }
 
   return (
-    <div className="space-y-2">
-      {!hideTitle && <div className="text-muted-foreground font-semibold select-none">{t('Relays')}</div>}
+    <div>
+      {!hideTitle && <div className="text-muted-foreground">{t('Relays')}</div>}
       <DndContext
         sensors={sensors}
         collisionDetection={closestCenter}
@@ -51,7 +51,7 @@ export default function FavoriteRelayList({ hideTitle = false }: { hideTitle?: b
         modifiers={[restrictToVerticalAxis, restrictToParentElement]}
       >
         <SortableContext items={favoriteRelays} strategy={verticalListSortingStrategy}>
-          <div className="grid gap-2">
+          <div>
             {favoriteRelays.map((relay) => (
               <RelayItem key={relay} relay={relay} />
             ))}

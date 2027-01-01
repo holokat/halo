@@ -39,6 +39,7 @@ export function useNSpamEventPartition(
   const partition = useMemo(() => {
     void scoreRevision
     return partitionAuthorSpam(events, {
+      checkContent: true,
       currentPubkey,
       enabled,
       followedPubkeys,

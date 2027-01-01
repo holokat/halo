@@ -27,15 +27,18 @@ export default function AddNewRelaySet() {
   }
 
   return (
-    <div className="space-y-1">
-      <div className="flex gap-2 items-center">
+    <div className="mt-3">
+      <div className="flex gap-3">
         <Input
-          placeholder={t('Add a new relay set')}
+          placeholder={t('Name a new group', { defaultValue: 'Name a new group' })}
+          aria-label={t('Name a new group', { defaultValue: 'Name a new group' })}
           value={newRelaySetName}
           onChange={handleNewRelaySetNameChange}
           onKeyDown={handleNewRelaySetNameKeyDown}
         />
-        <Button onClick={saveRelaySet}>{t('Add')}</Button>
+        <Button variant="secondary" onClick={saveRelaySet}>
+          {t('Add')}
+        </Button>
       </div>
     </div>
   )

@@ -12,7 +12,7 @@ export default function DrawerMenuItem({
   onClick?: (e: React.MouseEvent) => void
 }) {
   return (
-    <DrawerClose className="w-full">
+    <DrawerClose asChild>
       <Button
         onClick={onClick}
         className={cn('w-full p-6 justify-start text-lg gap-4 [&_svg]:size-5', className)}

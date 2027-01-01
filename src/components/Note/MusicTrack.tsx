@@ -1,14 +1,9 @@
-import { Button } from '@/components/ui/button'
 import { Slider } from '@/components/ui/slider'
 import { cn } from '@/lib/utils'
 import mediaManager from '@/services/media-manager.service'
 import { Event } from 'nostr-tools'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { IconMinimize as Minimize2 } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconMinimize'
-import { IconAudio as Music2 } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconAudio'
-import { IconPause as Pause } from '@central-icons-react/round-filled-radius-2-stroke-1.5/IconPause'
-import { IconPlay as Play } from '@central-icons-react/round-filled-radius-2-stroke-1.5/IconPlay'
 import ExternalLink from '../ExternalLink'
 import Image from '../Image'
 
@@ -36,10 +31,8 @@ export default function MusicTrack({ event, className }: MusicTrackProps) {
   const image = getTag('image')
   const artist = getTag('artist')
   const album = getTag('album')
-  const trackNumber = getTag('track_number')
   const released = getTag('released')
   const durationTag = getTag('duration')
-  const format = getTag('format')
 
   useEffect(() => {
     const audio = audioRef.current
@@ -139,93 +132,48 @@ export default function MusicTrack({ event, className }: MusicTrackProps) {
     <div ref={containerRef} className={className}>
       <audio ref={audioRef} src={url} preload="metadata" onError={() => setError(true)} />
 
-      <div className="flex gap-4">
-        {/* Album Art */}
-        <div className="shrink-0">
-          {image && image.trim() ? (
-            <Image
-              image={{ url: image, pubkey: event.pubkey }}
-              alt={title}
-              className="w-24 h-24 object-cover"
-              style={{ borderRadius: 'var(--media-radius, 12px)' }}
-            />
-          ) : (
-            <div className="w-24 h-24 bg-muted flex items-center justify-center" style={{ borderRadius: 'var(--media-radius, 12px)' }}>
-              <Music2 className="w-12 h-12 text-muted-foreground" />
+      <div className="q-audio" onClick={(e) => e.stopPropagation()}>
+        {image && image.trim() && (
+          <Image
+            image={{ url: image, pubkey: event.pubkey }}
+            alt=""
+            className="size-20 flex-none rounded-lg object-cover"
+          />
+        )}
+        <div className="min-w-0 flex-1">
+          <div className="truncate font-medium">{title}</div>
+          {(artist || album) && (
+            <div className="truncate text-muted-foreground">
+              {[artist, album, released?.split('-')[0]].filter(Boolean).join(', ')}
             </div>
           )}
-        </div>
-
-        {/* Track Info */}
-        <div className="flex-1 flex flex-col justify-between min-w-0">
-          <div>
-            <h3 className="font-semibold truncate">{title}</h3>
-            {artist && (
-              <p className="text-sm text-muted-foreground truncate">{artist}</p>
-            )}
-            {album && (
-              <p className="text-xs text-muted-foreground truncate">
-                {album}
-                {trackNumber && ` • Track ${trackNumber}`}
-                {released && ` • ${released.split('-')[0]}`}
-              </p>
-            )}
-            {format && (
-              <p className="text-xs text-muted-foreground uppercase mt-1">
-                {format}
-                {durationTag && ` • ${formatTime(parseInt(durationTag))}`}
-              </p>
-            )}
-          </div>
-
-          {/* Controls */}
-          <div className="flex items-center gap-2 mt-2">
-            {/* Play/Pause Button */}
-            <Button
-              size="icon"
-              variant="outline"
-              className="rounded-full shrink-0 h-10 w-10"
-              onClick={(e) => {
-                e.stopPropagation()
-                togglePlay()
-              }}
-            >
-              {isPlaying ? (
-                <Pause className="h-4 w-4" />
-              ) : (
-                <Play className="h-4 w-4" />
-              )}
-            </Button>
-
-            {/* Progress Bar */}
-            <div className="flex-1" onClick={(e) => e.stopPropagation()}>
-              <Slider
-                value={[currentTime]}
-                max={duration || 100}
-                step={1}
-                onValueChange={handleSeek}
-                hideThumb
-                enableHoverAnimation
-              />
-            </div>
-
-            {/* Time Display */}
-            <div className="text-xs font-mono text-muted-foreground shrink-0 whitespace-nowrap">
-              {formatTime(currentTime)} / {formatTime(duration)}
-            </div>
-
-            {/* Minimize Button */}
-            <Button
-              variant="ghost"
-              size="icon"
-              className="rounded-full shrink-0 h-10 w-10 text-muted-foreground"
-              onClick={(e) => {
-                e.stopPropagation()
+          <Slider
+            aria-label={t('Position', { defaultValue: 'Position' })}
+            className="mt-2 h-4"
+            value={[currentTime]}
+            max={duration || 100}
+            step={1}
+            onValueChange={handleSeek}
+            hideThumb
+          />
+          <div className="q-row mt-0">
+            <button type="button" className="q-word" onClick={togglePlay}>
+              {isPlaying
+                ? t('Pause', { defaultValue: 'Pause' })
+                : t('Play', { defaultValue: 'Play' })}
+            </button>
+            <span className="tabular-nums">
+              {formatTime(currentTime)} / {formatTime(duration || parseInt(durationTag ?? ''))}
+            </span>
+            <button
+              type="button"
+              className="q-w"
+              onClick={() =>
                 mediaManager.playAudioBackground(url, audioRef.current?.currentTime || 0)
-              }}
+              }
             >
-              <Minimize2 className="h-4 w-4" />
-            </Button>
+              {t('Keep playing while I read', { defaultValue: 'Keep playing while I read' })}
+            </button>
           </div>
         </div>
       </div>

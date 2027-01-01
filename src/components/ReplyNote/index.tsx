@@ -1,22 +1,16 @@
 import { useSecondaryPage } from '@/PageManager'
-import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { isMentioningMutedUsers, hasMedia } from '@/lib/event'
+import { isMentioningMutedUsers } from '@/lib/event'
 import { toNote } from '@/lib/link'
 import { useContentPolicy } from '@/providers/ContentPolicyProvider'
 import { useMuteList } from '@/providers/MuteListProvider'
-import { useScreenSize } from '@/providers/ScreenSizeProvider'
-import { useTextOnlyMode } from '@/providers/TextOnlyModeProvider'
+import { useNostr } from '@/providers/NostrProvider'
 import { Event } from 'nostr-tools'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { IconPin as Pin } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconPin'
-import { cn } from '@/lib/utils'
-import ClientTag from '../ClientTag'
-import Collapsible from '../Collapsible'
 import Content from '../Content'
 import { FormattedTimestamp } from '../FormattedTimestamp'
-import NoteOptions from '../NoteOptions'
+import MarginWrite from '../Margin/MarginWrite'
 import NoteStats from '../NoteStats'
 import ParentNotePreview from '../ParentNotePreview'
 import UserAvatar from '../UserAvatar'
@@ -26,22 +20,27 @@ export default function ReplyNote({
   event,
   parentEventId,
   onClickParent = () => {},
+  onClick,
   highlight = false,
-  isPinned = false
+  isPinned = false,
+  preview = false
 }: {
   event: Event
   parentEventId?: string
   onClickParent?: () => void
+  onClick?: () => void
   highlight?: boolean
   isPinned?: boolean
+  /** The one reply shown before a conversation is opened. */
+  preview?: boolean
 }) {
   const { t } = useTranslation()
-  const { isSmallScreen } = useScreenSize()
   const { push } = useSecondaryPage()
+  const { checkLogin } = useNostr()
   const { mutePubkeySet } = useMuteList()
   const { hideContentMentioningMutedUsers } = useContentPolicy()
-  const { textOnlyMode } = useTextOnlyMode()
   const [showMuted, setShowMuted] = useState(false)
+  const [writing, setWriting] = useState(false)
   const show = useMemo(() => {
     if (showMuted) {
       return true
@@ -57,87 +56,59 @@ export default function ReplyNote({
 
   return (
     <div
-      className={`pb-3 border-b transition-colors duration-500 clickable ${highlight ? 'bg-primary/50' : ''} ${isPinned ? 'bg-primary/10' : ''}`}
-      onClick={() => push(toNote(event))}
+      className="qm-r"
+      data-hot={highlight}
+      onClick={(e) => {
+        if ((e.target as HTMLElement).closest('button, a, form')) return
+        if (!window.getSelection()?.isCollapsed) return
+        e.stopPropagation()
+        if (onClick) onClick()
+        else push(toNote(event))
+      }}
     >
-      <Collapsible hasMedia={hasMedia(event)}>
-        {isPinned && (
-          <div className="flex items-center gap-1.5 px-4 pt-2 text-xs text-primary font-medium">
-            <Pin className="size-3.5" />
-            <span>{t('Pinned')}</span>
-          </div>
-        )}
-        <div className="flex space-x-2 items-start px-4 pt-3">
-          <UserAvatar userId={event.pubkey} size="medium" className="shrink-0 mt-0.5" />
-          <div className="w-full overflow-hidden">
-            <div className="flex items-start justify-between gap-2">
-              <div className="flex-1 w-0">
-                <div className="flex gap-1 items-center">
-                  <Username
-                    userId={event.pubkey}
-                    className="text-sm font-semibold text-muted-foreground hover:text-foreground truncate"
-                    skeletonClassName="h-3"
-                  />
-                  <ClientTag event={event} />
-                </div>
-                <div className="flex items-center gap-1 text-sm text-muted-foreground">
-                  <FormattedTimestamp
-                    timestamp={event.created_at}
-                    className="shrink-0"
-                    short={isSmallScreen}
-                  />
-                </div>
-              </div>
-              <div className="flex items-center shrink-0">
-                <NoteOptions event={event} className="shrink-0 [&_svg]:size-5" />
-              </div>
-            </div>
-            {parentEventId && (
-              <ParentNotePreview
-                className="mt-2"
-                eventId={parentEventId}
-                onClick={(e) => {
-                  e.stopPropagation()
-                  onClickParent()
-                }}
-              />
-            )}
-            {show ? (
-              <Content className="mt-2" event={event} />
-            ) : (
-              <Button
-                variant="outline"
-                className="text-muted-foreground font-medium mt-2"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  setShowMuted(true)
-                }}
-              >
-                {t('Temporarily display this reply')}
-              </Button>
-            )}
-          </div>
+      <UserAvatar userId={event.pubkey} className="q-face size-[--face]" />
+      <div className="min-w-0">
+        <div className="qm-n">
+          <Username userId={event.pubkey} className="qn-name" skeletonClassName="h-3" />
+          {parentEventId && (
+            <ParentNotePreview
+              brief
+              eventId={parentEventId}
+              onClick={(e) => {
+                e.stopPropagation()
+                onClickParent()
+              }}
+            />
+          )}
+          <FormattedTimestamp timestamp={event.created_at} className="shrink-0" short />
+          {isPinned && <span className="shrink-0">{t('Pinned')}</span>}
         </div>
-      </Collapsible>
-      {show && <NoteStats className={cn(textOnlyMode ? "ml-4" : "ml-14 pl-1", "mr-4 mt-2")} event={event} displayTopLikes />}
+        {show ? (
+          <div className="qm-t">
+            <Content event={event} clip />
+          </div>
+        ) : (
+          <button type="button" className="q-w" onClick={() => setShowMuted(true)}>
+            {t('Temporarily display this reply')}
+          </button>
+        )}
+        {show && !preview && (
+          <NoteStats event={event} small onReply={() => void checkLogin(() => setWriting(true))} />
+        )}
+        {writing && <MarginWrite event={event} onDone={() => setWriting(false)} />}
+      </div>
     </div>
   )
 }
 
 export function ReplyNoteSkeleton() {
   return (
-    <div className="px-4 py-3 flex items-start space-x-2 w-full">
-      <Skeleton className="w-9 h-9 rounded-full shrink-0 mt-0.5" />
-      <div className="w-full">
-        <div className="py-1">
-          <Skeleton className="h-3 w-16" />
-        </div>
-        <div className="my-1">
-          <Skeleton className="w-full h-4 my-1 mt-2" />
-        </div>
-        <div className="my-1">
-          <Skeleton className="w-2/3 h-4 my-1" />
-        </div>
+    <div className="qm-r">
+      <Skeleton className="size-[--face] rounded-full" />
+      <div className="grid content-start gap-2 pt-1">
+        <Skeleton className="h-3 w-24" />
+        <Skeleton className="h-4 w-full" />
+        <Skeleton className="h-4 w-2/3" />
       </div>
     </div>
   )

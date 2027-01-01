@@ -1,24 +1,22 @@
-import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
-import { IconArrowRotateLeftRight as RefreshCcw } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconArrowRotateLeftRight'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 export function RefreshButton({ onClick }: { onClick: () => void }) {
+  const { t } = useTranslation()
   const [refreshing, setRefreshing] = useState(false)
 
   return (
-    <Button
-      variant="ghost"
-      size="titlebar-icon"
+    <button
+      type="button"
+      className="q-w"
       disabled={refreshing}
       onClick={() => {
         setRefreshing(true)
         onClick()
         setTimeout(() => setRefreshing(false), 500)
       }}
-      className="focus:text-foreground [&_svg]:size-4"
     >
-      <RefreshCcw className={cn(refreshing ? 'animate-spin' : '')} />
-    </Button>
+      {t('Refresh', { defaultValue: 'Refresh' })}
+    </button>
   )
 }

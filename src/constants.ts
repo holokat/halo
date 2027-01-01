@@ -248,11 +248,11 @@ export const DEFAULT_TITLE_FONT_SIZE = 15
 export const LOGO_FONT_SIZES = [16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40] as const
 export const DEFAULT_LOGO_FONT_SIZE = 24
 
-// Available font families for the application
+// The typeface notes and articles are set in. The interface itself is always Geist.
 export const FONT_FAMILIES = {
   DEFAULT: {
-    name: 'Inter',
-    value: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
+    name: 'Newsreader',
+    value: 'Newsreader, Georgia, serif'
   },
   SYSTEM: {
     name: 'System',
@@ -300,10 +300,10 @@ export const FONT_FAMILIES = {
   }
 } as const
 
-export const DEFAULT_FONT_FAMILY = 'DEFAULT' // Inter
+export const DEFAULT_FONT_FAMILY = 'DEFAULT' // Newsreader
 
 export const BUTTON_RADIUS_VALUES = [0, 2, 4, 6, 8, 12, 16, 9999] as const
-export const DEFAULT_BUTTON_RADIUS = 9999 // Fully rounded
+export const DEFAULT_BUTTON_RADIUS = 8
 
 export const POST_BUTTON_STYLE = {
   FILLED: 'filled',
@@ -313,12 +313,19 @@ export const POST_BUTTON_STYLE = {
 export const DEFAULT_POST_BUTTON_STYLE = 'filled' // Filled
 
 export const CARD_RADIUS_VALUES = [0, 4, 8, 12, 16, 20, 24] as const
-export const DEFAULT_CARD_RADIUS = 20
+export const DEFAULT_CARD_RADIUS = 12
 
 export const MEDIA_RADIUS_VALUES = [0, 4, 8, 12, 16, 20, 24] as const
-export const DEFAULT_MEDIA_RADIUS = 12
+export const DEFAULT_MEDIA_RADIUS = 0
 
 export const PRIMARY_COLORS = {
+  PENCIL: {
+    name: 'Pencil red',
+    light: '8 78% 50%',
+    dark: '8 100% 67%',
+    hover: '8 100% 74%',
+    foreground: { light: '0 0% 100%', dark: '240 4% 4.5%' }
+  },
   RED: {
     name: 'Red',
     light: '0 72% 51%',
@@ -440,7 +447,7 @@ export const PRIMARY_COLORS = {
   }
 } as const
 
-export const DEFAULT_PRIMARY_COLOR = 'ORANGE'
+export const DEFAULT_PRIMARY_COLOR = 'PENCIL'
 
 export const MAX_PINNED_NOTES = 10
 
@@ -459,7 +466,7 @@ export const DECK_VIEW_MODE = {
 
 export const DEFAULT_DECK_VIEW_MODE = 'standard'
 
-export const DEFAULT_PAGE_THEME = 'pure-black'
+export const DEFAULT_PAGE_THEME = 'default'
 
 export const MEDIA_STYLE = {
   DEFAULT: 'default',

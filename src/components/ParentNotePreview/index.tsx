@@ -1,51 +1,56 @@
-import { Skeleton } from '@/components/ui/skeleton'
 import { useFetchEvent } from '@/hooks'
 import { cn } from '@/lib/utils'
 import { useTranslation } from 'react-i18next'
 import ContentPreview from '../ContentPreview'
-import UserAvatar from '../UserAvatar'
+import { SimpleUsername } from '../Username'
 
+/** Says who a note is answering, and what they said. */
 export default function ParentNotePreview({
   eventId,
   className,
-  onClick
+  onClick,
+  brief = false
 }: {
   eventId: string
   className?: string
-  onClick?: React.MouseEventHandler<HTMLDivElement> | undefined
+  onClick?: React.MouseEventHandler<HTMLElement> | undefined
+  /** Only the name, for replies already sitting under the note they answer. */
+  brief?: boolean
 }) {
   const { t } = useTranslation()
   const { event, isFetching } = useFetchEvent(eventId)
 
-  if (isFetching) {
-    return (
-      <div
-        className={cn(
-          'flex gap-1 items-center text-sm rounded-full px-2 bg-muted w-44 max-w-full text-muted-foreground',
-          className
-        )}
+  if (brief) {
+    return event ? (
+      <button
+        type="button"
+        className={cn('truncate hover:text-foreground', className)}
+        onClick={onClick}
       >
-        <div className="shrink-0">{t('reply to')}</div>
-        <Skeleton className="w-4 h-4 rounded-full" />
-        <div className="py-1 flex-1">
-          <Skeleton className="h-3" />
-        </div>
+        {t('to', { defaultValue: 'to' })}{' '}
+        <SimpleUsername userId={event.pubkey} className="inline" />
+      </button>
+    ) : null
+  }
+
+  if (!event) {
+    return (
+      <div className={cn('qn-to', className)}>
+        {isFetching
+          ? t('Replying to a note', { defaultValue: 'Replying to a note' })
+          : t('Replying to a note that can’t be found', {
+              defaultValue: 'Replying to a note that can’t be found'
+            })}
       </div>
     )
   }
 
   return (
-    <div
-      className={cn(
-        'flex gap-1 items-center text-sm rounded-full px-2 bg-muted w-fit max-w-full text-muted-foreground',
-        event && 'hover:text-foreground cursor-pointer',
-        className
-      )}
-      onClick={event ? onClick : undefined}
-    >
-      <div className="shrink-0">{t('reply to')}</div>
-      {event && <UserAvatar className="shrink-0" userId={event.pubkey} size="tiny" />}
-      <ContentPreview className="truncate" event={event} />
+    <div className={cn('qn-to', className)} data-open="true" onClick={onClick}>
+      {t('Replying to', { defaultValue: 'Replying to' })}{' '}
+      <SimpleUsername userId={event.pubkey} className="inline" />
+      {': '}
+      <ContentPreview className="inline" event={event} />
     </div>
   )
 }

@@ -1,12 +1,12 @@
-import { useSecondaryPage } from '@/PageManager'
-import { Badge } from '@/components/ui/badge'
-import { useFetchRelayInfo, useFetchRelayList } from '@/hooks'
+import SaveRelayDropdownMenu from '@/components/SaveRelayDropdownMenu'
+import { simplifyUrl } from '@/lib/url'
+import { SecondaryPageLink } from '@/PageManager'
+import { useFetchRelayList } from '@/hooks'
 import { toRelay } from '@/lib/link'
 import { userIdToPubkey } from '@/lib/pubkey'
 import { TMailboxRelay } from '@/types'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import RelaySimpleInfo from '../RelaySimpleInfo'
 import RelayHealthBadge from '../RelayHealthBadge'
 
 export default function OthersRelayList({ userId }: { userId: string }) {
@@ -15,11 +15,23 @@ export default function OthersRelayList({ userId }: { userId: string }) {
   const { relayList, isFetching } = useFetchRelayList(pubkey)
 
   if (isFetching) {
-    return <div className="text-center text-sm text-muted-foreground">{t('loading...')}</div>
+    return (
+      <p className="text-muted-foreground" role="status">
+        {t('loading...')}
+      </p>
+    )
+  }
+
+  if (relayList.originalRelays.length === 0) {
+    return (
+      <p className="q-end">
+        {t('No relays listed yet.', { defaultValue: 'No relays listed yet.' })}
+      </p>
+    )
   }
 
   return (
-    <div className="space-y-4">
+    <div>
       {relayList.originalRelays.map((relay, index) => (
         <RelayItem key={`read-${relay.url}-${index}`} relay={relay} />
       ))}
@@ -29,25 +41,25 @@ export default function OthersRelayList({ userId }: { userId: string }) {
 
 function RelayItem({ relay }: { relay: TMailboxRelay }) {
   const { t } = useTranslation()
-  const { push } = useSecondaryPage()
-  const { relayInfo } = useFetchRelayInfo(relay.url)
   const { url, scope } = relay
 
   return (
-    <div className="p-4 rounded-lg border clickable space-y-2" onClick={() => push(toRelay(url))}>
-      <RelaySimpleInfo relayInfo={relayInfo} showPinButton />
-      <div className="flex items-center justify-between">
-        <div className="flex gap-2">
-          {['both', 'read'].includes(scope) && (
-            <Badge className="bg-blue-400 hover:bg-blue-400/80">{t('Read')}</Badge>
-          )}
-          {['both', 'write'].includes(scope) && (
-            <Badge className="bg-green-400 hover:bg-green-400/80">{t('Write')}</Badge>
-          )}
-        </div>
-        <div onClick={(e) => e.stopPropagation()}>
-          <RelayHealthBadge url={url} />
-        </div>
+    <div className="q-line">
+      <span>
+        <SecondaryPageLink to={toRelay(url)} className="hover:underline">
+          {simplifyUrl(url)}
+        </SecondaryPageLink>
+        <span className="block text-muted-foreground">
+          {scope === 'both'
+            ? t('Reads and posts here', { defaultValue: 'Reads and posts here' })
+            : scope === 'read'
+              ? t('Reads here', { defaultValue: 'Reads here' })
+              : t('Posts here', { defaultValue: 'Posts here' })}
+        </span>
+      </span>
+      <div className="q-row">
+        <RelayHealthBadge url={url} />
+        <SaveRelayDropdownMenu urls={[url]} />
       </div>
     </div>
   )

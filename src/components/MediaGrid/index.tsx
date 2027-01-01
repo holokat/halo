@@ -1,6 +1,5 @@
-import { IconPlay } from '@central-icons-react/round-filled-radius-2-stroke-1.5/IconPlay'
+import { openCinema, rememberReel, type TReel } from '@/components/Cinema/store'
 import { extractMediaUrls, hasMedia } from '@/lib/event'
-import useModalRegistration from '@/hooks/useModalRegistration'
 import { Event } from 'nostr-tools'
 import {
   forwardRef,
@@ -12,22 +11,26 @@ import {
   useState
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import Lightbox from 'yet-another-react-lightbox'
-import Zoom from 'yet-another-react-lightbox/plugins/zoom'
-import Video from 'yet-another-react-lightbox/plugins/video'
-import { createPortal } from 'react-dom'
-import { randomString } from '@/lib/random'
 import { filterSpamMarkedEvents } from '@/lib/spam-filter'
 import { TFeedSubRequest } from '@/types'
 import client from '@/services/client.service'
 import { useSpamFilter } from '@/providers/SpamFilterProvider'
-import { lightboxRender } from '@/components/icons/lightbox'
 
 interface MediaItem {
   url: string
   type: 'image' | 'video'
-  eventId: string
-  createdAt: number
+  event: Event
+}
+
+function reelOf(event: Event): TReel {
+  const { images, videos } = extractMediaUrls(event)
+  return {
+    event,
+    photos: [
+      ...images.map((url) => ({ url, pubkey: event.pubkey })),
+      ...videos.map((url) => ({ url, pubkey: event.pubkey, video: true }))
+    ]
+  }
 }
 
 export type TMediaGridRef = {
@@ -41,8 +44,6 @@ const MediaGrid = forwardRef(({ subRequests }: { subRequests?: TFeedSubRequest[]
   const { t } = useTranslation()
   const { markedPubkeys } = useSpamFilter()
   const [events, setEvents] = useState<Event[]>([])
-  const [lightboxIndex, setLightboxIndex] = useState(-1)
-  const lightboxId = useMemo(() => `media-grid-lightbox-${randomString()}`, [])
   const topRef = useRef<HTMLDivElement | null>(null)
   const [isLoading, setIsLoading] = useState(false)
 
@@ -64,8 +65,7 @@ const MediaGrid = forwardRef(({ subRequests }: { subRequests?: TFeedSubRequest[]
           items.push({
             url,
             type: 'image',
-            eventId: evt.id,
-            createdAt: evt.created_at
+            event: evt
           })
         }
       })
@@ -76,8 +76,7 @@ const MediaGrid = forwardRef(({ subRequests }: { subRequests?: TFeedSubRequest[]
           items.push({
             url,
             type: 'video',
-            eventId: evt.id,
-            createdAt: evt.created_at
+            event: evt
           })
         }
       })
@@ -85,18 +84,6 @@ const MediaGrid = forwardRef(({ subRequests }: { subRequests?: TFeedSubRequest[]
 
     return items
   }, [events, markedPubkeys])
-
-  const lightboxSlides = useMemo(() => {
-    return mediaItems.map((item) => {
-      if (item.type === 'video') {
-        return {
-          type: 'video' as const,
-          sources: [{ src: item.url, type: 'video/mp4' }]
-        }
-      }
-      return { src: item.url }
-    })
-  }, [mediaItems])
 
   const scrollToTop = useCallback((behavior: ScrollBehavior = 'instant') => {
     setTimeout(() => {
@@ -161,26 +148,19 @@ const MediaGrid = forwardRef(({ subRequests }: { subRequests?: TFeedSubRequest[]
     }
   }, [subRequests])
 
-  useModalRegistration(lightboxId, lightboxIndex >= 0, () => {
-    setLightboxIndex(-1)
-  })
-
-  const handleMediaClick = (index: number) => {
-    setLightboxIndex(index)
-  }
-
-  if (isLoading && mediaItems.length === 0) {
-    return (
-      <div className="flex items-center justify-center h-64 text-muted-foreground">
-        {t('Loading...')}
-      </div>
-    )
+  // Cinema goes note by note, so each photo opens among the others from its own note.
+  const open = (item: MediaItem, element: HTMLElement) => {
+    const reel = reelOf(item.event)
+    const index = reel.photos.findIndex((photo) => photo.url === item.url)
+    openCinema(reel, Math.max(0, index), element)
   }
 
   if (mediaItems.length === 0) {
     return (
-      <div className="flex items-center justify-center h-64 text-muted-foreground">
-        {t('No media found')}
+      <div className="q-end" role="status">
+        {isLoading
+          ? t('Looking for photos', { defaultValue: 'Looking for photos' })
+          : t('No photos or videos yet', { defaultValue: 'No photos or videos yet' })}
       </div>
     )
   }
@@ -188,57 +168,34 @@ const MediaGrid = forwardRef(({ subRequests }: { subRequests?: TFeedSubRequest[]
   return (
     <>
       <div ref={topRef} />
-      <div className="grid grid-cols-3 gap-1 p-1">
+      <div className="q-photos">
         {mediaItems.map((item, index) => (
-          <div
-            key={`${item.eventId}-${item.url}-${index}`}
-            className="aspect-square relative cursor-pointer group overflow-hidden bg-muted"
-            onClick={() => handleMediaClick(index)}
+          <button
+            key={`${item.event.id}-${item.url}-${index}`}
+            type="button"
+            data-reel=""
+            ref={(element) => {
+              if (!element) return
+              rememberReel(element, reelOf(item.event))
+            }}
+            aria-label={
+              item.type === 'video'
+                ? t('Play video', { defaultValue: 'Play video' })
+                : t('Open photo', { defaultValue: 'Open photo' })
+            }
+            onClick={(e) => open(item, e.currentTarget)}
           >
             {item.type === 'image' ? (
-              <img
-                src={item.url}
-                alt=""
-                className="w-full h-full object-cover group-hover:opacity-90 transition-opacity"
-                loading="lazy"
-              />
+              <img src={item.url} alt="" loading="lazy" />
             ) : (
-              <div className="relative w-full h-full">
-                <video
-                  src={item.url}
-                  className="w-full h-full object-cover group-hover:opacity-90 transition-opacity"
-                  preload="metadata"
-                />
-                <div className="absolute inset-0 flex items-center justify-center bg-black/20">
-                  <IconPlay className="w-12 h-12 text-white opacity-80" />
-                </div>
-              </div>
+              <>
+                <video src={item.url} preload="metadata" muted playsInline />
+                <span>{t('Video', { defaultValue: 'Video' })}</span>
+              </>
             )}
-          </div>
+          </button>
         ))}
       </div>
-      {lightboxIndex >= 0 &&
-        createPortal(
-          <div onClick={(e) => e.stopPropagation()}>
-            <Lightbox
-              index={lightboxIndex}
-              slides={lightboxSlides}
-              plugins={[Zoom, Video]}
-              render={lightboxRender}
-              open={lightboxIndex >= 0}
-              close={() => setLightboxIndex(-1)}
-              controller={{
-                closeOnBackdropClick: true,
-                closeOnPullUp: true,
-                closeOnPullDown: true
-              }}
-              styles={{
-                toolbar: { paddingTop: '2.25rem' }
-              }}
-            />
-          </div>,
-          document.body
-        )}
     </>
   )
 })

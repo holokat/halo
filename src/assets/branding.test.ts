@@ -10,8 +10,7 @@ function readProjectFile(filePath: string) {
 }
 
 test('the runtime uses Halo artwork instead of the legacy X21 asset family', () => {
-  const logoSource = readProjectFile('src/assets/Logo.tsx')
-  const iconSource = readProjectFile('src/assets/Icon.tsx')
+  const headerSource = readProjectFile('src/page-manager/layout.tsx')
   const runtimeAssetReferences = [
     readProjectFile('index.html'),
     readProjectFile('public/manifest.webmanifest'),
@@ -19,9 +18,7 @@ test('the runtime uses Halo artwork instead of the legacy X21 asset family', () 
     readProjectFile('vite.config.ts')
   ].join('\n')
 
-  assert.match(logoSource, /import HaloMark from '@\/components\/HaloMark'/)
-  assert.match(logoSource, /<HaloMark\b/)
-  assert.match(iconSource, /export \{ default \} from '\.\/Logo'/)
+  assert.doesNotMatch(headerSource, /HaloMark|assets\/Logo/)
   assert.doesNotMatch(
     runtimeAssetReferences,
     /\/(?:logo-(?:dark|light)|favicon|pwa-monochrome)\.svg/

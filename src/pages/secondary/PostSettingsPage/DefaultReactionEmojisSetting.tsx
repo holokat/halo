@@ -1,6 +1,4 @@
-import { Button } from '@/components/ui/button'
-import { Switch } from '@/components/ui/switch'
-import { Label } from '@/components/ui/label'
+import { SettingRow, SettingSwitch } from '@/components/Settings'
 import {
   useDefaultReactionEmojis,
   DEFAULT_REACTION_EMOJIS
@@ -18,7 +16,6 @@ import { useTranslation } from 'react-i18next'
 import { TEmoji } from '@/types'
 import Emoji from '@/components/Emoji'
 import { IconCrossLarge as X } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconCrossLarge'
-import { IconArrowRotateCounterClockwise as RotateCcw } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconArrowRotateCounterClockwise'
 
 export default function DefaultReactionEmojisSetting() {
   const { t } = useTranslation()
@@ -82,119 +79,99 @@ export default function DefaultReactionEmojisSetting() {
 
   return (
     <>
-      <div className="space-y-3">
-        <div className="space-y-1">
-          <Label className="text-base font-normal">{t('Default Reaction Emojis')}</Label>
-          <p className="text-sm text-muted-foreground">
-            {t(
-              'Enable reaction options to show emoji choices instead of sending a heart immediately.'
-            )}
-          </p>
-        </div>
-
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex-1">
-            <div className="text-sm font-medium">{t('Enable reaction options')}</div>
-            <div className="text-xs text-muted-foreground">
-              {t('When disabled, reacting to a note sends a heart right away.')}
-            </div>
-          </div>
-          <Switch checked={reactionOptionsEnabled} onCheckedChange={setReactionOptionsEnabled} />
-        </div>
-
-        {reactionOptionsEnabled && (
-          <>
-            <div className="flex items-center justify-between">
-              <p className="text-sm text-muted-foreground">
-                {t('Customize the emojis that appear in the quick-reaction bar on notes.')}
-              </p>
-              {!isDefault && (
-                <Button variant="ghost" size="sm" onClick={handleReset} className="h-8 gap-1">
-                  <RotateCcw className="w-3 h-3" />
-                  {t('Reset')}
-                </Button>
-              )}
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              {defaultReactionEmojis.map((emoji, index) => (
-                <EmojiPickerWrapper
-                  key={index}
-                  open={isPickerOpen && editingIndex === index}
-                  onOpenChange={(open) => {
-                    if (editingIndex === index) {
-                      setIsPickerOpen(open)
-                      if (!open) setEditingIndex(null)
-                    }
-                  }}
-                >
-                  <div className="relative group">
-                    <EmojiPickerTriggerWrapper asChild>
-                      <button
-                        onClick={() => handleEditEmoji(index)}
-                        className="w-12 h-12 border-2 rounded-lg flex items-center justify-center hover:border-primary transition-colors"
-                        style={{ borderRadius: 'var(--button-radius, 8px)' }}
-                      >
-                        <Emoji
-                          emoji={emoji}
-                          classNames={{
-                            img: 'size-7',
-                            text: 'text-2xl'
-                          }}
-                        />
-                      </button>
-                    </EmojiPickerTriggerWrapper>
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        handleRemoveEmoji(index)
-                      }}
-                      className="absolute -top-1 -right-1 w-5 h-5 bg-destructive text-destructive-foreground rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-                  </div>
-                  <EmojiPickerContentWrapper
-                    {...(isSmallScreen ? {} : { side: 'top' as const, className: 'p-0 w-fit' })}
-                  >
-                    <EmojiPicker onEmojiClick={handleEmojiSelect} />
-                  </EmojiPickerContentWrapper>
-                </EmojiPickerWrapper>
-              ))}
-
-              {defaultReactionEmojis.length < 10 && (
-                <EmojiPickerWrapper
-                  open={isPickerOpen && editingIndex === null}
-                  onOpenChange={(open) => {
-                    if (editingIndex === null) {
-                      setIsPickerOpen(open)
-                    }
-                  }}
-                >
+      <SettingSwitch
+        id="reaction-options"
+        label={t('Enable reaction options')}
+        about={t('When disabled, reacting to a note sends a heart right away.')}
+        checked={reactionOptionsEnabled}
+        onChange={setReactionOptionsEnabled}
+      />
+      {reactionOptionsEnabled && (
+        <SettingRow
+          label={t('Default Reaction Emojis')}
+          about={t('Click an emoji to change it, or click the X to remove it. Maximum 10 emojis.')}
+          stack
+        >
+          <div className="flex flex-wrap gap-2">
+            {defaultReactionEmojis.map((emoji, index) => (
+              <EmojiPickerWrapper
+                key={index}
+                open={isPickerOpen && editingIndex === index}
+                onOpenChange={(open) => {
+                  if (editingIndex === index) {
+                    setIsPickerOpen(open)
+                    if (!open) setEditingIndex(null)
+                  }
+                }}
+              >
+                <div className="relative group">
                   <EmojiPickerTriggerWrapper asChild>
                     <button
-                      onClick={handleAddEmoji}
-                      className="w-12 h-12 border-2 border-dashed rounded-lg flex items-center justify-center hover:border-primary transition-colors text-muted-foreground hover:text-foreground"
-                      style={{ borderRadius: 'var(--button-radius, 8px)' }}
+                      onClick={() => handleEditEmoji(index)}
+                      className="flex size-12 items-center justify-center rounded-lg bg-muted transition-colors hover:bg-accent"
                     >
-                      <span className="text-2xl">+</span>
+                      <Emoji
+                        emoji={emoji}
+                        classNames={{
+                          img: 'size-7',
+                          text: 'text-2xl'
+                        }}
+                      />
                     </button>
                   </EmojiPickerTriggerWrapper>
-                  <EmojiPickerContentWrapper
-                    {...(isSmallScreen ? {} : { side: 'top' as const, className: 'p-0 w-fit' })}
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      handleRemoveEmoji(index)
+                    }}
+                    aria-label={t('Remove')}
+                    className="absolute -end-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full bg-foreground text-background transition-opacity focus-visible:opacity-100 pointer-fine:opacity-0 group-hover:opacity-100"
                   >
-                    <EmojiPicker onEmojiClick={handleEmojiSelect} />
-                  </EmojiPickerContentWrapper>
-                </EmojiPickerWrapper>
-              )}
-            </div>
+                    <X className="w-3 h-3" />
+                  </button>
+                </div>
+                <EmojiPickerContentWrapper
+                  {...(isSmallScreen ? {} : { side: 'top' as const, className: 'p-0 w-fit' })}
+                >
+                  <EmojiPicker onEmojiClick={handleEmojiSelect} />
+                </EmojiPickerContentWrapper>
+              </EmojiPickerWrapper>
+            ))}
 
-            <p className="text-xs text-muted-foreground">
-              {t('Click an emoji to change it, or click the X to remove it. Maximum 10 emojis.')}
-            </p>
-          </>
-        )}
-      </div>
+            {defaultReactionEmojis.length < 10 && (
+              <EmojiPickerWrapper
+                open={isPickerOpen && editingIndex === null}
+                onOpenChange={(open) => {
+                  if (editingIndex === null) {
+                    setIsPickerOpen(open)
+                  }
+                }}
+              >
+                <EmojiPickerTriggerWrapper asChild>
+                  <button
+                    onClick={handleAddEmoji}
+                    aria-label={t('Add')}
+                    className="flex size-12 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground"
+                  >
+                    <span className="text-2xl">+</span>
+                  </button>
+                </EmojiPickerTriggerWrapper>
+                <EmojiPickerContentWrapper
+                  {...(isSmallScreen ? {} : { side: 'top' as const, className: 'p-0 w-fit' })}
+                >
+                  <EmojiPicker onEmojiClick={handleEmojiSelect} />
+                </EmojiPickerContentWrapper>
+              </EmojiPickerWrapper>
+            )}
+          </div>
+
+          {!isDefault && (
+            <button type="button" className="q-word mt-4" onClick={handleReset}>
+              {t('Reset')}
+            </button>
+          )}
+        </SettingRow>
+      )}
     </>
   )
 }

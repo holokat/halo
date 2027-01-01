@@ -1,3 +1,4 @@
+import { SettingSwitch } from '@/components/Settings'
 import { useState, useEffect, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
@@ -5,21 +6,13 @@ import {
   DialogContent,
   DialogDescription,
   DialogHeader,
-  DialogTitle,
-  DialogFooter
+  DialogTitle
 } from '@/components/ui/dialog'
-import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
-import { Label } from '@/components/ui/label'
 import UserAvatar from '@/components/UserAvatar'
-import Username from '@/components/Username'
 import { useNostr } from '@/providers/NostrProvider'
 import { useFetchProfile, useFetchFollowings } from '@/hooks'
 import { useFollowList } from '@/providers/FollowListProvider'
 import { toast } from 'sonner'
-import { IconUserGroup as Users } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconUserGroup'
-import { IconUserAdd as UserPlus } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconUserAdd'
-import { Skeleton } from '@/components/ui/skeleton'
 
 interface InviteWelcomeDialogProps {
   open: boolean
@@ -34,7 +27,7 @@ export default function InviteWelcomeDialog({
 }: InviteWelcomeDialogProps) {
   const { t } = useTranslation()
   const { pubkey } = useNostr()
-  const { profile: inviterProfile, isFetching: fetchingProfile } = useFetchProfile(inviterPubkey)
+  const { profile: inviterProfile } = useFetchProfile(inviterPubkey)
   const { followings: inviterFollowings, isFetching: fetchingFollowings } =
     useFetchFollowings(inviterPubkey)
   const { followMultiple } = useFollowList()
@@ -66,7 +59,8 @@ export default function InviteWelcomeDialog({
       if (pubkeysToFollow.length > 0) {
         await followMultiple(pubkeysToFollow)
 
-        const inviterName = inviterProfile?.original_username || inviterProfile?.username || 'your inviter'
+        const inviterName =
+          inviterProfile?.original_username || inviterProfile?.username || 'your inviter'
 
         if (followInviter && followInviterFollows) {
           toast.success(
@@ -102,125 +96,61 @@ export default function InviteWelcomeDialog({
   if (!pubkey) return null
 
   // Get a proper display name for the inviter
-  const inviterName = inviterProfile?.original_username || inviterProfile?.username || 'your inviter'
+  const inviterName =
+    inviterProfile?.original_username || inviterProfile?.username || 'your inviter'
 
   return (
     <Dialog open={open} onOpenChange={(open) => !open && !isProcessing && onClose()}>
       <DialogContent className="sm:max-w-md">
-        <DialogHeader className="text-center space-y-2">
-          <DialogTitle className="flex items-center justify-center gap-2 text-center">
-            <UserPlus className="h-5 w-5" />
-            {t('Welcome to Halo!')}
-          </DialogTitle>
-          <DialogDescription className="text-center">
-            {t('You joined through an invite link')}
+        <UserAvatar userId={inviterPubkey} size="big" />
+        <DialogHeader>
+          <DialogTitle>{t('Welcome to Halo!')}</DialogTitle>
+          <DialogDescription>
+            {t('{{name}} invited you.', {
+              name: inviterName,
+              defaultValue: '{{name}} invited you.'
+            })}
           </DialogDescription>
         </DialogHeader>
-
-        <div className="space-y-4 py-4">
-          {/* Inviter Profile */}
-          <div className="flex flex-col items-center gap-3 p-4 rounded-2xl bg-muted/50">
-            {fetchingProfile ? (
-              <>
-                <Skeleton className="h-16 w-16 rounded-full" />
-                <div className="flex flex-col items-center space-y-2">
-                  <Skeleton className="h-4 w-32" />
-                  <Skeleton className="h-3 w-24" />
-                </div>
-              </>
-            ) : (
-              <>
-                <UserAvatar userId={inviterPubkey} size="big" />
-                <div className="flex flex-col items-center text-center">
-                  <div className="font-medium">
-                    <Username userId={inviterPubkey} />
-                  </div>
-                  <div className="text-sm text-muted-foreground">
-                    {t('Your inviter')}
-                  </div>
-                </div>
-              </>
-            )}
-          </div>
-
-          {/* Follow Options */}
-          <div className="space-y-3">
-            {/* Follow Inviter */}
-            <div className="flex items-start space-x-3 p-3 rounded-xl border">
-              <Checkbox
-                id="follow-inviter"
-                checked={followInviter}
-                onCheckedChange={(checked) => setFollowInviter(checked as boolean)}
-              />
-              <div className="flex-1 space-y-1">
-                <Label
-                  htmlFor="follow-inviter"
-                  className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
-                >
-                  {t('Follow {{name}}', {
-                    name: inviterName
-                  })}
-                </Label>
-                <p className="text-sm text-muted-foreground">
-                  {t('Stay connected with the person who invited you')}
-                </p>
-              </div>
-            </div>
-
-            {/* Follow Inviter's Follows */}
-            <div className="flex items-start space-x-3 p-3 rounded-xl border">
-              <Checkbox
-                id="follow-inviter-follows"
-                checked={followInviterFollows}
-                onCheckedChange={(checked) => setFollowInviterFollows(checked as boolean)}
-              />
-              <div className="flex-1 space-y-1">
-                <Label
-                  htmlFor="follow-inviter-follows"
-                  className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
-                >
-                  {t("Follow {{name}}'s follows", {
-                    name: inviterName
-                  })}
-                </Label>
-                <p className="text-sm text-muted-foreground">
-                  {fetchingFollowings ? (
-                    <Skeleton className="inline-block h-3 w-24" />
-                  ) : filteredInviterFollowings.length > 0 ? (
-                    <>
-                      <Users className="inline h-3 w-3 mr-1" />
-                      {t('Follow {{count}} people to get started', {
-                        count: filteredInviterFollowings.length
-                      })}
-                    </>
-                  ) : (
-                    t('No follows to add')
-                  )}
-                </p>
-              </div>
-            </div>
-          </div>
+        <div>
+          <SettingSwitch
+            id="follow-inviter"
+            label={t('Follow {{name}}', { name: inviterName })}
+            checked={followInviter}
+            onChange={setFollowInviter}
+          />
+          {(fetchingFollowings || filteredInviterFollowings.length > 0) && (
+            <SettingSwitch
+              id="follow-inviter-follows"
+              label={
+                fetchingFollowings
+                  ? t('Also follow the people they follow', {
+                      defaultValue: 'Also follow the people they follow'
+                    })
+                  : t('Also follow {{count}} people they follow', {
+                      count: filteredInviterFollowings.length
+                    })
+              }
+              checked={followInviterFollows}
+              onChange={setFollowInviterFollows}
+            />
+          )}
         </div>
-
-        <DialogFooter className="flex-col gap-2 sm:flex-col">
-          <Button
+        <div className="q-row">
+          <button
+            type="button"
+            className="q-act"
             onClick={handleContinue}
             disabled={
               isProcessing || fetchingFollowings || (!followInviter && !followInviterFollows)
             }
-            className="w-full rounded-xl"
           >
-            {isProcessing ? t('Processing...') : t('Continue')}
-          </Button>
-          <Button
-            variant="outline"
-            onClick={onClose}
-            disabled={isProcessing}
-            className="w-full rounded-xl"
-          >
+            {isProcessing ? t('Following...') : t('Continue')}
+          </button>
+          <button type="button" className="q-w" onClick={onClose} disabled={isProcessing}>
             {t('Skip')}
-          </Button>
-        </DialogFooter>
+          </button>
+        </div>
       </DialogContent>
     </Dialog>
   )

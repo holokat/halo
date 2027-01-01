@@ -10,6 +10,9 @@ type TLiveStreamPresenceSnapshot = {
   isLive: boolean
 }
 
+/** How long after opening the app before asking who is live. */
+const LOOKUP_AFTER_MS = 4000
+
 class LiveStreamStatusService {
   static instance: LiveStreamStatusService
 
@@ -62,7 +65,12 @@ class LiveStreamStatusService {
     }
 
     const existing = this.snapshotByPubkeyMap.get(pubkey)
-    if (existing && existing.event?.id === event.id && existing.naddr === naddr && existing.isLive) {
+    if (
+      existing &&
+      existing.event?.id === event.id &&
+      existing.naddr === naddr &&
+      existing.isLive
+    ) {
       return existing
     }
 
@@ -82,13 +90,24 @@ class LiveStreamStatusService {
 
     this.hydrate(client.getCachedLiveStreamEvents(Number.MAX_SAFE_INTEGER))
 
+    // "Live now" is a small extra on a name. Hundreds of streams must not hold up the notes.
+    const sinceOpened = performance.now()
+    window.setTimeout(() => this.connect(), Math.max(0, LOOKUP_AFTER_MS - sinceOpened))
+
+    this.pruneTimer = window.setInterval(() => {
+      this.rebuildActiveStreams()
+    }, 30_000)
+  }
+
+  private connect() {
     client.prefetchLiveStreamEvents({ relays: LIVE_STREAM_RELAYS }).then((events) => {
       this.hydrate(events)
     })
 
     this.subscriptionCloser = client.subscribe(
       LIVE_STREAM_RELAYS,
-      { kinds: [kinds.LiveEvent], limit: 200 },
+      // The lookup above brings what is on already; this only listens for changes.
+      { kinds: [kinds.LiveEvent], since: Math.floor(Date.now() / 1000) - 60 },
       {
         onevent: (event: NostrEvent) => {
           client.cacheLiveStreamEvents([event])
@@ -96,10 +115,6 @@ class LiveStreamStatusService {
         }
       }
     )
-
-    this.pruneTimer = window.setInterval(() => {
-      this.rebuildActiveStreams()
-    }, 30_000)
   }
 
   private hydrate(events: NostrEvent[]) {

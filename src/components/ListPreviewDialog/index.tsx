@@ -1,4 +1,3 @@
-import { Button } from '@/components/ui/button'
 import {
   Dialog,
   DialogContent,
@@ -6,22 +5,13 @@ import {
   DialogHeader,
   DialogTitle
 } from '@/components/ui/dialog'
-import {
-  Drawer,
-  DrawerContent,
-  DrawerHeader,
-  DrawerTitle
-} from '@/components/ui/drawer'
+import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from '@/components/ui/drawer'
 import { useScreenSize } from '@/providers/ScreenSizeProvider'
 import { useNostr } from '@/providers/NostrProvider'
 import { useFollowList } from '@/providers/FollowListProvider'
-import { IconUserAdd as UserPlus } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconUserAdd'
-import { IconLoadingCircle as Loader2 } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconLoadingCircle'
-import { IconCheckmark1 as Check } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconCheckmark1'
 import { useMemo, useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import UserAvatar from '../UserAvatar'
 import Username from '../Username'
 import LoginDialog from '../LoginDialog'
 
@@ -67,25 +57,22 @@ export default function ListPreviewDialog({
   useEffect(() => {
     if (isStandalone && !myPubkey) {
       // Store the list data so we can auto-follow after authentication
-      sessionStorage.setItem('pendingListFollow', JSON.stringify({
-        listId,
-        ownerPubkey,
-        title,
-        description,
-        image,
-        pubkeys
-      }))
+      sessionStorage.setItem(
+        'pendingListFollow',
+        JSON.stringify({
+          listId,
+          ownerPubkey,
+          title,
+          description,
+          image,
+          pubkeys
+        })
+      )
     }
   }, [isStandalone, myPubkey, listId, ownerPubkey, title, description, image, pubkeys])
 
   const handleSignInAndFollow = () => {
     // Mark that we want to follow after login
-    setPendingFollow(true)
-    setLoginDialogOpen(true)
-  }
-
-  const handleCreateProfileAndFollow = () => {
-    // Mark that we want to follow after signup
     setPendingFollow(true)
     setLoginDialogOpen(true)
   }
@@ -132,82 +119,44 @@ export default function ListPreviewDialog({
   }, [pendingFollow, myPubkey, unfollowedUsers.length])
 
   const content = (
-    <div className="flex flex-col gap-4">
-      {/* List Preview */}
-      {image && (
-        <div className="w-full h-48 rounded-lg overflow-hidden">
-          <img src={image} alt={title} className="w-full h-full object-cover" />
-        </div>
-      )}
-
-      <div className="space-y-3">
-        <h3 className="font-semibold text-xl">{title}</h3>
-
-        <div className="flex items-center gap-2">
-          <span className="text-sm text-muted-foreground">{t('By')}</span>
-          <UserAvatar userId={ownerPubkey} size="small" noLink />
-          <Username userId={ownerPubkey} className="text-sm font-medium" noLink />
-        </div>
-
-        {description && (
-          <p className="text-sm text-muted-foreground">{description}</p>
-        )}
-
-        <div className="text-sm text-muted-foreground">
-          {pubkeys.length} {pubkeys.length === 1 ? t('member') : t('members')}
-        </div>
-      </div>
-
-      {/* Action Buttons */}
-      <div className="flex flex-col gap-2 pt-2">
+    <div>
+      {image && <img src={image} alt="" className="mb-5 h-44 w-full rounded-lg object-cover" />}
+      <p className="q-title-sm">{title}</p>
+      <p className="mt-1 text-muted-foreground">
+        {t('{{count}} people', {
+          count: pubkeys.length,
+          defaultValue_one: '{{count}} person',
+          defaultValue: '{{count}} people'
+        })}{' '}
+        {t('by', { defaultValue: 'by' })}{' '}
+        <Username userId={ownerPubkey} className="inline" noLink />
+      </p>
+      {description && <p className="qr mt-3">{description}</p>}
+      <div className="q-row mt-6">
         {!myPubkey ? (
           <>
-            <Button onClick={handleSignInAndFollow} className="w-full" size="lg">
-              <UserPlus className="w-5 h-5 mr-2" />
+            <button type="button" className="q-act" onClick={handleSignInAndFollow}>
               {t('Sign in and follow all')}
-            </Button>
-            <div className="text-center text-sm text-muted-foreground">
-              {t("Don't have a profile?")}{' '}
-              <button
-                onClick={handleCreateProfileAndFollow}
-                className="text-primary hover:underline font-medium"
-              >
-                {t('Create one')}
-              </button>
-            </div>
+            </button>
+            <button type="button" className="q-w" onClick={handleSignInAndFollow}>
+              {t('Create a profile', { defaultValue: 'Create a profile' })}
+            </button>
           </>
+        ) : hasFollowed || unfollowedUsers.length === 0 ? (
+          <span className="text-muted-foreground" role="status">
+            {t('You follow everyone here.', { defaultValue: 'You follow everyone here.' })}
+          </span>
         ) : (
-          <>
-            {hasFollowed || unfollowedUsers.length === 0 ? (
-              <Button
-                disabled
-                className="w-full"
-                size="lg"
-                variant="outline"
-              >
-                <Check className="w-5 h-5 mr-2" />
-                {t('Following')}
-              </Button>
-            ) : isFollowingAll ? (
-              <Button
-                disabled
-                className="w-full"
-                size="lg"
-              >
-                <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-                {t('Following...')}
-              </Button>
-            ) : (
-              <Button
-                onClick={handleFollowAll}
-                className="w-full"
-                size="lg"
-              >
-                <UserPlus className="w-5 h-5 mr-2" />
-                {t('Follow {{count}}', { count: unfollowedUsers.length })}
-              </Button>
-            )}
-          </>
+          <button
+            type="button"
+            className="q-act"
+            onClick={handleFollowAll}
+            disabled={isFollowingAll}
+          >
+            {isFollowingAll
+              ? t('Following...')
+              : t('Follow {{count}}', { count: unfollowedUsers.length })}
+          </button>
         )}
       </div>
     </div>
@@ -217,7 +166,7 @@ export default function ListPreviewDialog({
     return (
       <>
         <Drawer open={open} onOpenChange={onOpenChange}>
-          <DrawerContent className="px-4 pb-4">
+          <DrawerContent className="px-6 pb-8">
             <DrawerHeader>
               <DrawerTitle>{t('Your Starter Pack')}</DrawerTitle>
             </DrawerHeader>
@@ -235,9 +184,7 @@ export default function ListPreviewDialog({
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>{t('Your Starter Pack')}</DialogTitle>
-            <DialogDescription>
-              {t('Follow all members from this curated list')}
-            </DialogDescription>
+            <DialogDescription>{t('Follow all members from this curated list')}</DialogDescription>
           </DialogHeader>
           {content}
         </DialogContent>

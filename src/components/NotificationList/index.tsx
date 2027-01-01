@@ -210,7 +210,7 @@ const NotificationList = forwardRef(({ isInDeckView = false }: { isInDeckView?: 
   useEffect(() => {
     const options = {
       root: null,
-      rootMargin: '10px',
+      rootMargin: '1000px 0px',
       threshold: 1
     }
 
@@ -269,7 +269,7 @@ const NotificationList = forwardRef(({ isInDeckView = false }: { isInDeckView?: 
   }
 
   const list = (
-    <div className={notificationListStyle === NOTIFICATION_LIST_STYLE.COMPACT ? 'pt-2' : ''}>
+    <div className="pt-4">
       {visibleNotifications.map((notification) => (
         <NotificationItem
           key={notification.id}
@@ -278,32 +278,24 @@ const NotificationList = forwardRef(({ isInDeckView = false }: { isInDeckView?: 
         />
       ))}
       {spamScoringError && spamPartition.pending.length > 0 && (
-        <div
-          className="flex items-center justify-between gap-3 border-b bg-muted/10 px-4 py-3"
-          role="status"
-        >
-          <span className="flex items-center gap-2 text-sm text-muted-foreground">
-            <ShieldAlert className="size-4 shrink-0" aria-hidden="true" />
-            {t('Spam check unavailable', { defaultValue: 'Spam check unavailable' })}
-          </span>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="min-h-10 shrink-0 text-muted-foreground hover:text-foreground"
-            onClick={retrySpamScoring}
-          >
-            <RefreshCw className="size-3.5" aria-hidden="true" />
-            {t('Retry', { defaultValue: 'Retry' })}
-          </Button>
+        <div className="q-end pb-0" role="status">
+          {t('Some notifications could not be checked for spam.', {
+            defaultValue: 'Some notifications could not be checked for spam.'
+          })}{' '}
+          <button type="button" className="q-word" onClick={retrySpamScoring}>
+            {t('Try again', { defaultValue: 'Try again' })}
+          </button>
         </div>
       )}
-      <div className="text-center text-sm text-muted-foreground">
+      <div>
         {until || loading || (spamPartition.pending.length > 0 && !spamScoringError) ? (
           <div ref={bottomRef}>
             <NotificationSkeleton />
           </div>
         ) : (
-          t('no more notifications')
+          <div className="q-end">
+            {t('That’s everything.', { defaultValue: 'That’s everything.' })}
+          </div>
         )}
       </div>
     </div>
@@ -323,12 +315,11 @@ const NotificationList = forwardRef(({ isInDeckView = false }: { isInDeckView?: 
           setNotificationType(type as TNotificationType)
         }}
         options={!supportTouch ? <RefreshButton onClick={() => refresh()} /> : null}
-        isInDeckView={isInDeckView}
       />
-      <div ref={topRef} className="scroll-mt-[calc(6rem+1px)]" />
+      <div ref={topRef} />
       {supportTouch ? (
         <PullToRefresh
-            refreshingContent={<PullToRefreshIndicator />}
+          refreshingContent={<PullToRefreshIndicator />}
           onRefresh={async () => {
             refresh()
             await new Promise((resolve) => setTimeout(resolve, 1000))

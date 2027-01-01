@@ -1,18 +1,12 @@
-import { Badge } from '@/components/ui/badge'
+import { SettingRow } from '@/components/Settings'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Separator } from '@/components/ui/separator'
 import { RECOMMENDED_BLOSSOM_SERVERS } from '@/constants'
 import { createBlossomServerListDraftEvent } from '@/lib/draft-event'
 import { getServersFromServerTags } from '@/lib/tag'
-import { normalizeHttpUrl } from '@/lib/url'
-import { cn } from '@/lib/utils'
+import { normalizeHttpUrl, simplifyUrl } from '@/lib/url'
 import { useNostr } from '@/providers/NostrProvider'
 import client from '@/services/client.service'
-import { IconExclamationCircle as AlertCircle } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconExclamationCircle'
-import { IconArrowWallUp as ArrowUpToLine } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconArrowWallUp'
-import { IconLoadingCircle as Loader } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconLoadingCircle'
-import { IconCrossLarge as X } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconCrossLarge'
 import { Event } from 'nostr-tools'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -97,95 +91,84 @@ export default function BlossomServerListSetting() {
     }
   }
 
+  const busy = removingIndex >= 0 || adding || movingIndex >= 0
+
   return (
-    <div className="space-y-2">
-      <div className="text-sm font-medium">{t('Blossom server URLs')}</div>
+    <SettingRow
+      label={t('Blossom server URLs')}
+      about={
+        serverUrls.length === 0
+          ? t('You need to add at least one media server in order to upload media files.')
+          : undefined
+      }
+      stack
+    >
       {serverUrls.length === 0 && (
-        <div className="flex flex-col gap-1 text-sm border rounded-lg p-2 bg-muted text-muted-foreground">
-          <div className="font-medium flex gap-2 items-center">
-            <AlertCircle className="size-4" />
-            {t('You need to add at least one media server in order to upload media files.')}
-          </div>
-          <Separator className="bg-muted-foreground my-2" />
-          <div className="font-medium">{t('Recommended blossom servers')}:</div>
-          <div className="flex flex-col">
-            {RECOMMENDED_BLOSSOM_SERVERS.map((recommendedUrl) => (
-              <Button
-                variant="link"
-                key={recommendedUrl}
-                onClick={() => addBlossomUrl(recommendedUrl)}
-                disabled={removingIndex >= 0 || adding || movingIndex >= 0}
-                className="w-fit p-0 text-muted-foreground hover:text-foreground h-fit"
-              >
-                {recommendedUrl}
-              </Button>
-            ))}
-          </div>
+        <div className="q-row mb-3 mt-0">
+          {RECOMMENDED_BLOSSOM_SERVERS.map((recommendedUrl) => (
+            <button
+              key={recommendedUrl}
+              type="button"
+              className="q-w"
+              onClick={() => addBlossomUrl(recommendedUrl)}
+              disabled={busy}
+            >
+              {t('Add {{name}}', {
+                name: simplifyUrl(recommendedUrl),
+                defaultValue: 'Add {{name}}'
+              })}
+            </button>
+          ))}
         </div>
       )}
       {serverUrls.map((url, idx) => (
-        <div
-          key={url}
-          className={cn(
-            'flex items-center justify-between gap-2 pl-3 pr-1 py-1 border rounded-lg',
-            idx === 0 && 'border-primary'
-          )}
-        >
-          <a
-            href={url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="truncate hover:underline"
-          >
+        <div key={url} className="q-line">
+          <a href={url} target="_blank" rel="noopener noreferrer" className="hover:underline">
             {url}
           </a>
-          <div className="flex items-center gap-2">
+          <div className="q-row">
             {idx > 0 ? (
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => moveToTop(idx)}
-                title={t('Move to top')}
-                disabled={removingIndex >= 0 || adding || movingIndex >= 0}
-                className="text-muted-foreground"
-              >
-                {movingIndex === idx ? <Loader className="animate-spin" /> : <ArrowUpToLine />}
-              </Button>
+              <button type="button" className="q-w" onClick={() => moveToTop(idx)} disabled={busy}>
+                {movingIndex === idx
+                  ? t('Moving', { defaultValue: 'Moving' })
+                  : t('Use first', { defaultValue: 'Use first' })}
+              </button>
             ) : (
-              <Badge>{t('Preferred')}</Badge>
+              <span className="text-muted-foreground">
+                {t('Used first', { defaultValue: 'Used first' })}
+              </span>
             )}
-            <Button
-              variant="ghost-destructive"
-              size="icon"
+            <button
+              type="button"
+              className="q-w"
               onClick={() => removeBlossomUrl(idx)}
-              title={t('Remove')}
-              disabled={removingIndex >= 0 || adding || movingIndex >= 0}
+              disabled={busy}
             >
-              {removingIndex === idx ? <Loader className="animate-spin" /> : <X />}
-            </Button>
+              {removingIndex === idx ? t('Removing', { defaultValue: 'Removing' }) : t('Remove')}
+            </button>
           </div>
         </div>
       ))}
-      <div className="flex items-center gap-2">
+      <div className="mt-2 flex items-center gap-3">
         <Input
           value={url}
           onChange={(e) => setUrl(e.target.value)}
           placeholder={t('Enter Blossom server URL')}
+          aria-label={t('Enter Blossom server URL')}
           onKeyDown={handleUrlInputKeyDown}
         />
         <Button
           type="button"
+          disabled={busy}
           onClick={() => {
             const normalizedUrl = normalizeHttpUrl(url.trim())
             if (!normalizedUrl) return
             addBlossomUrl(normalizedUrl)
           }}
-          title={t('Add')}
         >
-          {adding && <Loader className="animate-spin" />}
           {t('Add')}
         </Button>
       </div>
-    </div>
+    </SettingRow>
   )
 }

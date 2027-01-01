@@ -1,68 +1,168 @@
 import NoteCard, { NoteCardLoadingSkeleton } from '@/components/NoteCard'
 import { BIG_RELAY_URLS } from '@/constants'
-import { getReplaceableCoordinateFromEvent, isReplaceableEvent } from '@/lib/event'
+import { useTrendingSpamCheck } from '@/hooks/useTrendingSpamCheck'
+import { useContentPolicy } from '@/providers/ContentPolicyProvider'
 import { useDeletedEvent } from '@/providers/DeletedEventProvider'
 import { useMuteList } from '@/providers/MuteListProvider'
+import { useSpamFilter } from '@/providers/SpamFilterProvider'
 import { useUserTrust } from '@/providers/UserTrustProvider'
 import client from '@/services/client.service'
 import noteStatsService from '@/services/note-stats.service'
 import { NostrEvent } from 'nostr-tools'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { startTransition, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { filterVisibleNoteEvents } from '../NoteList/visibility'
 
 const SHOW_COUNT = 10
+const NO_PINS = new Set<string>()
+/** A list that has been up this long is being read; refresh only what is below it. */
+const SETTLE_MS = 2500
+/** One relay serves this list, so an empty answer is tried again before giving up. */
+const RETRY_DELAYS_MS = [500, 1500]
 
 export default function TrendingNotes({ showHeader = true }: { showHeader?: boolean } = {}) {
   const { t } = useTranslation()
+  const listRef = useRef<HTMLDivElement>(null)
   const { isEventDeleted } = useDeletedEvent()
-  const { mutePubkeySet } = useMuteList()
+  const { mutePubkeySet, getMutedWords, getMutedTags } = useMuteList()
+  const { hideContentMentioningMutedUsers, maxHashtags, maxMentions } = useContentPolicy()
+  const { markedPubkeys, markNotSpam } = useSpamFilter()
   const { hideUntrustedNotes, isUserTrusted } = useUserTrust()
   const [trendingNotes, setTrendingNotes] = useState<NostrEvent[]>([])
   const [showCount, setShowCount] = useState(10)
   const [loading, setLoading] = useState(true)
+  const [attempt, setAttempt] = useState(0)
+  const [showHidden, setShowHidden] = useState(false)
   const bottomRef = useRef<HTMLDivElement>(null)
-  const visibleEvents = useMemo(() => {
-    const idSet = new Set<string>()
-
-    return trendingNotes.filter((evt) => {
-      if (isEventDeleted(evt)) return false
-      if (mutePubkeySet.has(evt.pubkey)) return false
-      if (hideUntrustedNotes && !isUserTrusted(evt.pubkey)) return false
-
-      const id = isReplaceableEvent(evt.kind) ? getReplaceableCoordinateFromEvent(evt) : evt.id
-      if (idSet.has(id)) {
-        return false
-      }
-      idSet.add(id)
-      return true
-    })
-  }, [trendingNotes, hideUntrustedNotes, isEventDeleted, isUserTrusted, mutePubkeySet])
-  const filteredEvents = useMemo(() => visibleEvents.slice(0, showCount), [visibleEvents, showCount])
+  const showCountRef = useRef(showCount)
+  showCountRef.current = showCount
+  const mutedWordsLower = useMemo(
+    () => getMutedWords().map((word) => word.toLowerCase()),
+    [getMutedWords]
+  )
+  const allowedEvents = useMemo(
+    () =>
+      filterVisibleNoteEvents(trendingNotes, {
+        filterMutedNotes: true,
+        hideContentMentioningMutedUsers: !!hideContentMentioningMutedUsers,
+        hideReplies: false,
+        hideUntrustedNotes,
+        isEventDeleted,
+        isUserTrusted,
+        maxHashtags,
+        maxMentions,
+        mediaOnly: false,
+        mutePubkeySet,
+        mutedTags: getMutedTags(),
+        mutedWordsLower,
+        pinnedEventHexIdSet: NO_PINS,
+        spamMarkedPubkeySet: markedPubkeys
+      }),
+    [
+      trendingNotes,
+      hideContentMentioningMutedUsers,
+      hideUntrustedNotes,
+      isEventDeleted,
+      isUserTrusted,
+      maxHashtags,
+      maxMentions,
+      mutePubkeySet,
+      getMutedTags,
+      mutedWordsLower,
+      markedPubkeys
+    ]
+  )
+  const { visible: visibleEvents, hidden: hiddenEvents } = useTrendingSpamCheck(
+    allowedEvents,
+    showCount + SHOW_COUNT
+  )
+  const filteredEvents = useMemo(
+    () => visibleEvents.slice(0, showCount),
+    [visibleEvents, showCount]
+  )
 
   useEffect(() => {
-    const fetchTrendingPosts = async () => {
-      setLoading(true)
+    let cancelled = false
+    let savedShownAt = 0
+    let isFresh = false
+    let retryTimer: number | undefined
+    setLoading(true)
+
+    void client.getSavedTrendingNotes().then((saved) => {
+      if (cancelled || isFresh || !saved.length) return
+      savedShownAt = Date.now()
+      setTrendingNotes(saved)
+    })
+
+    const load = async (retries: number) => {
       const events = await client.fetchTrendingNotes()
-      setTrendingNotes(events)
-      noteStatsService.prefetchNoteStats(events.slice(0, 80), undefined, undefined, BIG_RELAY_URLS)
+      if (cancelled) return
+      if (!events.length) {
+        if (retries < RETRY_DELAYS_MS.length) {
+          retryTimer = window.setTimeout(() => void load(retries + 1), RETRY_DELAYS_MS[retries])
+        } else {
+          setLoading(false)
+        }
+        return
+      }
+      isFresh = true
+      const isBeingRead =
+        savedShownAt > 0 &&
+        ((listRef.current?.getBoundingClientRect().top ?? 0) < -200 ||
+          Date.now() - savedShownAt > SETTLE_MS)
+      setTrendingNotes((shown) => {
+        if (!isBeingRead) return events
+        const kept = shown.slice(0, showCountRef.current)
+        const keptIds = new Set(kept.map((event) => event.id))
+        return [...kept, ...events.filter((event) => !keptIds.has(event.id))]
+      })
+
+      // Slower relays only add to the end, so nothing moves while it is being read.
+      const all = await client.fetchAllTrendingNotes()
+      if (cancelled) return
+      setTrendingNotes((shown) => {
+        const shownIds = new Set(shown.map((event) => event.id))
+        const more = all.filter((event) => !shownIds.has(event.id))
+        return more.length ? [...shown, ...more] : shown
+      })
       setLoading(false)
     }
+    void load(0)
 
-    fetchTrendingPosts()
-  }, [])
+    return () => {
+      cancelled = true
+      window.clearTimeout(retryTimer)
+    }
+  }, [attempt])
+
+  // Keep the original ranked cache so changing the filter also works offline.
+  useEffect(() => {
+    if (!hiddenEvents.length) setShowHidden(false)
+  }, [hiddenEvents.length])
+
+  // Likes and reposts for the next screenful, not for all hundred notes at once.
+  useEffect(() => {
+    if (!visibleEvents.length) return
+    noteStatsService.prefetchNoteStats(
+      visibleEvents.slice(0, showCount + SHOW_COUNT),
+      undefined,
+      undefined,
+      BIG_RELAY_URLS
+    )
+  }, [visibleEvents, showCount])
 
   useEffect(() => {
     if (showCount >= visibleEvents.length) return
 
     const options = {
       root: null,
-      rootMargin: '10px',
-      threshold: 0.1
+      rootMargin: '1600px 0px',
+      threshold: 0
     }
 
     const observerInstance = new IntersectionObserver((entries) => {
       if (entries[0].isIntersecting) {
-        setShowCount((prev) => prev + SHOW_COUNT)
+        startTransition(() => setShowCount((prev) => prev + SHOW_COUNT))
       }
     }, options)
 
@@ -80,12 +180,8 @@ export default function TrendingNotes({ showHeader = true }: { showHeader?: bool
   }, [loading, visibleEvents.length, showCount])
 
   return (
-    <div className="min-h-screen">
-      {showHeader && (
-        <div className="sticky top-12 h-12 px-4 flex flex-col justify-center text-lg font-bold bg-background z-30 border-b">
-          {t('Trending Notes')}
-        </div>
-      )}
+    <div className="min-h-screen" ref={listRef}>
+      {showHeader && <h2 className="q-title-sm pt-8">{t('Trending Notes')}</h2>}
       {filteredEvents.map((event) => (
         <NoteCard key={event.id} className="w-full" event={event} />
       ))}
@@ -93,9 +189,46 @@ export default function TrendingNotes({ showHeader = true }: { showHeader?: bool
         <div ref={bottomRef}>
           <NoteCardLoadingSkeleton />
         </div>
+      ) : trendingNotes.length === 0 ? (
+        <div className="q-end">
+          {t('Nothing came back.', { defaultValue: 'Nothing came back.' })}{' '}
+          <button
+            type="button"
+            className="q-word"
+            onClick={() => setAttempt((current) => current + 1)}
+          >
+            {t('Try again', { defaultValue: 'Try again' })}
+          </button>
+        </div>
       ) : (
-        <div className="text-center text-sm text-muted-foreground mt-2">{t('no more notes')}</div>
+        <div className="q-end">
+          <p>{t('That’s everything.', { defaultValue: 'That’s everything.' })}</p>
+          {hiddenEvents.length > 0 && (
+            <button
+              type="button"
+              className="q-w"
+              aria-expanded={showHidden}
+              onClick={() => setShowHidden(!showHidden)}
+            >
+              {showHidden
+                ? t('Hide likely spam', { defaultValue: 'Hide likely spam' })
+                : t('{{count}} more might be spam', {
+                    count: hiddenEvents.length,
+                    defaultValue: '{{count}} more might be spam'
+                  })}
+            </button>
+          )}
+        </div>
       )}
+      {showHidden &&
+        hiddenEvents.map((event) => (
+          <div key={event.id}>
+            <NoteCard className="w-full" event={event} />
+            <button type="button" className="q-word" onClick={() => markNotSpam(event.pubkey)}>
+              {t('Not spam', { defaultValue: 'Not spam' })}
+            </button>
+          </div>
+        ))}
     </div>
   )
 }

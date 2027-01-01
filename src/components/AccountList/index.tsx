@@ -1,13 +1,10 @@
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { isSameAccount } from '@/lib/account'
 import { formatPubkey } from '@/lib/pubkey'
-import { cn } from '@/lib/utils'
+import { useLeaveAccountWarning } from '@/hooks/useLeaveAccountWarning'
 import { useNostr } from '@/providers/NostrProvider'
 import { TAccountPointer, TSignerType } from '@/types'
-import { IconLoadingCircle as Loader } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconLoadingCircle'
-import { IconTrashCan as Trash2 } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconTrashCan'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { SimpleUserAvatar } from '../UserAvatar'
 import { SimpleUsername } from '../Username'
 
@@ -18,74 +15,60 @@ export default function AccountList({
   className?: string
   afterSwitch: () => void
 }) {
+  const { t } = useTranslation()
   const { accounts, account, switchAccount, removeAccount } = useNostr()
+  const leaveWarning = useLeaveAccountWarning()
   const [switchingAccount, setSwitchingAccount] = useState<TAccountPointer | null>(null)
 
   return (
-    <div className={cn('space-y-2', className)}>
-      {accounts.map((act) => (
-        <div
-          key={`${act.pubkey}-${act.signerType}`}
-          className={cn(
-            'relative rounded-3xl',
-            isSameAccount(act, account) ? 'border border-primary' : 'clickable'
-          )}
-          onClick={() => {
-            if (isSameAccount(act, account)) return
-            setSwitchingAccount(act)
-            switchAccount(act)
-              .then(() => afterSwitch())
-              .finally(() => setSwitchingAccount(null))
-          }}
-        >
-          <div className="flex justify-between items-center p-2">
-            <div className="flex-1 flex items-center gap-2 relative">
-              <SimpleUserAvatar userId={act.pubkey} />
-              <div className="flex-1 w-0">
-                <SimpleUsername userId={act.pubkey} className="font-semibold truncate" />
-                <div className="text-sm rounded-full bg-muted px-2 w-fit">
-                  {formatPubkey(act.pubkey)}
-                </div>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="flex gap-2 items-center">
-                <SignerTypeBadge signerType={act.signerType} />
-              </div>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="text-muted-foreground hover:text-destructive"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  removeAccount(act)
-                }}
-              >
-                <Trash2 />
-              </Button>
-            </div>
+    <div className={className}>
+      {accounts.map((act) => {
+        const isCurrent = isSameAccount(act, account)
+        return (
+          <div key={`${act.pubkey}-${act.signerType}`} className="q-line">
+            <button
+              type="button"
+              className="flex min-w-0 flex-1 items-center gap-4 py-2 text-start"
+              aria-current={isCurrent ? 'true' : undefined}
+              disabled={!!switchingAccount}
+              onClick={() => {
+                if (isCurrent) return
+                setSwitchingAccount(act)
+                switchAccount(act)
+                  .then(() => afterSwitch())
+                  .finally(() => setSwitchingAccount(null))
+              }}
+            >
+              <SimpleUserAvatar userId={act.pubkey} className="size-10" />
+              <span className="min-w-0">
+                <SimpleUsername userId={act.pubkey} className="truncate font-medium" />
+                <span className="block truncate text-muted-foreground">
+                  {isSameAccount(act, switchingAccount)
+                    ? t('Switching', { defaultValue: 'Switching' })
+                    : isCurrent
+                      ? t('Reading as this account', { defaultValue: 'Reading as this account' })
+                      : `${formatPubkey(act.pubkey)}, ${SIGNERS[act.signerType] ?? act.signerType}`}
+                </span>
+              </span>
+            </button>
+            <button
+              type="button"
+              className="q-w"
+              onClick={() => confirm(leaveWarning(act)) && removeAccount(act)}
+            >
+              {t('Remove')}
+            </button>
           </div>
-          {switchingAccount && isSameAccount(act, switchingAccount) && (
-            <div className="absolute top-0 left-0 flex w-full h-full items-center justify-center rounded-3xl bg-muted/60">
-              <Loader size={16} className="animate-spin" />
-            </div>
-          )}
-        </div>
-      ))}
+        )
+      })}
     </div>
   )
 }
 
-function SignerTypeBadge({ signerType }: { signerType: TSignerType }) {
-  if (signerType === 'nip-07') {
-    return <Badge className="rounded-full bg-blue-500 hover:bg-blue-500/80 text-white border-0">Extension</Badge>
-  } else if (signerType === 'bunker') {
-    return <Badge className="rounded-full bg-purple-500 hover:bg-purple-500/80 text-white border-0">Signer</Badge>
-  } else if (signerType === 'ncryptsec') {
-    return <Badge className="rounded-full bg-orange-500 hover:bg-orange-500/80 text-white border-0">Key</Badge>
-  } else if (signerType === 'nsec') {
-    return <Badge className="rounded-full bg-orange-500 hover:bg-orange-500/80 text-white border-0">Key</Badge>
-  } else if (signerType === 'npub') {
-    return <Badge className="rounded-full bg-yellow-500 hover:bg-yellow-500/80 text-white border-0">Public key</Badge>
-  }
+const SIGNERS: Partial<Record<TSignerType, string>> = {
+  'nip-07': 'browser extension',
+  bunker: 'signer app',
+  ncryptsec: 'key',
+  nsec: 'key',
+  npub: 'read only'
 }

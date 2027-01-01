@@ -58,12 +58,12 @@ function assertInitialTheme(
   assert.deepEqual(loadInitialTheme(setting, systemIsDark), {
     classes: [expected],
     colorScheme: expected,
-    chromeColors: Array(2).fill(expected === 'dark' ? '#171717' : '#FFFFFF')
+    chromeColors: Array(2).fill(expected === 'dark' ? '#0b0b0c' : '#fbfbfa')
   })
 }
 
-test('fresh installs follow the system before React loads', () => {
-  assertInitialTheme(null, false, 'light')
+test('fresh installs are dark before React loads', () => {
+  assertInitialTheme(null, false, 'dark')
   assertInitialTheme(null, true, 'dark')
 })
 
@@ -77,12 +77,12 @@ test('system mode resolves the current preference on every load', () => {
   assertInitialTheme('system', true, 'dark')
 })
 
-test('invalid saved preferences fall back to the system', () => {
-  assertInitialTheme('invalid', false, 'light')
+test('invalid saved preferences fall back to dark', () => {
+  assertInitialTheme('invalid', false, 'dark')
   assertInitialTheme('', true, 'dark')
 })
 
-test('the initial theme still follows the system when storage is blocked', () => {
+test('the initial theme is dark when storage is blocked', () => {
   assert.equal(loadInitialTheme(null, true, true).colorScheme, 'dark')
-  assert.equal(loadInitialTheme(null, false, true).colorScheme, 'light')
+  assert.equal(loadInitialTheme(null, false, true).colorScheme, 'dark')
 })

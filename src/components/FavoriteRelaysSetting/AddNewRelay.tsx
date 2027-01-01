@@ -39,18 +39,25 @@ export default function AddNewRelay() {
   }
 
   return (
-    <div className="space-y-1">
-      <div className="flex gap-2 items-center">
+    <div className="mt-3">
+      <div className="flex gap-3">
         <Input
           placeholder={t('Add relay source URL (wss://...)')}
           value={input}
           onChange={handleNewRelayInputChange}
           onKeyDown={handleNewRelayInputKeyDown}
-          className={errorMsg ? 'border-destructive' : ''}
+          aria-invalid={!!errorMsg}
+          aria-label={t('Add relay source URL (wss://...)')}
         />
-        <Button onClick={saveRelay}>{t('Add')}</Button>
+        <Button variant="secondary" onClick={saveRelay}>
+          {t('Add')}
+        </Button>
       </div>
-      {errorMsg && <div className="text-destructive text-sm pl-8">{errorMsg}</div>}
+      {errorMsg && (
+        <div className="mt-2 text-destructive" role="alert">
+          {errorMsg}
+        </div>
+      )}
     </div>
   )
 }

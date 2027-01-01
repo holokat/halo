@@ -17,6 +17,7 @@ import {
   DrawerHeader,
   DrawerTitle
 } from '@/components/ui/drawer'
+import { useLeaveAccountWarning } from '@/hooks/useLeaveAccountWarning'
 import { useNostr } from '@/providers/NostrProvider'
 import { useScreenSize } from '@/providers/ScreenSizeProvider'
 import { useTranslation } from 'react-i18next'
@@ -31,6 +32,7 @@ export default function LogoutDialog({
   const { t } = useTranslation()
   const { isSmallScreen } = useScreenSize()
   const { account, removeAccount } = useNostr()
+  const leaveWarning = useLeaveAccountWarning()
 
   if (isSmallScreen) {
     return (
@@ -38,7 +40,7 @@ export default function LogoutDialog({
         <DrawerContent>
           <DrawerHeader>
             <DrawerTitle>{t('Logout')}</DrawerTitle>
-            <DrawerDescription>{t('Are you sure you want to sign out??')}</DrawerDescription>
+            <DrawerDescription>{leaveWarning(account)}</DrawerDescription>
           </DrawerHeader>
           <DrawerFooter>
             <Button variant="outline" onClick={() => setOpen(false)} className="w-full">
@@ -67,7 +69,7 @@ export default function LogoutDialog({
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{t('Logout')}</AlertDialogTitle>
-          <AlertDialogDescription>{t('Are you sure you want to sign out??')}</AlertDialogDescription>
+          <AlertDialogDescription>{leaveWarning(account)}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>

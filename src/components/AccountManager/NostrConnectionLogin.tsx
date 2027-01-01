@@ -1,12 +1,7 @@
-import { Button } from '@/components/ui/button'
+import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
 import { DEFAULT_NOSTRCONNECT_RELAY } from '@/constants'
-import { cn } from '@/lib/utils'
 import { useNostr } from '@/providers/NostrProvider'
-import { IconCheckmark1 as Check } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconCheckmark1'
-import { IconSquareBehindSquare1 as Copy } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconSquareBehindSquare1'
-import { IconLoadingCircle as Loader } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconLoadingCircle'
-import { IconScanCode as ScanQrCode } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconScanCode'
 import { generateSecretKey, getPublicKey } from 'nostr-tools'
 import { createNostrConnectURI, NostrConnectParams } from 'nostr-tools/nip46'
 import QrScanner from 'qr-scanner'
@@ -72,7 +67,7 @@ export default function NostrConnectLogin({
       if (qrContainerRef.current) {
         const containerWidth = qrContainerRef.current.offsetWidth
         const desiredSizeBasedOnWidth = Math.min(containerWidth - 8, containerWidth * 0.9)
-        const newSize = Math.max(100, Math.min(desiredSizeBasedOnWidth, 360))
+        const newSize = Math.max(100, Math.min(desiredSizeBasedOnWidth, 260))
         setQrCodeSize(newSize)
       }
     }
@@ -188,109 +183,85 @@ export default function NostrConnectLogin({
   }, [])
 
   return (
-    <div className="relative flex flex-col gap-4">
-      <div className="space-y-2 text-center">
-        <div className="text-sm font-medium">Connect a signer app</div>
-        <p className="text-xs text-muted-foreground">
-          Scan the QR code with a signer app, or paste a signer connection link below.
-        </p>
-        <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
-          <a
-            href="https://github.com/ZharlieW/Aegis/releases"
-            target="_blank"
-            rel="noreferrer"
-            className="rounded-full border border-border/70 px-3 py-1 text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground"
-          >
-            Aegis
-          </a>
-          <a
-            href="https://greenart7c3.com/#download"
-            target="_blank"
-            rel="noreferrer"
-            className="rounded-full border border-border/70 px-3 py-1 text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground"
-          >
-            Amber
-          </a>
-        </div>
-      </div>
-      <div ref={qrContainerRef} className="flex flex-col items-center w-full space-y-3 mb-3">
+    <div className="relative">
+      <h2 className="q-title-sm">{t('Signer app', { defaultValue: 'Signer app' })}</h2>
+      <p className="mt-2 text-muted-foreground">
+        Scan this with a signer such as{' '}
+        <a
+          href="https://github.com/ZharlieW/Aegis/releases"
+          target="_blank"
+          rel="noreferrer"
+          className="q-word"
+        >
+          Aegis
+        </a>{' '}
+        or{' '}
+        <a
+          href="https://greenart7c3.com/#download"
+          target="_blank"
+          rel="noreferrer"
+          className="q-word"
+        >
+          Amber
+        </a>
+        . Your key never leaves it.
+      </p>
+      <div ref={qrContainerRef} className="mt-6 flex w-full flex-col items-center gap-4">
         <a href={loginDetails.connectionString} aria-label="Open with Nostr signer app">
           <QrCode size={qrCodeSize} value={loginDetails.connectionString} />
         </a>
+        <button type="button" className="q-word" onClick={copyConnectionString}>
+          {copied
+            ? t('Copied!')
+            : t('Copy the link instead', { defaultValue: 'Copy the link instead' })}
+        </button>
         {nostrConnectionErrMsg && (
-          <div className="text-xs text-destructive text-center pt-1">{nostrConnectionErrMsg}</div>
+          <div className="text-destructive" role="alert">
+            {nostrConnectionErrMsg}
+          </div>
         )}
       </div>
-      <div className="flex justify-center w-full mb-3">
-        <div
-          className="flex items-center gap-2 text-sm text-muted-foreground bg-muted px-3 py-2 rounded-full cursor-pointer transition-all hover:bg-muted/80"
-          style={{
-            width: qrCodeSize > 0 ? `${Math.max(150, Math.min(qrCodeSize, 320))}px` : 'auto'
-          }}
-          onClick={copyConnectionString}
-          role="button"
-          tabIndex={0}
-        >
-          <div className="flex-grow min-w-0 truncate select-none">
-            {loginDetails.connectionString}
-          </div>
-          <div className="flex-shrink-0">{copied ? <Check size={14} /> : <Copy size={14} />}</div>
+
+      <form
+        className="mt-8"
+        onSubmit={(e) => {
+          e.preventDefault()
+          handleLogin()
+        }}
+      >
+        <div className="grid gap-2">
+          <Label htmlFor="bunker-input">Or paste a link from your signer</Label>
+          <Input
+            id="bunker-input"
+            placeholder="bunker://"
+            value={bunkerInput}
+            onChange={handleInputChange}
+            aria-invalid={!!errMsg}
+          />
+          {errMsg && (
+            <div className="text-destructive" role="alert">
+              {errMsg}
+            </div>
+          )}
         </div>
-      </div>
-
-      <div className="flex items-center w-full my-4">
-        <div className="flex-grow border-t border-border/40"></div>
-        <span className="px-3 text-xs text-muted-foreground">OR</span>
-        <div className="flex-grow border-t border-border/40"></div>
-      </div>
-
-      <div className="w-full space-y-1">
-        <div className="flex items-start space-x-2">
-          <div className="flex-1 relative">
-            <Input
-              placeholder="Paste signer connection link"
-              value={bunkerInput}
-              onChange={handleInputChange}
-              className={errMsg ? 'border-destructive pr-10' : 'pr-10'}
-            />
-            <Button
-              size="sm"
-              variant="ghost"
-              className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8 p-0"
-              onClick={startQrScan}
-              disabled={pending}
-            >
-              <ScanQrCode />
-            </Button>
-          </div>
-          <Button onClick={() => handleLogin()} disabled={pending}>
-            <Loader className={pending ? 'animate-spin mr-2' : 'hidden'} />
-            {t('Login')}
-          </Button>
+        <div className="q-row mt-5">
+          <button type="submit" className="q-act" disabled={pending || !bunkerInput.trim()}>
+            {pending ? t('Connecting', { defaultValue: 'Connecting' }) : t('Login')}
+          </button>
+          <button type="button" className="q-w" onClick={startQrScan} disabled={pending}>
+            {t('Use the camera', { defaultValue: 'Use the camera' })}
+          </button>
+          <button type="button" className="q-w" onClick={back}>
+            {t('Back')}
+          </button>
         </div>
+      </form>
 
-        {errMsg && <div className="text-xs text-destructive pl-3 pt-1">{errMsg}</div>}
-      </div>
-      <Button variant="secondary" onClick={back} className="w-full">
-        {t('Back')}
-      </Button>
-
-      <div className={cn('w-full h-full flex justify-center', isScanning ? '' : 'hidden')}>
-        <video
-          ref={videoRef}
-          className="absolute inset-0 w-full h-full bg-background"
-          autoPlay
-          playsInline
-          muted
-        />
-        <Button
-          variant="secondary"
-          size="sm"
-          className="absolute top-2 right-2"
-          onClick={stopQrScan}
-        >
-          Cancel
-        </Button>
+      <div className={isScanning ? 'absolute inset-0 bg-background' : 'hidden'}>
+        <video ref={videoRef} className="h-full w-full object-cover" autoPlay playsInline muted />
+        <button type="button" className="q-act absolute bottom-4 start-4" onClick={stopQrScan}>
+          {t('Cancel')}
+        </button>
       </div>
     </div>
   )

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Halo directions</title>
+<link rel="icon" href="assets/halo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101010);--ink:light-dark(#141414,#f2f2f0)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Geist,system-ui,sans-serif;-webkit-font-smoothing:antialiased;padding:clamp(24px,4vw,56px) max(20px,3vw) 60px}
+h1,h2,p{margin:0;font-weight:500}
+h1{font-size:clamp(38px,5.500vw,80px);line-height:.98;letter-spacing:-.05em;max-width:12em}
+body>p{font-size:19px;font-weight:400;max-width:38em;margin:20px 0 clamp(28px,4vw,52px)}
+main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+a{color:#141414;text-decoration:none;border-radius:26px;padding:26px 0 0 26px;overflow:hidden;display:grid;grid-template-rows:auto 1fr auto;gap:12px}
+a:nth-child(1){background:#ff6a42}a:nth-child(2){background:#cdbcff}a:nth-child(3){background:#1f4bff;color:#fff}
+h2{font-size:34px;line-height:1;letter-spacing:-.04em}
+a p{padding-right:26px;font-weight:400}
+a img{display:block;width:170%;max-width:none;border-radius:14px 0 0 0;margin-top:14px;aspect-ratio:1360/860;height:auto;transition:transform .6s cubic-bezier(.2,.8,.2,1);transform-origin:0 100%}
+a:hover img,a:focus-visible img{transform:scale(1.05)}
+a:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}a img{width:130%}}
+@media(prefers-reduced-motion:reduce){a img{transition:none}}
+</style>
+</head>
+<body>
+<h1>Three clean directions for Halo</h1>
+<p>Each one shows the same 32 real notes. Reply, like, zap and post freely, because nothing you do here is sent to Nostr.</p>
+<main>
+<a href="clear.html"><h2>Clear</h2><p>A feed you can finish. Read, answer, press Done, and see exactly how much is left.</p><img src="assets/clear.jpg" alt="Clear: a list of notes beside a reading pane"></a>
+<a href="people.html"><h2>People</h2><p>One place for each person. Nobody floods your feed, and every reply leads to someone new.</p><img src="assets/people.jpg" alt="People: colourful tiles, one for each person"></a>
+<a href="range.html"><h2>Range</h2><p>One dial from headlines to whole conversations, and a time scale for the hours you missed.</p><img src="assets/range.jpg" alt="Range: headlines sized by activity under a time scale"></a>
+</main>
+</body>
+</html>

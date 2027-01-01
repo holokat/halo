@@ -2,7 +2,6 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 import { cn } from '@/lib/utils'
 import gifService, { type GifData } from '@/services/gif.service'
 import { SuggestionKeyDownProps } from '@tiptap/suggestion'
-import { IconLoadingCircle as Loader2 } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconLoadingCircle'
 import { forwardRef, useEffect, useImperativeHandle, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -136,16 +135,15 @@ const GifList = forwardRef<GifListHandle, GifListProps>((props, ref) => {
 
   if (isLoading) {
     return (
-      <div className="border rounded-lg bg-background z-50 pointer-events-auto p-4 flex items-center justify-center">
-        <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-        <span className="ml-2 text-sm text-muted-foreground">{t('Searching GIFs...')}</span>
+      <div className="rounded-lg bg-popover z-50 pointer-events-auto p-4 flex items-center justify-center">
+        <span className="text-muted-foreground">{t('Searching GIFs...')}</span>
       </div>
     )
   }
 
   if (!gifs.length) {
     return (
-      <div className="border rounded-lg bg-background z-50 pointer-events-auto p-4">
+      <div className="rounded-lg bg-popover z-50 pointer-events-auto p-4">
         <p className="text-sm text-muted-foreground">
           {props.query
             ? t('No GIFs found for "{{query}}"', { query: props.query })
@@ -157,30 +155,24 @@ const GifList = forwardRef<GifListHandle, GifListProps>((props, ref) => {
 
   return (
     <ScrollArea
-      className="border rounded-lg bg-background z-50 pointer-events-auto flex flex-col max-h-96 overflow-y-auto p-2"
+      className="rounded-lg bg-popover z-50 pointer-events-auto flex flex-col max-h-96 overflow-y-auto p-2"
       onWheel={(e) => e.stopPropagation()}
       onTouchMove={(e) => e.stopPropagation()}
     >
-      <div className="text-xs text-muted-foreground mb-2 px-1">
+      <div className="text-muted-foreground mb-2 px-1">
         {preparingIndex === null
           ? t('Use ↑↓←→ or Tab to navigate, Enter to select')
           : t('Adding GIF...')}
       </div>
-      {errorMessage && (
-        <div className="mb-2 rounded-md border border-destructive/30 bg-destructive/10 px-2 py-1 text-xs text-destructive">
-          {errorMessage}
-        </div>
-      )}
+      {errorMessage && <div className="mb-2 px-1 text-destructive">{errorMessage}</div>}
       <div className="grid grid-cols-4 gap-2">
         {gifs.map((gif, index) => (
           <button
             key={`${gif.id}-${index}`}
             data-gif-index={index}
             className={cn(
-              'relative aspect-square overflow-hidden rounded-md border transition-all cursor-pointer',
-              selectedIndex === index
-                ? 'border-primary ring-2 ring-primary ring-offset-2 ring-offset-background'
-                : 'border-border hover:border-primary'
+              'relative aspect-square overflow-hidden rounded-md transition-opacity cursor-pointer',
+              selectedIndex === index ? 'opacity-100' : 'opacity-55'
             )}
             onClick={() => void selectItem(index)}
             onMouseEnter={() => setSelectedIndex(index)}
@@ -193,9 +185,7 @@ const GifList = forwardRef<GifListHandle, GifListProps>((props, ref) => {
               loading="lazy"
             />
             {preparingIndex === index && (
-              <div className="absolute inset-0 flex items-center justify-center bg-black/55 text-white">
-                <Loader2 className="h-5 w-5 animate-spin" />
-              </div>
+              <div className="absolute inset-0 flex items-center justify-center bg-black/55 text-white"></div>
             )}
           </button>
         ))}

@@ -1,6 +1,7 @@
 import { PullToRefreshIndicator } from '@/components/icons/PullToRefreshIndicator'
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import { Event, kinds } from 'nostr-tools'
+import { useFeedSpamFilter } from '@/hooks/useFeedSpamFilter'
 import { useNostr } from '@/providers/NostrProvider'
 import { useFeed } from '@/providers/FeedProvider'
 import client from '@/services/client.service'
@@ -24,6 +25,7 @@ const LIMIT = 500
 export default function OneNotePerPersonFeed() {
   const { t } = useTranslation()
   const { pubkey } = useNostr()
+  const hideSpam = useFeedSpamFilter()
   const { feedInfo } = useFeed()
   const [subRequests, setSubRequests] = useState<TFeedSubRequest[]>([])
   const [allEvents, setAllEvents] = useState<Event[]>([])
@@ -131,7 +133,7 @@ export default function OneNotePerPersonFeed() {
       if (mutePubkeySet.has(event.pubkey)) return
       if (hideReplies && isReplyNoteEvent(event)) return
       // Skip reposts - we want to see original content only
-      if (event.kind === kinds.Repost) return
+      if (event.kind === kinds.Repost || hideSpam(event)) return
 
       const existing = eventsByAuthor.get(event.pubkey)
       if (!existing || event.created_at > existing.created_at) {
@@ -141,18 +143,20 @@ export default function OneNotePerPersonFeed() {
 
     // Convert to array and sort by timestamp (most recent first)
     const onePerPerson = Array.from(eventsByAuthor.values())
-      .filter(event => event && event.pubkey) // Extra safety check
+      .filter((event) => event && event.pubkey) // Extra safety check
       .sort((a, b) => b.created_at - a.created_at)
 
-    console.log(`[OneNotePerPersonFeed] Filtered to ${onePerPerson.length} unique authors from ${allEvents.length} total events`)
+    console.log(
+      `[OneNotePerPersonFeed] Filtered to ${onePerPerson.length} unique authors from ${allEvents.length} total events`
+    )
     setFilteredEvents(onePerPerson)
-  }, [allEvents, mutePubkeySet, isEventDeleted, hideReplies])
+  }, [allEvents, mutePubkeySet, isEventDeleted, hideReplies, hideSpam])
 
   // Implement infinite scrolling with IntersectionObserver
   useEffect(() => {
     const options = {
       root: null,
-      rootMargin: '10px',
+      rootMargin: '1000px 0px',
       threshold: 0.1
     }
 
@@ -160,7 +164,9 @@ export default function OneNotePerPersonFeed() {
       if (!timelineKey || loading || loadingMore || !hasMore || allEvents.length === 0) return
 
       setLoadingMore(true)
-      console.log(`[OneNotePerPersonFeed] Loading more events from timestamp ${allEvents[allEvents.length - 1].created_at - 1}`)
+      console.log(
+        `[OneNotePerPersonFeed] Loading more events from timestamp ${allEvents[allEvents.length - 1].created_at - 1}`
+      )
 
       const newEvents = await client.loadMoreTimeline(
         timelineKey,
@@ -203,7 +209,10 @@ export default function OneNotePerPersonFeed() {
     if (lowBandwidthMode || filteredEvents.length === 0) return
 
     const notesToPrefetch = filteredEvents.slice(0, Math.min(filteredEvents.length, 120))
-    const relayUrls = Array.from(new Set(subRequests.flatMap((request) => request.urls))).slice(0, 20)
+    const relayUrls = Array.from(new Set(subRequests.flatMap((request) => request.urls))).slice(
+      0,
+      20
+    )
     noteStatsService.prefetchNoteStats(notesToPrefetch, pubkey, undefined, relayUrls)
   }, [filteredEvents, subRequests, pubkey, lowBandwidthMode])
 
@@ -260,7 +269,7 @@ export default function OneNotePerPersonFeed() {
       />
 
       {loading && filteredEvents.length === 0 && (
-        <div className="space-y-2">
+        <div>
           {Array.from({ length: 5 }).map((_, i) => (
             <NoteCardLoadingSkeleton key={i} />
           ))}
@@ -268,13 +277,11 @@ export default function OneNotePerPersonFeed() {
       )}
 
       {!loading && filteredEvents.length === 0 && (
-        <div className="text-center text-sm text-muted-foreground py-8">
-          {t('No notes found')}
-        </div>
+        <div className="q-end">{t('No notes found')}</div>
       )}
 
       {filteredEvents.length > 0 && (
-        <div className="space-y-2">
+        <div>
           {filteredEvents.map((event) => (
             <NoteCard key={event.id} event={event} />
           ))}
@@ -282,7 +289,7 @@ export default function OneNotePerPersonFeed() {
       )}
 
       {loadingMore && (
-        <div className="space-y-2 mt-2">
+        <div>
           {Array.from({ length: 3 }).map((_, i) => (
             <NoteCardLoadingSkeleton key={i} />
           ))}
@@ -296,8 +303,11 @@ export default function OneNotePerPersonFeed() {
   if (supportTouch) {
     return (
       <PullToRefresh
-            pullingContent={<PullToRefreshIndicator loading={false} />}
-            refreshingContent={<PullToRefreshIndicator />} onRefresh={handleRefresh} isPullable={!refreshing}>
+        pullingContent={<PullToRefreshIndicator loading={false} />}
+        refreshingContent={<PullToRefreshIndicator />}
+        onRefresh={handleRefresh}
+        isPullable={!refreshing}
+      >
         {content}
       </PullToRefresh>
     )

@@ -12,13 +12,8 @@ import {
 } from '@/components/ui/dialog'
 import Uploader from '@/components/PostEditor/Uploader'
 import { TGalleryImageEvent } from '@/types'
-import { IconSquareArrowTopRight as ExternalLink } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconSquareArrowTopRight'
-import { IconLoadingCircle as Loader } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconLoadingCircle'
-import { IconTrashCan as Trash2 } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconTrashCan'
-import { IconAddImage as ImagePlus } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconAddImage'
 import { useState, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { cn } from '@/lib/utils'
 import { useNostr } from '@/providers/NostrProvider'
 import { createGalleryImageDraftEvent, createGalleryListDraftEvent } from '@/lib/draft-event'
 import { useFetchGallery } from '@/hooks/useFetchGallery'
@@ -44,38 +39,23 @@ export default function ProfileGalleryManager({ onChange }: ProfileGalleryManage
     if (!isFetching) {
       setLocalImages(galleryImages)
       isInitialized.current = true
-      console.log('[ProfileGalleryManager] Initialized with gallery images:', galleryImages.length)
     }
   }, [isFetching, galleryImages])
 
   // Notify parent of image event IDs whenever local images change
   useEffect(() => {
-    onChange(localImages.map(img => img.id))
+    onChange(localImages.map((img) => img.id))
   }, [localImages, onChange])
 
   // Auto-publish gallery list whenever local images change (after initialization)
   useEffect(() => {
-    console.log('[ProfileGalleryManager] useEffect triggered:', {
-      hasAccount: !!account,
-      isInitialized: isInitialized.current,
-      localImagesCount: localImages.length,
-      hasGalleryList: !!galleryList
-    })
-
     if (!account || !isInitialized.current) {
-      console.log('[ProfileGalleryManager] Skipping auto-publish')
       return
     }
 
     const publishGalleryList = async () => {
       try {
-        const imageEventIds = localImages.map(img => img.id)
-
-        console.log('[ProfileGalleryManager] Preparing to publish gallery list:', {
-          imageEventIdsCount: imageEventIds.length,
-          imageEventIds,
-          hasGalleryList: !!galleryList
-        })
+        const imageEventIds = localImages.map((img) => img.id)
 
         // Only publish if there are images or if we're clearing an existing gallery
         if (imageEventIds.length > 0 || galleryList) {
@@ -83,26 +63,23 @@ export default function ProfileGalleryManager({ onChange }: ProfileGalleryManage
             imageEventIds,
             dTag: 'gallery',
             title: 'Profile Gallery',
-            previousEvent: galleryList ? {
-              id: galleryList.id,
-              pubkey: galleryList.pubkey,
-              created_at: galleryList.created_at,
-              kind: 30001,
-              tags: [
-                ['d', galleryList.dTag],
-                ...(galleryList.title ? [['title', galleryList.title]] : []),
-                ...galleryList.imageEventIds.map(id => ['e', id])
-              ],
-              content: '',
-              sig: ''
-            } : undefined
+            previousEvent: galleryList
+              ? {
+                  id: galleryList.id,
+                  pubkey: galleryList.pubkey,
+                  created_at: galleryList.created_at,
+                  kind: 30001,
+                  tags: [
+                    ['d', galleryList.dTag],
+                    ...(galleryList.title ? [['title', galleryList.title]] : []),
+                    ...galleryList.imageEventIds.map((id) => ['e', id])
+                  ],
+                  content: '',
+                  sig: ''
+                }
+              : undefined
           })
-
-          console.log('[ProfileGalleryManager] Publishing gallery list event:', galleryListDraftEvent)
-          const result = await publish(galleryListDraftEvent)
-          console.log('[ProfileGalleryManager] Gallery list published successfully:', result)
-        } else {
-          console.log('[ProfileGalleryManager] Skipping publish - no images and no existing gallery list')
+          await publish(galleryListDraftEvent)
         }
       } catch (err) {
         console.error('[ProfileGalleryManager] Failed to auto-publish gallery list:', err)
@@ -138,7 +115,7 @@ export default function ProfileGalleryManager({ onChange }: ProfileGalleryManage
       }
 
       // Add to local state
-      setLocalImages(prev => [...prev, newImage])
+      setLocalImages((prev) => [...prev, newImage])
 
       toast.success(t('Image added to gallery'))
     } catch (err) {
@@ -150,7 +127,7 @@ export default function ProfileGalleryManager({ onChange }: ProfileGalleryManage
   }
 
   const handleRemoveImage = (imageToRemove: TGalleryImageEvent) => {
-    setLocalImages(prev => prev.filter(img => img.id !== imageToRemove.id))
+    setLocalImages((prev) => prev.filter((img) => img.id !== imageToRemove.id))
     toast.success(t('Image removed from gallery'))
     // Note: The kind 30001 gallery list update happens automatically via useEffect
   }
@@ -203,9 +180,7 @@ export default function ProfileGalleryManager({ onChange }: ProfileGalleryManage
         link: normalizedLink
       }
 
-      setLocalImages(prev =>
-        prev.map(img => img.id === editingImage.id ? updatedImage : img)
-      )
+      setLocalImages((prev) => prev.map((img) => (img.id === editingImage.id ? updatedImage : img)))
 
       toast.success(t('Image updated'))
       setEditingImage(null)
@@ -219,145 +194,92 @@ export default function ProfileGalleryManager({ onChange }: ProfileGalleryManage
     setEditingImage(null)
   }
 
-  const handleUploadStart = (file: File) => {
-    setUploadingCount(prev => prev + 1)
+  const handleUploadStart = () => {
+    setUploadingCount((prev) => prev + 1)
   }
 
-  const handleUploadEnd = (file: File) => {
-    setUploadingCount(prev => prev - 1)
+  const handleUploadEnd = () => {
+    setUploadingCount((prev) => prev - 1)
   }
 
   if (!account) {
     return null
   }
 
+  const uploading = uploadingCount > 0 || !!publishingImage
+
   return (
-    <div className="grid gap-4">
-      <div>
-        <Label>{t('Profile Gallery')}</Label>
-        <p className="text-xs text-muted-foreground mt-1">
-          {t(
-            'Add images to your profile gallery. Each image is a separate event that can be reacted to and commented on.'
-          )}
-        </p>
-      </div>
-
-      {/* Upload Area - Full Width */}
-      <Uploader
-        onUploadSuccess={handleUploadSuccess}
-        onUploadStart={handleUploadStart}
-        onUploadEnd={handleUploadEnd}
-        className={cn(
-          'border-2 border-dashed border-muted-foreground/25 rounded-lg',
-          'hover:border-muted-foreground/50 transition-colors cursor-pointer',
-          'bg-muted/20 hover:bg-muted/40'
-        )}
-      >
-        <div className="flex flex-col items-center justify-center p-8 text-muted-foreground">
-          {uploadingCount > 0 || publishingImage ? (
-            <>
-              <Loader className="w-10 h-10 animate-spin mb-3" />
-              <p className="text-sm">
-                {publishingImage
-                  ? t('Publishing image event...')
-                  : `${t('Uploading')} ${uploadingCount} ${uploadingCount === 1 ? t('image') : t('images')}...`}
-              </p>
-            </>
-          ) : (
-            <>
-              <ImagePlus className="w-10 h-10 mb-3" />
-              <p className="text-base font-medium mb-1">{t('Upload Images')}</p>
-              <p className="text-sm text-center">
-                {t('Click to select or drag and drop')}
-                <br />
-                <span className="text-xs">{t('Each image becomes its own event')}</span>
-              </p>
-            </>
-          )}
-        </div>
-      </Uploader>
-
-      {/* Loading state */}
-      {isFetching && (
-        <div className="flex items-center justify-center p-8">
-          <Loader className="w-6 h-6 animate-spin" />
-        </div>
-      )}
-
-      {/* Gallery Grid */}
-      {!isFetching && localImages.length > 0 && (
-        <div className="grid grid-cols-3 gap-2">
+    <section>
+      <h2 className="q-title-sm">
+        {t('Photos on your profile', { defaultValue: 'Photos on your profile' })}
+      </h2>
+      <p className="mt-1 text-muted-foreground">
+        {t('People can like and reply to each one. Changes here save by themselves.', {
+          defaultValue: 'People can like and reply to each one. Changes here save by themselves.'
+        })}
+      </p>
+      {localImages.length > 0 && (
+        <div className="mt-5 grid gap-5">
           {localImages.map((image) => (
-            <div
-              key={image.id}
-              className="relative aspect-square overflow-hidden group bg-muted"
-              style={{ borderRadius: 'var(--media-radius, 12px)' }}
-            >
+            <div key={image.id} className="flex items-center gap-5">
               <img
                 src={image.url}
-                alt={image.description || 'Gallery image'}
-                className="w-full h-full object-cover"
+                alt={image.description || ''}
+                className="h-20 w-28 flex-none rounded-lg object-cover"
                 loading="lazy"
               />
-              <div
-                className={cn(
-                  'absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100',
-                  'transition-opacity flex items-center justify-center gap-2'
+              <div className="min-w-0">
+                {(image.description || image.link) && (
+                  <p className="line-clamp-2 break-words">{image.description || image.link}</p>
                 )}
-              >
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  className="h-8"
-                  onClick={() => handleEditImage(image)}
-                >
-                  Edit
-                </Button>
-                <Button
-                  size="sm"
-                  variant="destructive"
-                  className="h-8"
-                  onClick={() => handleRemoveImage(image)}
-                >
-                  <Trash2 className="w-4 h-4" />
-                </Button>
+                <div className="q-row mt-0">
+                  <button type="button" className="q-w" onClick={() => handleEditImage(image)}>
+                    {t('Describe', { defaultValue: 'Describe' })}
+                  </button>
+                  <button type="button" className="q-w" onClick={() => handleRemoveImage(image)}>
+                    {t('Remove')}
+                  </button>
+                </div>
               </div>
-              {image.description && (
-                <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-2">
-                  <p className="text-white text-xs line-clamp-2">{image.description}</p>
-                </div>
-              )}
-              {image.link && (
-                <div className="absolute top-2 right-2 bg-white/80 backdrop-blur-sm p-1 rounded">
-                  <ExternalLink className="w-3 h-3" />
-                </div>
-              )}
             </div>
           ))}
         </div>
       )}
+      <Uploader
+        onUploadSuccess={handleUploadSuccess}
+        onUploadStart={handleUploadStart}
+        onUploadEnd={handleUploadEnd}
+        className="mt-4 w-fit cursor-pointer"
+      >
+        <span className="q-word" role="status">
+          {uploading
+            ? t('Adding photo', { defaultValue: 'Adding photo' })
+            : t('Add photos', { defaultValue: 'Add photos' })}
+        </span>
+      </Uploader>
 
       {/* Edit Dialog */}
       <Dialog open={editingImage !== null} onOpenChange={(open) => !open && handleCancelEdit()}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{t('Edit Gallery Image')}</DialogTitle>
+            <DialogTitle>
+              {t('Describe this photo', { defaultValue: 'Describe this photo' })}
+            </DialogTitle>
             <DialogDescription>
-              {t('Update the description and optional link. This will publish a new event.')}
+              {t('Add a few words, and a link if it leads somewhere.', {
+                defaultValue: 'Add a few words, and a link if it leads somewhere.'
+              })}
             </DialogDescription>
           </DialogHeader>
           {editingImage && (
             <div className="grid gap-4 py-4">
-              <div className="aspect-square w-full overflow-hidden bg-muted" style={{ borderRadius: 'var(--media-radius, 12px)' }}>
-                <img
-                  src={editingImage.url}
-                  alt="Preview"
-                  className="w-full h-full object-cover"
-                  style={{ borderRadius: 'var(--media-radius, 12px)' }}
-                />
-              </div>
+              <img
+                src={editingImage.url}
+                alt=""
+                className="max-h-72 w-full rounded-lg object-contain"
+              />
               <div className="grid gap-2">
-                <Label htmlFor="gallery-description">{t('Description (optional)')}</Label>
+                <Label htmlFor="gallery-description">{t('Description')}</Label>
                 <Textarea
                   id="gallery-description"
                   placeholder={t('Describe this image...')}
@@ -369,7 +291,7 @@ export default function ProfileGalleryManager({ onChange }: ProfileGalleryManage
                 />
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="gallery-link">{t('Link (optional)')}</Label>
+                <Label htmlFor="gallery-link">{t('Link', { defaultValue: 'Link' })}</Label>
                 <Input
                   id="gallery-link"
                   type="url"
@@ -379,11 +301,6 @@ export default function ProfileGalleryManager({ onChange }: ProfileGalleryManage
                     setEditingImage({ ...editingImage, link: e.target.value })
                   }}
                 />
-                {editingImage.link && (
-                  <p className="text-xs text-muted-foreground">
-                    Will be saved as: {normalizeUrl(editingImage.link)}
-                  </p>
-                )}
               </div>
             </div>
           )}
@@ -395,6 +312,6 @@ export default function ProfileGalleryManager({ onChange }: ProfileGalleryManage
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </section>
   )
 }

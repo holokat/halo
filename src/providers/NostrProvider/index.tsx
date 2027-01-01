@@ -2,7 +2,14 @@ import LoginDialog from '@/components/LoginDialog'
 import client from '@/services/client.service'
 import customEmojiService from '@/services/custom-emoji.service'
 import storage from '@/services/local-storage.service'
-import { TAccountPointer, TDraftEvent, TProfile, TPublishOptions, TRelayList, ISigner } from '@/types'
+import {
+  TAccountPointer,
+  TDraftEvent,
+  TProfile,
+  TPublishOptions,
+  TRelayList,
+  ISigner
+} from '@/types'
 import { Event, VerifiedEvent } from 'nostr-tools'
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -30,8 +37,7 @@ type TNostrContext = {
   nsec: string | null
   ncryptsec: string | null
   switchAccount: (account: TAccountPointer | null) => Promise<void>
-  nsecLogin: (nsec: string, password?: string, needSetup?: boolean) => Promise<string>
-  ncryptsecLogin: (ncryptsec: string) => Promise<string>
+  startNewAccount: (nsec: string, password?: string) => Promise<string>
   nip07Login: () => Promise<string>
   bunkerLogin: (bunker: string) => Promise<string>
   nostrConnectionLogin: (clientSecretKey: Uint8Array, connectionString: string) => Promise<string>
@@ -189,12 +195,9 @@ export function NostrProvider({ children }: { children: ReactNode }) {
   }, [actions, accounts])
 
   useEffect(() => {
-    const promise = actions.loadAccountState()
-    return () => {
-      promise.then((controller) => {
-        controller?.abort()
-      })
-    }
+    const controller = new AbortController()
+    void actions.loadAccountState(controller.signal)
+    return () => controller.abort()
   }, [actions, account, signer])
 
   useEffect(() => {
@@ -253,8 +256,7 @@ export function NostrProvider({ children }: { children: ReactNode }) {
         nsec,
         ncryptsec,
         switchAccount: actions.switchAccount,
-        nsecLogin: actions.nsecLogin,
-        ncryptsecLogin: actions.ncryptsecLogin,
+        startNewAccount: actions.startNewAccount,
         nip07Login: actions.nip07Login,
         bunkerLogin: actions.bunkerLogin,
         nostrConnectionLogin: actions.nostrConnectionLogin,

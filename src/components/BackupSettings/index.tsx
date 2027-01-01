@@ -1,13 +1,10 @@
+import { SettingRow, SettingsSection, SettingSwitch } from '@/components/Settings'
 import { useNostr } from '@/providers/NostrProvider'
 import backupService from '@/services/backup.service'
 import nip78SyncService from '@/services/nip78-sync.service'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { Button } from '../ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card'
-import { Label } from '../ui/label'
-import { Switch } from '../ui/switch'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -215,143 +212,92 @@ export default function BackupSettings() {
     }
   }
 
+  const busy = isLoading || syncStatus.isSyncing
+
   return (
-    <div className="space-y-6 px-4 pt-4">
-      {/* Local File Backup */}
-      <Card>
-        <CardHeader>
-          <CardTitle>{t('Local File Backup')}</CardTitle>
-          <CardDescription>
-            {t('Export and import your settings as a JSON file')}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex flex-col sm:flex-row gap-2">
-            <Button onClick={handleExportToFile} disabled={isLoading} className="flex-1">
-              {t('Export to File')}
-            </Button>
-            <Button variant="outline" disabled={isLoading} className="flex-1" asChild>
-              <label htmlFor="import-file" className="cursor-pointer">
-                {t('Import from File')}
-                <input
-                  id="import-file"
-                  type="file"
-                  accept=".json"
-                  onChange={handleImportFromFile}
-                  className="hidden"
-                />
-              </label>
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+    <>
+      <SettingsSection title={t('On this computer', { defaultValue: 'On this computer' })}>
+        <p className="text-muted-foreground">
+          {t('Export and import your settings as a JSON file')}
+        </p>
+        <div className="q-row">
+          <button type="button" className="q-word" onClick={handleExportToFile} disabled={busy}>
+            {t('Export to File')}
+          </button>
+          <label className="q-word cursor-pointer focus-within:ring-2 focus-within:ring-ring">
+            {t('Import from File')}
+            <input
+              type="file"
+              accept=".json"
+              onChange={handleImportFromFile}
+              className="sr-only"
+              disabled={busy}
+            />
+          </label>
+        </div>
+      </SettingsSection>
 
-      {/* Nostr Sync */}
-      <Card>
-        <CardHeader>
-          <CardTitle>{t('Nostr Sync (NIP-78)')}</CardTitle>
-          <CardDescription>
-            {t('Sync your settings across devices using Nostr relays')}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {!nostr.pubkey ? (
-            <div className="text-sm text-muted-foreground">
-              {t('Please log in to use Nostr sync')}
-            </div>
-          ) : (
-            <>
-              {/* Backup Info */}
-              {backupInfo && backupInfo.exists && (
-                <div className="p-4 bg-muted rounded-lg space-y-1">
-                  <p className="text-sm font-medium">{t('Remote Backup')}</p>
-                  <p className="text-sm text-muted-foreground">
-                    {t('Last backup')}: {backupInfo.date}
-                  </p>
-                </div>
-              )}
-
-              {/* Sync Status */}
-              {syncStatus.lastSyncTime && (
-                <div className="p-4 bg-muted rounded-lg space-y-1">
-                  <p className="text-sm font-medium">{t('Sync Status')}</p>
-                  <p className="text-sm text-muted-foreground">
-                    {t('Last synced')}: {new Date(syncStatus.lastSyncTime).toLocaleString()}
-                  </p>
-                  {syncStatus.error && (
-                    <p className="text-sm text-destructive">{syncStatus.error}</p>
-                  )}
-                </div>
-              )}
-
-              {/* Auto Sync Toggle */}
-              <div className="flex items-center justify-between">
-                <div className="space-y-0.5">
-                  <Label htmlFor="auto-sync">{t('Auto-sync')}</Label>
-                  <p className="text-sm text-muted-foreground">
-                    {t('Automatically sync settings every 5 minutes')}
-                  </p>
-                </div>
-                <Switch
-                  id="auto-sync"
-                  checked={autoSyncEnabled}
-                  onCheckedChange={handleToggleAutoSync}
-                  disabled={isLoading || syncStatus.isSyncing}
-                />
-              </div>
-
-              {/* Manual Actions */}
-              <div className="flex flex-col gap-2">
-                <Button
-                  onClick={handleSync}
-                  disabled={isLoading || syncStatus.isSyncing}
-                  className="w-full"
-                >
-                  {syncStatus.isSyncing ? t('Syncing...') : t('Sync Now')}
-                </Button>
-
-                <div className="grid grid-cols-2 gap-2">
-                  <Button
-                    onClick={handleBackupToNostr}
-                    disabled={isLoading || syncStatus.isSyncing}
-                    variant="outline"
-                  >
-                    {t('Backup to Nostr')}
-                  </Button>
-                  <Button
+      <SettingsSection title={t('On your relays', { defaultValue: 'On your relays' })}>
+        <p className="text-muted-foreground">
+          {t('Your settings are encrypted with NIP-44 and stored on your relays.')}{' '}
+          {t('Only you can decrypt and access your backup.')}
+        </p>
+        {!nostr.pubkey ? (
+          <p className="mt-3">{t('Please log in to use Nostr sync')}</p>
+        ) : (
+          <div className="mt-3">
+            <SettingSwitch
+              id="auto-sync"
+              label={t('Auto-sync')}
+              about={t('Automatically sync settings every 5 minutes')}
+              checked={autoSyncEnabled}
+              onChange={handleToggleAutoSync}
+              disabled={busy}
+            />
+            <SettingRow label={t('Last backup')}>
+              {backupInfo?.exists ? backupInfo.date : t('Never', { defaultValue: 'Never' })}
+            </SettingRow>
+            {syncStatus.lastSyncTime && (
+              <SettingRow label={t('Last synced')}>
+                {new Date(syncStatus.lastSyncTime).toLocaleString()}
+              </SettingRow>
+            )}
+            {syncStatus.error && (
+              <p className="text-destructive" role="alert">
+                {syncStatus.error}
+              </p>
+            )}
+            <div className="q-row">
+              <button type="button" className="q-act" onClick={handleSync} disabled={busy}>
+                {syncStatus.isSyncing ? t('Syncing...') : t('Sync Now')}
+              </button>
+              <button type="button" className="q-w" onClick={handleBackupToNostr} disabled={busy}>
+                {t('Backup to Nostr')}
+              </button>
+              {backupInfo?.exists && (
+                <>
+                  <button
+                    type="button"
+                    className="q-w"
                     onClick={() => setShowRestoreConfirm(true)}
-                    disabled={isLoading || syncStatus.isSyncing || !backupInfo?.exists}
-                    variant="outline"
+                    disabled={busy}
                   >
                     {t('Restore from Nostr')}
-                  </Button>
-                </div>
-
-                {backupInfo?.exists && (
-                  <Button
+                  </button>
+                  <button
+                    type="button"
+                    className="q-w"
                     onClick={() => setShowDeleteConfirm(true)}
-                    disabled={isLoading || syncStatus.isSyncing}
-                    variant="destructive"
-                    size="sm"
+                    disabled={busy}
                   >
                     {t('Delete Remote Backup')}
-                  </Button>
-                )}
-              </div>
-
-              {/* Info */}
-              <div className="text-sm text-muted-foreground space-y-1">
-                <p>
-                  {t('Your settings are encrypted with NIP-44 and stored on your relays.')}
-                </p>
-                <p>
-                  {t('Only you can decrypt and access your backup.')}
-                </p>
-              </div>
-            </>
-          )}
-        </CardContent>
-      </Card>
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+        )}
+      </SettingsSection>
 
       {/* Restore Confirmation Dialog */}
       <AlertDialog open={showRestoreConfirm} onOpenChange={setShowRestoreConfirm}>
@@ -366,9 +312,7 @@ export default function BackupSettings() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
-            <AlertDialogAction onClick={handleRestoreFromNostr}>
-              {t('Restore')}
-            </AlertDialogAction>
+            <AlertDialogAction onClick={handleRestoreFromNostr}>{t('Restore')}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -386,12 +330,10 @@ export default function BackupSettings() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDeleteBackup} className="bg-destructive text-destructive-foreground">
-              {t('Delete')}
-            </AlertDialogAction>
+            <AlertDialogAction onClick={handleDeleteBackup}>{t('Delete')}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </>
   )
 }

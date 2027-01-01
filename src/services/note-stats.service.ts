@@ -38,6 +38,7 @@ type TInteractionMeta =
 const NOTE_STATS_FRESH_SECONDS = 15
 const NOTE_STATS_BATCH_DEBOUNCE_MS = 40
 const NOTE_STATS_PERSIST_DEBOUNCE_MS = 80
+const NOTE_STATS_NOTIFY_MS = 150
 const NOTE_STATS_TRACK_TTL_SECONDS = 10 * 60
 const NOTE_STATS_BATCH_MAX_NOTES = 60
 const NOTE_STATS_RELAY_LIST_TIMEOUT_MS = 350
@@ -64,6 +65,8 @@ class NoteStatsService {
   private hydratedFromDbIds = new Set<string>()
   private pendingPersistIds = new Set<string>()
   private persistTimer: ReturnType<typeof setTimeout> | null = null
+  private arrivingInteractions: Event[] = []
+  private arrivingTimer: ReturnType<typeof setTimeout> | null = null
   private liveCloser: (() => void) | null = null
   private liveRefreshTimer: ReturnType<typeof setTimeout> | null = null
 
@@ -175,6 +178,20 @@ class NoteStatsService {
     })
   }
 
+  /** Likes arrive hundreds at a time; count them together rather than redrawing for each one. */
+  private queueInteraction(evt: Event) {
+    this.arrivingInteractions.push(evt)
+    this.arrivingTimer ??= setTimeout(() => this.flushInteractions(), NOTE_STATS_NOTIFY_MS)
+  }
+
+  private flushInteractions() {
+    if (this.arrivingTimer) clearTimeout(this.arrivingTimer)
+    this.arrivingTimer = null
+    const events = this.arrivingInteractions
+    this.arrivingInteractions = []
+    if (events.length) this.updateNoteStatsByEvents(events)
+  }
+
   removeInteractionById(interactionId: string) {
     const updatedEventId = this.removeInteractionByIdInternal(interactionId)
     if (!updatedEventId) return
@@ -232,7 +249,11 @@ class NoteStatsService {
     repostPubkeySet.add(evt.pubkey)
     reposts.push({ id: evt.id, pubkey: evt.pubkey, created_at: evt.created_at })
     this.noteStatsMap.set(eventId, { ...old, repostPubkeySet, reposts })
-    this.interactionMetaById.set(evt.id, { type: 'repost', targetEventId: eventId, pubkey: evt.pubkey })
+    this.interactionMetaById.set(evt.id, {
+      type: 'repost',
+      targetEventId: eventId,
+      pubkey: evt.pubkey
+    })
     return eventId
   }
 
@@ -254,8 +275,8 @@ class NoteStatsService {
     Array.from(this.pendingFetchMap.values())
       .slice(0, NOTE_STATS_BATCH_MAX_NOTES)
       .forEach((request) => {
-      requestById.set(request.event.id, request)
-    })
+        requestById.set(request.event.id, request)
+      })
     requestById.forEach((_request, id) => {
       this.pendingFetchMap.delete(id)
     })
@@ -290,7 +311,7 @@ class NoteStatsService {
       let relayLists: { read: string[]; write: string[] }[] = []
       try {
         relayLists = await Promise.race([
-          client.fetchRelayLists(Array.from(authors)),
+          client.fetchRelayLists(Array.from(authors), { relayListOnly: true }),
           new Promise<{ read: string[]; write: string[] }[]>((resolve) => {
             setTimeout(() => resolve([]), NOTE_STATS_RELAY_LIST_TIMEOUT_MS)
           })
@@ -308,12 +329,11 @@ class NoteStatsService {
 
       if (filters.length && relayUrls.length) {
         await client.fetchEvents(relayUrls, filters, {
-          onevent: (evt) => {
-            this.updateNoteStatsByEvents([evt])
-          }
+          onevent: (evt) => this.queueInteraction(evt)
         })
       }
 
+      this.flushInteractions()
       ids.forEach((id) => {
         this.noteStatsMap.set(id, {
           ...(this.noteStatsMap.get(id) ?? {}),
@@ -359,7 +379,9 @@ class NoteStatsService {
   private refreshLiveSubscription() {
     const now = dayjs().unix()
     const minTouchedAt = now - NOTE_STATS_TRACK_TTL_SECONDS
-    const tracked = Array.from(this.trackedNotes.values()).filter((item) => item.touchedAt >= minTouchedAt)
+    const tracked = Array.from(this.trackedNotes.values()).filter(
+      (item) => item.touchedAt >= minTouchedAt
+    )
 
     this.trackedNotes = new Map(tracked.map((item) => [item.eventId, item]))
 
@@ -372,7 +394,9 @@ class NoteStatsService {
     const coordinates = tracked
       .map((item) => item.replaceableCoordinate)
       .filter((item): item is string => !!item)
-    const relayUrls = getLiveNoteStatsRelayUrls(ids, (eventId) => client.getSeenEventRelayUrls(eventId))
+    const relayUrls = getLiveNoteStatsRelayUrls(ids, (eventId) =>
+      client.getSeenEventRelayUrls(eventId)
+    )
     if (!relayUrls.length) return
 
     const filters: Filter[] = []

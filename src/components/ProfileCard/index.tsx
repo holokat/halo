@@ -8,22 +8,13 @@ export default function ProfileCard({ pubkey }: { pubkey: string }) {
   const { username, about } = profile || {}
 
   return (
-    <div className="w-full flex flex-col gap-2 not-prose">
-      <div className="flex space-x-2 w-full items-start justify-between">
-        <SimpleUserAvatar userId={pubkey} className="w-12 h-12" />
-        <div className="flex gap-1.5">
-          <FollowButton pubkey={pubkey} />
-        </div>
+    <div className="not-prose w-full">
+      <div className="flex items-center gap-4">
+        <SimpleUserAvatar userId={pubkey} className="size-14" />
+        <div className="q-title-sm min-w-0 flex-1 truncate">{username}</div>
+        <FollowButton pubkey={pubkey} />
       </div>
-      <div>
-        <div className="text-lg font-semibold truncate">{username}</div>
-      </div>
-      {about && (
-        <ProfileAbout
-          about={about}
-          className="text-sm text-wrap break-words w-full overflow-hidden text-ellipsis line-clamp-6"
-        />
-      )}
+      {about && <ProfileAbout about={about} className="mt-4 line-clamp-6 break-words" />}
     </div>
   )
 }

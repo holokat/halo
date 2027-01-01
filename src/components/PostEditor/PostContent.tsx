@@ -1,7 +1,10 @@
-import GifPicker from '@/components/GifPicker'
-import GifIcon from '@/components/icons/GifIcon'
 import UserAvatar from '@/components/UserAvatar'
 import { Button } from '@/components/ui/button'
+import WriteTools from '@/components/WriteTools'
+import VoiceLine from '@/components/WriteTools/VoiceLine'
+import { useAttachments } from '@/hooks/useAttachments'
+import { useFileDrop } from '@/hooks/useFileDrop'
+import { useVoiceTyping } from '@/hooks/useVoiceTyping'
 import { deleteDraftEventCache } from '@/lib/draft-event'
 import { minePow } from '@/lib/event'
 import {
@@ -11,18 +14,14 @@ import {
 } from '@/lib/poll'
 import { cn } from '@/lib/utils'
 import { useNostr } from '@/providers/NostrProvider'
-import { useReply } from '@/providers/ReplyProvider'
+import { useReplyActions } from '@/providers/ReplyProvider'
 import { useNoteExpiration } from '@/providers/NoteExpirationProvider'
 import client from '@/services/client.service'
 import storage from '@/services/local-storage.service'
 import postEditorCache, { ImageAttachment } from '@/services/post-editor-cache.service'
 import scheduledPostsService from '@/services/scheduled-posts.service'
 import { TLocalPostDraft, TPollCreateData } from '@/types'
-import { IconCirclePerson as CircleUserRound } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconCirclePerson'
-import { IconAddImage as ImageUp } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconAddImage'
-import { IconLoadingCircle as LoaderCircle } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconLoadingCircle'
-import { IconChecklist as ListTodo } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconChecklist'
-import { IconCrossLarge as X } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconCrossLarge'
+import { IconChart3 } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconChart3'
 import { Event, kinds, nip19 } from 'nostr-tools'
 import { Dispatch, SetStateAction, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -32,7 +31,6 @@ import PostRelaySelector from './PostRelaySelector'
 import PollEditor from './PollEditor'
 import PostOptions from './PostOptions'
 import PostTextarea, { TPostTextareaHandle } from './PostTextarea'
-import Uploader from './Uploader'
 import { hasPrivateKeyInDraft, extractPrivateKeyCandidates } from './post-content/private-key'
 import {
   appendExpirationTag,
@@ -76,15 +74,21 @@ export default function PostContent({
 }) {
   const { t } = useTranslation()
   const { account, pubkey, publish, checkLogin, signEvent } = useNostr()
-  const { addReplies, removeReplies } = useReply()
+  const { addReplies, removeReplies } = useReplyActions()
   const { defaultExpiration, getExpirationTimestamp } = useNoteExpiration()
   const [text, setText] = useState('')
   const textareaRef = useRef<TPostTextareaHandle>(null)
   const [posting, setPosting] = useState(false)
-  const [uploadProgresses, setUploadProgresses] = useState<
-    { file: File; progress: number; cancel: () => void }[]
-  >([])
   const [images, setImages] = useState<ImageAttachment[]>([])
+  const { uploads, addFiles } = useAttachments((attachment) =>
+    setImages((current) => [...current, attachment])
+  )
+  const isDraggingFiles = useFileDrop(addFiles)
+  const voice = useVoiceTyping({
+    onWords: (spoken) => textareaRef.current?.typeSpokenWords(spoken),
+    onOpenWords: (spoken) => textareaRef.current?.showOpenWords(spoken)
+  })
+  const [postAfterVoice, setPostAfterVoice] = useState(false)
   const [addClientTag, setAddClientTag] = useState(false)
   const [mentions, setMentions] = useState<string[]>([])
   const [isNsfw, setIsNsfw] = useState(false)
@@ -148,7 +152,7 @@ export default function PostContent({
       hasPostContent &&
       !hasDetectedPrivateKey &&
       !posting &&
-      !uploadProgresses.length &&
+      !uploads.length &&
       (!isPoll || pollCreateData.options.filter((option) => !!option.label.trim()).length >= 2) &&
       (!isProtectedEvent || additionalRelayUrls.length > 0)
     )
@@ -158,7 +162,7 @@ export default function PostContent({
     images.length,
     hasDetectedPrivateKey,
     posting,
-    uploadProgresses,
+    uploads.length,
     isPoll,
     pollCreateData,
     isProtectedEvent,
@@ -502,7 +506,8 @@ export default function PostContent({
   )
 
   const hasValidSchedule = !scheduledFor || scheduledFor > Math.floor(Date.now() / 1000)
-  const canSubmit = canPost && hasValidSchedule
+  // While someone is speaking, the last words may not be in the note yet.
+  const canSubmit = (canPost && hasValidSchedule) || (voice.phase === 'listening' && !posting)
   const primaryActionLabel = scheduledFor
     ? parentEvent
       ? t('Schedule Reply')
@@ -523,6 +528,12 @@ export default function PostContent({
         return
       }
 
+      if (voice.isActive) {
+        setPostAfterVoice(true)
+        voice.stop()
+        return
+      }
+
       if (scheduledFor) {
         schedulePost(e)
         return
@@ -530,8 +541,15 @@ export default function PostContent({
 
       void post(e)
     },
-    [scheduledFor, schedulePost, hasDetectedPrivateKey, post, t]
+    [scheduledFor, schedulePost, hasDetectedPrivateKey, post, t, voice]
   )
+
+  // Posting while speaking waits for the last words.
+  useEffect(() => {
+    if (!postAfterVoice || voice.isActive) return
+    setPostAfterVoice(false)
+    if (canPost) handlePrimaryAction()
+  }, [postAfterVoice, voice.isActive, canPost, handlePrimaryAction])
 
   useEffect(() => {
     if (!isPoll) {
@@ -560,45 +578,6 @@ export default function PostContent({
     setIsPoll((current) => !current)
   }
 
-  const handleUploadStart = (file: File, cancel: () => void) => {
-    setUploadProgresses((prev) => [...prev, { file, progress: 0, cancel }])
-  }
-
-  const handleUploadProgress = (file: File, progress: number) => {
-    setUploadProgresses((prev) =>
-      prev.map((item) => (item.file === file ? { ...item, progress } : item))
-    )
-  }
-
-  const handleUploadEnd = useCallback((file: File) => {
-    setUploadProgresses((prev) => prev.filter((item) => item.file !== file))
-  }, [])
-
-  const handleImageUploadSuccess = useCallback((url: string) => {
-    // Check if it's an image URL (not video/audio)
-    const isImage =
-      url.match(/\.(jpg|jpeg|png|gif|webp|bmp|svg)(\?.*)?$/i) ||
-      url.includes('image') ||
-      url.includes('nostr.build')
-
-    if (isImage) {
-      setImages((prev) => {
-        const newImages = [...prev, { url }]
-        // Scroll to bottom after adding image (small delay for render)
-        setTimeout(() => {
-          const scrollArea = document.querySelector('[data-radix-scroll-area-viewport]')
-          if (scrollArea) {
-            scrollArea.scrollTop = scrollArea.scrollHeight
-          }
-        }, 100)
-        return newImages
-      })
-    } else {
-      // For non-images (video/audio), add to textarea as before
-      textareaRef.current?.appendText(url, true)
-    }
-  }, [])
-
   const handleRemoveImage = useCallback((index: number) => {
     setImages((prev) => prev.filter((_, i) => i !== index))
   }, [])
@@ -607,18 +586,6 @@ export default function PostContent({
   const mobilePlaceholder = parentEvent
     ? t('Post your reply', { defaultValue: 'Post your reply' })
     : t("What's happening?", { defaultValue: "What's happening?" })
-  const toolButtonClass = cn(
-    'h-10 w-10 shrink-0 bg-foreground/5 hover:bg-foreground/10',
-    isMobileComposer && '[&_svg]:size-5'
-  )
-
-  const handleCancelUpload = useCallback(
-    (file: File, cancel?: () => void) => {
-      cancel?.()
-      handleUploadEnd(file)
-    },
-    [handleUploadEnd]
-  )
 
   const parentEventPreview = <ParentEventPreview parentEvent={parentEvent} />
 
@@ -634,10 +601,7 @@ export default function PostContent({
       className={isMobileComposer ? 'min-h-[44dvh]' : isPoll ? 'min-h-20' : 'min-h-32'}
       placeholder={isMobileComposer ? mobilePlaceholder : undefined}
       isMobileComposer={isMobileComposer}
-      onUploadStart={handleUploadStart}
-      onUploadProgress={handleUploadProgress}
-      onUploadEnd={handleUploadEnd}
-      onImageUploadSuccess={handleImageUploadSuccess}
+      onFiles={addFiles}
       images={images}
       onRemoveImage={handleRemoveImage}
       localDrafts={localDrafts}
@@ -647,13 +611,7 @@ export default function PostContent({
     />
   )
 
-  const uploadProgressList = (
-    <UploadProgressList
-      onCancelUpload={handleCancelUpload}
-      t={t}
-      uploadProgresses={uploadProgresses}
-    />
-  )
+  const uploadProgressList = <UploadProgressList uploads={uploads} t={t} />
 
   const scheduledBanner = (
     <ScheduledBanner
@@ -671,85 +629,54 @@ export default function PostContent({
   const hasMinimumPollOptions = pollOptionsCount >= 2
   const pollBanner =
     isMobileComposer && isPoll && hasMinimumPollOptions ? (
-      <div className="flex items-center justify-between gap-2 rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 text-xs">
-        <div className="min-w-0 truncate text-muted-foreground">
-          {t('Poll attached', { defaultValue: 'Poll attached' })} ·{' '}
+      <div className="q-write-line">
+        <div className="min-w-0 truncate">
+          {t('Poll attached', { defaultValue: 'Poll attached' })},{' '}
           {t('{{count}} options', { count: pollOptionsCount })}
         </div>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="h-7 px-2 text-[11px]"
-          onClick={() => setPollEditorOpen(true)}
-        >
+        <button type="button" className="q-w" onClick={() => setPollEditorOpen(true)}>
           {t('Edit')}
-        </Button>
+        </button>
       </div>
     ) : null
 
+  const pollLabel = t('Add a poll', { defaultValue: 'Add a poll' })
   const composerTools = (
-    <>
-      <Uploader
-        onUploadSuccess={({ url }) => {
-          handleImageUploadSuccess(url)
-        }}
-        onUploadStart={handleUploadStart}
-        onUploadEnd={handleUploadEnd}
-        onProgress={handleUploadProgress}
-        accept="image/*,video/*,audio/*"
-      >
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className={toolButtonClass}
-          title={t('Add media', { defaultValue: 'Add media' })}
-          aria-label={t('Add media', { defaultValue: 'Add media' })}
-        >
-          <ImageUp />
-        </Button>
-      </Uploader>
-      <GifPicker
-        onGifSelect={(attachment) => {
-          setImages((current) => [...current, attachment])
-        }}
-      >
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className={toolButtonClass}
-          title={t('Add GIF')}
-          aria-label={t('Add GIF')}
-          disabled={posting}
-        >
-          <GifIcon />
-        </Button>
-      </GifPicker>
+    <WriteTools
+      onFiles={addFiles}
+      onGif={(attachment) => setImages((current) => [...current, attachment])}
+      voice={voice}
+      disabled={posting}
+    >
       {!parentEvent && (
-        <Button
+        <button
           type="button"
-          variant="ghost"
-          size="icon"
-          className={cn(toolButtonClass, isPoll && 'bg-accent')}
-          title={t('Create Poll', { defaultValue: 'Create poll' })}
-          aria-label={t('Create Poll', { defaultValue: 'Create poll' })}
+          className="q-tool"
+          data-on={isPoll}
+          title={pollLabel}
+          aria-label={pollLabel}
           aria-pressed={isPoll}
           disabled={posting}
           onClick={handlePollToggle}
         >
-          <ListTodo />
-        </Button>
+          <IconChart3 />
+        </button>
       )}
-    </>
+    </WriteTools>
+  )
+  const voiceLine = <VoiceLine voice={voice} />
+  const dropCover = isDraggingFiles && (
+    <div className="q-drop" aria-hidden>
+      {t('Drop to attach', { defaultValue: 'Drop to attach' })}
+    </div>
   )
 
   if (isMobileComposer) {
     return (
       <>
-        <div className="flex h-full flex-col overflow-x-hidden bg-background">
-          <div className="flex items-center justify-between border-b border-border/60 px-4 pb-3 pt-[max(env(safe-area-inset-top),0.75rem)]">
+        <div className="relative flex h-full flex-col overflow-x-hidden bg-background">
+          {dropCover}
+          <div className="flex items-center justify-between px-5 pb-2 pt-[max(env(safe-area-inset-top),0.75rem)]">
             <Button
               variant="ghost"
               className="h-9 px-0 text-[length:var(--font-size,15px)] font-medium"
@@ -778,23 +705,20 @@ export default function PostContent({
                 onClick={handlePrimaryAction}
                 aria-busy={posting}
                 aria-label={posting ? primaryActionBusyLabel : primaryActionLabel}
-                className="h-9 rounded-full px-4 text-sm font-semibold"
+                className="h-9 px-4"
               >
-                {posting && <LoaderCircle className="animate-spin" aria-hidden="true" />}
-                {primaryActionLabel}
+                {posting ? primaryActionBusyLabel : primaryActionLabel}
               </Button>
             </div>
           </div>
 
-          <div className="flex-1 space-y-3 overflow-x-hidden overflow-y-auto px-4 py-4">
+          <div className="flex-1 space-y-3 overflow-x-hidden overflow-y-auto px-5 py-4">
             {parentEventPreview}
             <div className="flex items-start gap-3">
               {pubkey ? (
                 <UserAvatar userId={pubkey} size="semiBig" noLink />
               ) : (
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
-                  <CircleUserRound className="h-9 w-9" />
-                </div>
+                <div className="size-12 shrink-0 rounded-full bg-muted" />
               )}
               <div className="min-w-0 flex-1">{composerTextarea}</div>
             </div>
@@ -804,11 +728,10 @@ export default function PostContent({
             {scheduledBanner}
           </div>
 
-          <div className="shrink-0 border-t border-border/60 bg-background/95 px-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] pt-2 backdrop-blur supports-[backdrop-filter]:bg-background/80">
-            <div className="flex items-center gap-2 px-1 pb-1">
-              <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
-                {composerTools}
-              </div>
+          <div className="shrink-0 bg-background px-5 pb-[max(env(safe-area-inset-bottom),0.75rem)] pt-2">
+            {voiceLine}
+            <div className="flex items-center">
+              {composerTools}
               <div className="hidden">
                 <Mentions
                   content={text}
@@ -856,7 +779,8 @@ export default function PostContent({
   }
 
   return (
-    <div className="space-y-2">
+    <div className="relative space-y-2">
+      {dropCover}
       {parentEventPreview}
       {composerTextarea}
       {isPoll && (
@@ -869,9 +793,10 @@ export default function PostContent({
       {uploadProgressList}
       {scheduledBanner}
       {privateKeyWarningBanner}
+      {voiceLine}
 
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">{composerTools}</div>
+      <div className="q-write-line pt-2">
+        {composerTools}
         <div className="flex items-center gap-2">
           <div className="hidden">
             <Mentions
@@ -882,15 +807,16 @@ export default function PostContent({
             />
           </div>
           <div className="flex items-center gap-2">
-            <Button
-              variant="secondary"
+            <button
+              type="button"
+              className="q-w me-3"
               onClick={(e) => {
                 e.stopPropagation()
                 close()
               }}
             >
               {t('Cancel')}
-            </Button>
+            </button>
             <Button
               type="submit"
               disabled={!canSubmit}
@@ -898,8 +824,7 @@ export default function PostContent({
               aria-busy={posting}
               aria-label={posting ? primaryActionBusyLabel : primaryActionLabel}
             >
-              {posting && <LoaderCircle className="animate-spin" aria-hidden="true" />}
-              {primaryActionLabel}
+              {posting ? primaryActionBusyLabel : primaryActionLabel}
             </Button>
           </div>
         </div>

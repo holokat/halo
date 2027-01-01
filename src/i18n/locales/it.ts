@@ -18,6 +18,7 @@ export default {
     Appearance: 'Aspetto',
     'Backup & Sync': 'Backup e Sincronizzazione',
     YouTabName: 'Tu',
+    'With you': 'Tu',
     Lists: 'Liste',
     Reads: 'Letture',
 
@@ -52,7 +53,8 @@ export default {
     // Custom Feeds
     'Save feed': 'Salva feed',
     'Save Custom Feed': 'Salva feed personalizzato',
-    'Give this search feed a name to quickly access it later.': 'Dai un nome a questo feed di ricerca per accedervi rapidamente in seguito.',
+    'Give this search feed a name to quickly access it later.':
+      'Dai un nome a questo feed di ricerca per accedervi rapidamente in seguito.',
     'Feed name': 'Nome del feed',
     'Custom Feeds': 'Feed personalizzati',
     'Custom Feed': 'Feed personalizzato',
@@ -68,7 +70,7 @@ export default {
     Reply: 'Rispondi',
     'Reply to': 'Rispondi a',
     'no replies': 'nessuna risposta',
-    'no more replies': 'nessun\'altra risposta',
+    'no more replies': "nessun'altra risposta",
     'load more older replies': 'carica risposte più vecchie',
     'Comment on': 'Commenta su',
     Quotes: 'Citazioni',
@@ -127,16 +129,22 @@ export default {
     // Notes / Posts - Delete
     Delete: 'Elimina',
     'Try deleting this note': 'Prova a eliminare questo post',
-    'Deletion request sent to {{count}} relays': 'Richiesta di eliminazione inviata a {{count}} relay',
+    'Deletion request sent to {{count}} relays':
+      'Richiesta di eliminazione inviata a {{count}} relay',
 
     // Notes / Posts - Republish
     'Republish to ...': 'Ripubblica su ...',
-    'Successfully republish to your write relays': 'Ripubblicato con successo sui tuoi relay di scrittura',
-    'Failed to republish to your write relays: {{error}}': 'Ripubblicazione sui relay di scrittura fallita: {{error}}',
-    'Successfully republish to relay set: {{name}}': 'Ripubblicato con successo sul set di relay: {{name}}',
-    'Failed to republish to relay set: {{name}}. Error: {{error}}': 'Ripubblicazione sul set di relay fallita: {{name}}. Errore: {{error}}',
+    'Successfully republish to your write relays':
+      'Ripubblicato con successo sui tuoi relay di scrittura',
+    'Failed to republish to your write relays: {{error}}':
+      'Ripubblicazione sui relay di scrittura fallita: {{error}}',
+    'Successfully republish to relay set: {{name}}':
+      'Ripubblicato con successo sul set di relay: {{name}}',
+    'Failed to republish to relay set: {{name}}. Error: {{error}}':
+      'Ripubblicazione sul set di relay fallita: {{name}}. Errore: {{error}}',
     'Successfully republish to relay: {{url}}': 'Ripubblicato con successo sul relay: {{url}}',
-    'Failed to republish to relay: {{url}}. Error: {{error}}': 'Ripubblicazione sul relay fallita: {{url}}. Errore: {{error}}',
+    'Failed to republish to relay: {{url}}. Error: {{error}}':
+      'Ripubblicazione sul relay fallita: {{url}}. Errore: {{error}}',
     'Republishing...': 'Ripubblicazione...',
 
     // Notes / Posts - Reporting
@@ -159,7 +167,8 @@ export default {
     'Post successful': 'Pubblicato con successo',
     'Your post has been published': 'Il tuo post è stato pubblicato',
     'Paste or drop media files to upload': 'Incolla o trascina file media per caricarli',
-    'You are about to publish an event signed by [{{eventAuthorName}}]. You are currently logged in as [{{currentUsername}}]. Are you sure?': 'Stai per pubblicare un evento firmato da [{{eventAuthorName}}]. Sei attualmente connesso come [{{currentUsername}}]. Sei sicuro?',
+    'You are about to publish an event signed by [{{eventAuthorName}}]. You are currently logged in as [{{currentUsername}}]. Are you sure?':
+      'Stai per pubblicare un evento firmato da [{{eventAuthorName}}]. Sei attualmente connesso come [{{currentUsername}}]. Sei sicuro?',
 
     // Compose - Client Tag
     'Add client tag': 'Aggiungi tag client',
@@ -179,7 +188,8 @@ export default {
     Image: 'Immagine',
     Media: 'Media',
     'Add alt text': 'Aggiungi testo alternativo',
-    'Alt text helps people who use screen readers by describing what is in the image. Good descriptions are concise and provide important context.': 'Il testo alternativo aiuta le persone che usano lettori di schermo descrivendo cosa c\'è nell\'immagine. Le buone descrizioni sono concise e forniscono contesto importante.',
+    'Alt text helps people who use screen readers by describing what is in the image. Good descriptions are concise and provide important context.':
+      "Il testo alternativo aiuta le persone che usano lettori di schermo descrivendo cosa c'è nell'immagine. Le buone descrizioni sono concise e forniscono contesto importante.",
     'Uploaded image': 'Immagine caricata',
     Description: 'Descrizione',
     'Describe this image...': 'Descrivi questa immagine...',
@@ -196,30 +206,38 @@ export default {
     'My Gifs': 'Le mie GIF',
     'My GIFs': 'Le mie GIF',
     'Upload GIF': 'Carica GIF',
-    'Please log in to view and upload your GIFs': 'Effettua il login per visualizzare e caricare le tue GIF',
-    'You haven\'t uploaded any GIFs yet': 'Non hai ancora caricato nessuna GIF',
-    'Upload a GIF to share with the Nostr community. It will be published as a kind 1063 event.': 'Carica una GIF da condividere con la comunità Nostr. Sarà pubblicata come evento di tipo 1063.',
+    'Please log in to view and upload your GIFs':
+      'Effettua il login per visualizzare e caricare le tue GIF',
+    "You haven't uploaded any GIFs yet": 'Non hai ancora caricato nessuna GIF',
+    'Upload a GIF to share with the Nostr community. It will be published as a kind 1063 event.':
+      'Carica una GIF da condividere con la comunità Nostr. Sarà pubblicata come evento di tipo 1063.',
     'Click to select a GIF file': 'Clicca per selezionare un file GIF',
     'Max size: 10MB': 'Dimensione max: 10MB',
     'Please select a GIF file': 'Seleziona un file GIF',
     'Please select a GIF smaller than 10MB': 'Seleziona una GIF più piccola di 10MB',
-    'Describe your GIF to help others find it (e.g., "happy cat dancing")': 'Descrivi la tua GIF per aiutare gli altri a trovarla (es. "gatto felice che balla")',
-    'This description will be used for searching and accessibility': 'Questa descrizione sarà utilizzata per la ricerca e l\'accessibilità',
+    'Describe your GIF to help others find it (e.g., "happy cat dancing")':
+      'Descrivi la tua GIF per aiutare gli altri a trovarla (es. "gatto felice che balla")',
+    'This description will be used for searching and accessibility':
+      "Questa descrizione sarà utilizzata per la ricerca e l'accessibilità",
     'Please log in and select a file': 'Effettua il login e seleziona un file',
-    'Please add a description to help others find your GIF': 'Aggiungi una descrizione per aiutare gli altri a trovare la tua GIF',
-    'Your GIF has been uploaded successfully and is now available in "My Gifs"': 'La tua GIF è stata caricata con successo ed è ora disponibile in "Le mie GIF"',
+    'Please add a description to help others find your GIF':
+      'Aggiungi una descrizione per aiutare gli altri a trovare la tua GIF',
+    'Your GIF has been uploaded successfully and is now available in "My Gifs"':
+      'La tua GIF è stata caricata con successo ed è ora disponibile in "Le mie GIF"',
     'Failed to upload GIF': 'Caricamento GIF fallito',
 
     // Compose - Picture Note
     Pictures: 'Immagini',
     'Picture note': 'Post immagine',
-    'A special note for picture-first clients like Olas': 'Un post speciale per client orientati alle immagini come Olas',
+    'A special note for picture-first clients like Olas':
+      'Un post speciale per client orientati alle immagini come Olas',
     'Picture note requires images': 'Il post immagine richiede immagini',
 
     // Compose - Poll Creation
     Poll: 'Sondaggio',
     'This is a poll note.': 'Questo è un post sondaggio.',
-    'Unlike regular notes, polls are not widely supported and may not display on other clients.': 'A differenza dei post normali, i sondaggi non sono ampiamente supportati e potrebbero non essere visualizzati su altri client.',
+    'Unlike regular notes, polls are not widely supported and may not display on other clients.':
+      'A differenza dei post normali, i sondaggi non sono ampiamente supportati e potrebbero non essere visualizzati su altri client.',
     'Option {{number}}': 'Opzione {{number}}',
     'Add Option': 'Aggiungi opzione',
     'Multiple choice (select one or more)': 'Scelta multipla (seleziona una o più)',
@@ -241,11 +259,13 @@ export default {
     // Compose - Composer Help
     'Composer Help': 'Aiuto editor',
     'Composer Features': 'Funzionalità editor',
-    'Use these commands while composing your note:': 'Usa questi comandi mentre scrivi il tuo post:',
+    'Use these commands while composing your note:':
+      'Usa questi comandi mentre scrivi il tuo post:',
     'Search and insert GIFs': 'Cerca e inserisci GIF',
     'Insert emojis (including custom emojis)': 'Inserisci emoji (incluse emoji personalizzate)',
     'Mention users': 'Menziona utenti',
-    'More features will be added over time. Start typing these commands to try them out!': 'Altre funzionalità saranno aggiunte nel tempo. Inizia a digitare questi comandi per provarli!',
+    'More features will be added over time. Start typing these commands to try them out!':
+      'Altre funzionalità saranno aggiunte nel tempo. Inizia a digitare questi comandi per provarli!',
 
     // Interactions & Stats - Timestamps
     'just now': 'adesso',
@@ -258,19 +278,19 @@ export default {
     date: '{{timestamp, date}}',
 
     Reactions: 'Reazioni',
-    'No more reactions': 'Nessun\'altra reazione',
+    'No more reactions': "Nessun'altra reazione",
     'No reactions yet': 'Ancora nessuna reazione',
     interactions: 'interazioni',
 
     // Interactions & Stats - Reposts
     Reposts: 'Ricondivisioni',
-    'No more reposts': 'Nessun\'altra ricondivisione',
+    'No more reposts': "Nessun'altra ricondivisione",
     'No reposts yet': 'Ancora nessuna ricondivisione',
 
     // User Profiles - Profile Info
-    'username\'s following': 'Seguiti di {{username}}',
-    'username\'s used relays': 'Relay di {{username}}',
-    'username\'s muted': 'Silenziati di {{username}}',
+    "username's following": 'Seguiti di {{username}}',
+    "username's used relays": 'Relay di {{username}}',
+    "username's muted": 'Silenziati di {{username}}',
     'Follows you': 'Ti segue',
     followings: 'seguiti',
     'Followed by': 'Seguito da',
@@ -283,7 +303,8 @@ export default {
     'Follow failed': 'Seguimento fallito',
     'Unfollow failed': 'Smetti di seguire fallito',
     buttonFollowing: 'Seguito',
-    'Are you sure you want to unfollow this user?': 'Sei sicuro di voler smettere di seguire questo utente?',
+    'Are you sure you want to unfollow this user?':
+      'Sei sicuro di voler smettere di seguire questo utente?',
     Mute: 'Silenzia',
     Muted: 'Silenziato',
     Unmute: 'Riattiva',
@@ -310,7 +331,8 @@ export default {
     Bio: 'Biografia',
     Website: 'Sito web',
     'Nostr Address': 'Indirizzo Nostr',
-    'Nostr Address Info': 'Un indirizzo Nostr è un nome utente che assomiglia a un\'email (es. user@domain.com) e si collega al tuo account Nostr in modo che gli altri possano trovarti e verificarti facilmente.',
+    'Nostr Address Info':
+      "Un indirizzo Nostr è un nome utente che assomiglia a un'email (es. user@domain.com) e si collega al tuo account Nostr in modo che gli altri possano trovarti e verificarti facilmente.",
     'Copy private key': 'Copia chiave privata',
 
     // User Profiles - Invite Info
@@ -318,7 +340,8 @@ export default {
     'Joined on': 'Iscritto il',
     Joined: 'Iscritto',
     'Hide join information': 'Nascondi informazioni di iscrizione',
-    'Hide when you joined and who invited you from your profile': 'Nascondi quando ti sei iscritto e chi ti ha invitato dal tuo profilo',
+    'Hide when you joined and who invited you from your profile':
+      'Nascondi quando ti sei iscritto e chi ti ha invitato dal tuo profilo',
 
     // Search
     'People, keywords, or relays': 'Persone, parole chiave o relay',
@@ -326,7 +349,8 @@ export default {
     'Search users...': 'Cerca utenti...',
     'Search starter packs...': 'Cerca pacchetti di avvio...',
     'Searching...': 'Ricerca...',
-    'The relays you are connected to do not support search': 'I relay a cui sei connesso non supportano la ricerca',
+    'The relays you are connected to do not support search':
+      'I relay a cui sei connesso non supportano la ricerca',
     'Show more...': 'Mostra altro...',
     'Show more': 'Mostra altro',
     'All users': 'Tutti gli utenti',
@@ -336,7 +360,7 @@ export default {
 
     // Notifications
     notifications: 'notifiche',
-    'no more notifications': 'nessun\'altra notifica',
+    'no more notifications': "nessun'altra notifica",
     'Earlier notifications': 'Notifiche precedenti',
     Mentions: 'Menzioni',
 
@@ -349,7 +373,7 @@ export default {
     'Mark as read': 'Segna come letto',
     'Notification list style': 'Stile lista notifiche',
     'See extra info for each notification': 'Vedi informazioni extra per ogni notifica',
-    'See more notifications at a glance': 'Vedi più notifiche a colpo d\'occhio',
+    'See more notifications at a glance': "Vedi più notifiche a colpo d'occhio",
     Detailed: 'Dettagliato',
     Compact: 'Compatto',
 
@@ -364,17 +388,20 @@ export default {
     'No tags yet': 'Ancora nessun tag',
     'Filter by tag': 'Filtra per tag',
     'Show all': 'Mostra tutto',
-    'Are you sure you want to delete this tag from all bookmarks?': 'Sei sicuro di voler eliminare questo tag da tutti i segnalibri?',
+    'Are you sure you want to delete this tag from all bookmarks?':
+      'Sei sicuro di voler eliminare questo tag da tutti i segnalibri?',
     'Delete tag from all bookmarks': 'Elimina tag da tutti i segnalibri',
     'Delete Tag?': 'Eliminare tag?',
-    'This will remove the tag "{{tag}}" from {{count}} bookmark(s). This action cannot be undone.': 'Questo rimuoverà il tag "{{tag}}" da {{count}} segnalibro/i. Questa azione non può essere annullata.',
+    'This will remove the tag "{{tag}}" from {{count}} bookmark(s). This action cannot be undone.':
+      'Questo rimuoverà il tag "{{tag}}" da {{count}} segnalibro/i. Questa azione non può essere annullata.',
 
     // Lists (Starter Packs)
     'Create List': 'Crea lista',
     'Edit List': 'Modifica lista',
     'View List': 'Visualizza lista',
     'Delete List?': 'Eliminare lista?',
-    'This action cannot be undone. This will permanently delete the list.': 'Questa azione non può essere annullata. Questo eliminerà definitivamente la lista.',
+    'This action cannot be undone. This will permanently delete the list.':
+      'Questa azione non può essere annullata. Questo eliminerà definitivamente la lista.',
     'Deleting list...': 'Eliminazione lista...',
     'List deleted!': 'Lista eliminata!',
     'Failed to delete list: {{error}}': 'Eliminazione lista fallita: {{error}}',
@@ -389,7 +416,7 @@ export default {
     'Enter list name': 'Inserisci nome lista',
     'Enter list description': 'Inserisci descrizione lista',
     'Cover Image': 'Immagine di copertina',
-    'Click to upload an image': 'Clicca per caricare un\'immagine',
+    'Click to upload an image': "Clicca per caricare un'immagine",
     Upload: 'Carica',
     'Add Members': 'Aggiungi membri',
     Members: 'Membri',
@@ -408,7 +435,8 @@ export default {
 
     // Lists - Sharing & Discovery
     'Share this link': 'Condividi questo link',
-    'Share this list with others. They can view and follow all members.': 'Condividi questa lista con altri. Possono visualizzare e seguire tutti i membri.',
+    'Share this list with others. They can view and follow all members.':
+      'Condividi questa lista con altri. Possono visualizzare e seguire tutti i membri.',
     'Join List': 'Unisciti alla lista',
     'Follow all members from this curated list': 'Segui tutti i membri di questa lista curata',
     'Already Following All': 'Segui già tutti',
@@ -433,14 +461,16 @@ export default {
 
     // Widgets - Trending Notes
     'Trending Notes': 'Post di tendenza',
-    'Powered by nostr.band API. Issues may be due to API availability.': 'Powered by nostr.band API. I problemi potrebbero essere dovuti alla disponibilità dell\'API.',
+    'Powered by nostr.band API. Issues may be due to API availability.':
+      "Powered by nostr.band API. I problemi potrebbero essere dovuti alla disponibilità dell'API.",
 
     // Widgets - Recent Supporters
     'Recent Supporters': 'Sostenitori recenti',
 
     // Widgets - Donation
     'Enjoying Jumble?': 'Ti piace Jumble?',
-    'Your donation helps me maintain Jumble and make it better! 😊': 'La tua donazione mi aiuta a mantenere Jumble e migliorarlo! 😊',
+    'Your donation helps me maintain Jumble and make it better! 😊':
+      'La tua donazione mi aiuta a mantenere Jumble e migliorarlo! 😊',
 
     // User Menu
     'Logged in Accounts': 'Account connessi',
@@ -451,25 +481,29 @@ export default {
 
     // Login / Sign Up / Onboarding - Login
     Login: 'Accedi',
-    'Using private key login is insecure. It is recommended to use a browser extension for login, such as alby, nostr-keyx or nos2x. If you must use a private key, please set a password for encryption at minimum.': 'L\'accesso con chiave privata non è sicuro. Si consiglia di utilizzare un\'estensione del browser per l\'accesso, come alby, nostr-keyx o nos2x. Se devi utilizzare una chiave privata, imposta almeno una password per la crittografia.',
+    'Using private key login is insecure. It is recommended to use a browser extension for login, such as alby, nostr-keyx or nos2x. If you must use a private key, please set a password for encryption at minimum.':
+      "L'accesso con chiave privata non è sicuro. Si consiglia di utilizzare un'estensione del browser per l'accesso, come alby, nostr-keyx o nos2x. Se devi utilizzare una chiave privata, imposta almeno una password per la crittografia.",
     'Login with Browser Extension': 'Accedi con estensione del browser',
     'Login with Bunker': 'Accedi con Bunker',
     'Login with Private Key': 'Accedi con chiave privata',
-    'Enter the password to decrypt your ncryptsec': 'Inserisci la password per decifrare il tuo ncryptsec',
+    'Enter the password to decrypt your ncryptsec':
+      'Inserisci la password per decifrare il tuo ncryptsec',
     password: 'password',
     'Login to set': 'Accedi per impostare',
 
     // Login / Sign Up / Onboarding - Sign Up
     'Sign up': 'Registrati',
-    'Don\'t have an account yet?': 'Non hai ancora un account?',
+    "Don't have an account yet?": 'Non hai ancora un account?',
     'or simply generate a private key': 'o semplicemente genera una chiave privata',
-    'This is a private key. Do not share it with anyone. Keep it safe and secure. You will not be able to recover it if you lose it.': 'Questa è una chiave privata. Non condividerla con nessuno. Tienila al sicuro. Non potrai recuperarla se la perdi.',
+    'This is a private key. Do not share it with anyone. Keep it safe and secure. You will not be able to recover it if you lose it.':
+      'Questa è una chiave privata. Non condividerla con nessuno. Tienila al sicuro. Non potrai recuperarla se la perdi.',
     'optional: encrypt nsec': 'opzionale: cripta nsec',
 
     // Login / Sign Up / Onboarding - Tour
     'Welcome to Nostr': 'Benvenuto su Nostr',
     'New to Nostr?': 'Nuovo su Nostr?',
-    'Take a quick tour to learn about decentralized social networking, relays, and how Nostr works.': 'Fai un tour veloce per conoscere i social network decentralizzati, i relay e come funziona Nostr.',
+    'Take a quick tour to learn about decentralized social networking, relays, and how Nostr works.':
+      'Fai un tour veloce per conoscere i social network decentralizzati, i relay e come funziona Nostr.',
     'Start Tour': 'Inizia tour',
     'Skip Tour': 'Salta tour',
     'Get Started': 'Inizia',
@@ -478,7 +512,8 @@ export default {
     '{{name}} invites you to Halo!': '{{name}} ti invita su Halo!',
     'Join and follow {{name}}': 'Unisciti e segui {{name}}',
     'Also follow {{count}} people they follow': 'Segui anche {{count}} persone che seguono',
-    'Welcome! You are now following {{count}} people': 'Benvenuto! Ora stai seguendo {{count}} persone',
+    'Welcome! You are now following {{count}} people':
+      'Benvenuto! Ora stai seguendo {{count}} persone',
     'Welcome! You are now following {{name}}': 'Benvenuto! Ora stai seguendo {{name}}',
     'Failed to follow users. Please try again.': 'Impossibile seguire gli utenti. Riprova.',
     'Share this link to invite friends to Halo': 'Condividi questo link per invitare amici su Halo',
@@ -498,10 +533,12 @@ export default {
 
     // Settings - Display
     'Text Only Mode': 'Modalità solo testo',
-    'Strip media from notes and profiles to reduce bandwidth usage. Images and videos will be replaced with clickable load links.': 'Rimuovi i media dai post e dai profili per ridurre l\'uso della larghezza di banda. Le immagini e i video saranno sostituiti con link di caricamento cliccabili.',
+    'Strip media from notes and profiles to reduce bandwidth usage. Images and videos will be replaced with clickable load links.':
+      "Rimuovi i media dai post e dai profili per ridurre l'uso della larghezza di banda. Le immagini e i video saranno sostituiti con link di caricamento cliccabili.",
     'Slow Connection Mode': 'Modalità connessione lenta',
     'Disable Avatar Animations': 'Disabilita animazioni avatar',
-    'Stop animated GIFs in profile avatars. Only affects avatars, not GIFs in notes.': 'Ferma le GIF animate negli avatar del profilo. Influisce solo sugli avatar, non sulle GIF nei post.',
+    'Stop animated GIFs in profile avatars. Only affects avatars, not GIFs in notes.':
+      'Ferma le GIF animate negli avatar del profilo. Influisce solo sugli avatar, non sulle GIF nei post.',
     enabled: 'abilitato',
     disabled: 'disabilitato',
 
@@ -521,7 +558,8 @@ export default {
     Boxed: 'Incorniciato',
     'Full width': 'Larghezza piena',
     'Content is centered with max width': 'Il contenuto è centrato con larghezza massima',
-    'Content spans full screen width': 'Il contenuto si estende su tutta la larghezza dello schermo',
+    'Content spans full screen width':
+      'Il contenuto si estende su tutta la larghezza dello schermo',
     'Compact sidebar': 'Barra laterale compatta',
     'Show only icons in the sidebar': 'Mostra solo icone nella barra laterale',
     'Primary color': 'Colore primario',
@@ -535,11 +573,14 @@ export default {
 
     // Appearance - Media Settings
     Autoplay: 'Riproduzione automatica',
-    'Enable video autoplay on this device': 'Abilita la riproduzione automatica dei video su questo dispositivo',
+    'Enable video autoplay on this device':
+      'Abilita la riproduzione automatica dei video su questo dispositivo',
     'Collapse long notes': 'Comprimi post lunghi',
-    'Show "Show more" button for notes taller than 1000px': 'Mostra il pulsante "Mostra altro" per post più alti di 1000px',
+    'Show "Show more" button for notes taller than 1000px':
+      'Mostra il pulsante "Mostra altro" per post più alti di 1000px',
     'Always show full media': 'Mostra sempre media completi',
-    'Never hide media behind "Show more" button, even in long notes': 'Non nascondere mai i media dietro il pulsante "Mostra altro", anche nei post lunghi',
+    'Never hide media behind "Show more" button, even in long notes':
+      'Non nascondere mai i media dietro il pulsante "Mostra altro", anche nei post lunghi',
     'Auto-load media': 'Caricamento automatico media',
     'Auto-load media from': 'Caricamento automatico media da',
     Always: 'Sempre',
@@ -549,18 +590,24 @@ export default {
     'People I follow': 'Persone che seguo',
     'Wi-Fi only (everyone)': 'Solo Wi-Fi (tutti)',
     'No one (click to load)': 'Nessuno (clicca per caricare)',
-    'Media will load automatically from everyone': 'I media si caricheranno automaticamente da tutti',
-    'Media will load only from people you follow and people they follow': 'I media si caricheranno solo da persone che segui e persone che seguono',
-    'Media will load only from people you directly follow': 'I media si caricheranno solo da persone che segui direttamente',
-    'Media will load automatically only on Wi-Fi or ethernet connections': 'I media si caricheranno automaticamente solo su connessioni Wi-Fi o ethernet',
-    'Media will never load automatically - click to load each image/video': 'I media non si caricheranno mai automaticamente - clicca per caricare ogni immagine/video',
-    'Click to load image': 'Clicca per caricare l\'immagine',
+    'Media will load automatically from everyone':
+      'I media si caricheranno automaticamente da tutti',
+    'Media will load only from people you follow and people they follow':
+      'I media si caricheranno solo da persone che segui e persone che seguono',
+    'Media will load only from people you directly follow':
+      'I media si caricheranno solo da persone che segui direttamente',
+    'Media will load automatically only on Wi-Fi or ethernet connections':
+      'I media si caricheranno automaticamente solo su connessioni Wi-Fi o ethernet',
+    'Media will never load automatically - click to load each image/video':
+      'I media non si caricheranno mai automaticamente - clicca per caricare ogni immagine/video',
+    'Click to load image': "Clicca per caricare l'immagine",
     'Click to load media': 'Clicca per caricare i media',
     'Click to load YouTube video': 'Clicca per caricare il video YouTube',
 
     // Content & Privacy - Web of Trust
     'Web of Trust': 'Rete di fiducia',
-    'Control who can appear in your feed and notifications based on your social network': 'Controlla chi può apparire nel tuo feed e nelle notifiche in base alla tua rete sociale',
+    'Control who can appear in your feed and notifications based on your social network':
+      'Controlla chi può apparire nel tuo feed e nelle notifiche in base alla tua rete sociale',
     'Hide untrusted notes': 'Nascondi post non attendibili',
     'Who can appear in your feed?': 'Chi può apparire nel tuo feed?',
     Everyone: 'Tutti',
@@ -571,37 +618,48 @@ export default {
     Follows: 'Seguiti',
     You: 'Tu',
     'Show notes from everyone on Nostr': 'Mostra post da tutti su Nostr',
-    'Show notes from people you follow and people they follow': 'Mostra post da persone che segui e persone che seguono',
-    'Show notes only from people you directly follow': 'Mostra post solo da persone che segui direttamente',
+    'Show notes from people you follow and people they follow':
+      'Mostra post da persone che segui e persone che seguono',
+    'Show notes only from people you directly follow':
+      'Mostra post solo da persone che segui direttamente',
     'Show only your own notes': 'Mostra solo i tuoi post',
     'Also filter notifications': 'Filtra anche le notifiche',
-    'Apply the same trust level to your notifications': 'Applica lo stesso livello di fiducia alle tue notifiche',
+    'Apply the same trust level to your notifications':
+      'Applica lo stesso livello di fiducia alle tue notifiche',
 
     // Content & Privacy - Content Filtering
     'Hide content from untrusted users': 'Nascondi contenuti da utenti non attendibili',
-    'Only show content from your followed users and the users they follow': 'Mostra solo contenuti dai tuoi utenti seguiti e dagli utenti che seguono',
+    'Only show content from your followed users and the users they follow':
+      'Mostra solo contenuti dai tuoi utenti seguiti e dagli utenti che seguono',
     'Show untrusted {type}': 'Mostra {{type}} non attendibili',
     'Hide untrusted {type}': 'Nascondi {{type}} non attendibili',
-    'Currently hiding {type} from untrusted users.': 'Attualmente nascondendo {{type}} da utenti non attendibili.',
+    'Currently hiding {type} from untrusted users.':
+      'Attualmente nascondendo {{type}} da utenti non attendibili.',
     'Currently showing all {type}.': 'Attualmente mostrando tutti i {{type}}.',
     'Click continue to show all {type}.': 'Clicca continua per mostrare tutti i {{type}}.',
-    'Click continue to hide {type} from untrusted users.': 'Clicca continua per nascondere {{type}} da utenti non attendibili.',
-    'Trusted users include people you follow and people they follow.': 'Gli utenti attendibili includono persone che segui e persone che seguono.',
+    'Click continue to hide {type} from untrusted users.':
+      'Clicca continua per nascondere {{type}} da utenti non attendibili.',
+    'Trusted users include people you follow and people they follow.':
+      'Gli utenti attendibili includono persone che segui e persone che seguono.',
     Continue: 'Continua',
 
     // Content & Privacy - Muted Users
     'Muted Users': 'Utenti silenziati',
-    'Manage how content from muted users appears': 'Gestisci come appare il contenuto da utenti silenziati',
+    'Manage how content from muted users appears':
+      'Gestisci come appare il contenuto da utenti silenziati',
     'Always hide muted notes': 'Nascondi sempre post silenziati',
-    'Completely hide notes from muted users, even in reposts': 'Nascondi completamente i post da utenti silenziati, anche nelle ricondivisioni',
+    'Completely hide notes from muted users, even in reposts':
+      'Nascondi completamente i post da utenti silenziati, anche nelle ricondivisioni',
     'Hide content mentioning muted users': 'Nascondi contenuti che menzionano utenti silenziati',
     'Hide notifications from muted users': 'Nascondi notifiche da utenti silenziati',
     'Successfully updated mute list': 'Lista silenziati aggiornata con successo',
-    MuteListNotFoundConfirmation: 'Lista silenziati non trovata. Vuoi crearne una nuova? Se hai silenziato utenti in precedenza, NON confermare poiché questa operazione causerà la perdita della tua precedente lista silenziati.',
+    MuteListNotFoundConfirmation:
+      'Lista silenziati non trovata. Vuoi crearne una nuova? Se hai silenziato utenti in precedenza, NON confermare poiché questa operazione causerà la perdita della tua precedente lista silenziati.',
 
     // Content & Privacy - Spam Filters
     'Spam Filters': 'Filtri spam',
-    'Automatically hide posts with excessive hashtags or mentions': 'Nascondi automaticamente i post con hashtag o menzioni eccessive',
+    'Automatically hide posts with excessive hashtags or mentions':
+      'Nascondi automaticamente i post con hashtag o menzioni eccessive',
     'Hide hashtag spam': 'Nascondi spam di hashtag',
     'No hashtag filtering': 'Nessun filtro hashtag',
     'Hide notes with more than {{count}} hashtags': 'Nascondi post con più di {{count}} hashtag',
@@ -610,6 +668,9 @@ export default {
     // NSpam and spam-filter UI
     'Hide likely spam replies and posts with excessive hashtags or mentions':
       'Nascondi le risposte probabilmente spam e i post con troppi hashtag o menzioni',
+    'Hide likely spam': 'Nascondi il probabile spam',
+    SpamFilterScope:
+      'Controlla feed, risposte e notifiche su questo dispositivo. Le persone contrassegnate come spam restano nascoste anche se disattivi il filtro.',
     'Hide likely spam replies': 'Nascondi le risposte probabilmente spam',
     'Score replies on this device and keep likely spam collapsed. Authors you mark as spam stay hidden when this is off.':
       'Valuta le risposte su questo dispositivo e mantieni compresso il probabile spam. Gli autori che contrassegni come spam restano nascosti anche quando questa opzione è disattivata.',
@@ -650,7 +711,8 @@ export default {
 
     // Content & Privacy - Media & Content
     'Media & Content': 'Media e contenuto',
-    'Control how media and sensitive content is displayed': 'Controlla come vengono visualizzati i media e i contenuti sensibili',
+    'Control how media and sensitive content is displayed':
+      'Controlla come vengono visualizzati i media e i contenuti sensibili',
 
     // Relays - Management
     'Relay Settings': 'Impostazioni relay',
@@ -682,9 +744,11 @@ export default {
     'no more relays': 'nessun altro relay',
 
     // Relays - Descriptions
-    'read relays description': 'Dove ottieni i contenuti. Preferisci relay veloci (Eccellente/Buono) per un\'esperienza migliore.',
+    'read relays description':
+      "Dove ottieni i contenuti. Preferisci relay veloci (Eccellente/Buono) per un'esperienza migliore.",
     'write relays description': 'Dove pubblichi. La velocità conta meno qui.',
-    'read & write relays notice': '2-4 relay sono ideali. Usa lo stato di salute per trovare i tuoi più veloci.',
+    'read & write relays notice':
+      '2-4 relay sono ideali. Usa lo stato di salute per trovare i tuoi più veloci.',
 
     // Relays - Relay Sets
     'Relay set name': 'Nome set di relay',
@@ -714,13 +778,16 @@ export default {
     // Relays - Warnings
     'Too many read relays': 'Troppi relay di lettura',
     'Too many write relays': 'Troppi relay di scrittura',
-    'You have {{count}} read relays. Most clients only use 2-4 relays, setting more is unnecessary.': 'Hai {{count}} relay di lettura. La maggior parte dei client utilizza solo 2-4 relay, impostarne di più è inutile.',
-    'You have {{count}} write relays. Most clients only use 2-4 relays, setting more is unnecessary.': 'Hai {{count}} relay di scrittura. La maggior parte dei client utilizza solo 2-4 relay, impostarne di più è inutile.',
+    'You have {{count}} read relays. Most clients only use 2-4 relays, setting more is unnecessary.':
+      'Hai {{count}} relay di lettura. La maggior parte dei client utilizza solo 2-4 relay, impostarne di più è inutile.',
+    'You have {{count}} write relays. Most clients only use 2-4 relays, setting more is unnecessary.':
+      'Hai {{count}} relay di scrittura. La maggior parte dei client utilizza solo 2-4 relay, impostarne di più è inutile.',
     'Optimize Relay Settings': 'Ottimizza impostazioni relay',
-    'Your current relay configuration may not be optimal. This could make it difficult for others to find your posts and may result in incomplete notifications.': 'La tua configurazione relay attuale potrebbe non essere ottimale. Questo potrebbe rendere difficile per gli altri trovare i tuoi post e potrebbe risultare in notifiche incomplete.',
+    'Your current relay configuration may not be optimal. This could make it difficult for others to find your posts and may result in incomplete notifications.':
+      'La tua configurazione relay attuale potrebbe non essere ottimale. Questo potrebbe rendere difficile per gli altri trovare i tuoi post e potrebbe risultare in notifiche incomplete.',
     'Optimize Now': 'Ottimizza ora',
     'Maybe Later': 'Forse più tardi',
-    'Don\'t remind me again': 'Non ricordarmelo più',
+    "Don't remind me again": 'Non ricordarmelo più',
 
     // Relays - Info
     Operator: 'Operatore',
@@ -742,7 +809,8 @@ export default {
     Offline: 'Offline',
     Latency: 'Latenza',
     'Unable to connect': 'Impossibile connettersi',
-    'Relay latency tooltip': 'Le prestazioni possono variare in base alla tua distanza geografica dal server del relay.',
+    'Relay latency tooltip':
+      'Le prestazioni possono variare in base alla tua distanza geografica dal server del relay.',
 
     // Relays - Discovery
     'Random Relays': 'Relay casuali',
@@ -751,21 +819,25 @@ export default {
     Recommended: 'Consigliato',
     'Recommended relays': 'Relay consigliati',
     'Recommended from follows': 'Consigliati dai seguiti',
-    'Relays where people you follow publish. Add fast ones as read relays.': 'Relay dove pubblicano le persone che segui. Aggiungi quelli veloci come relay di lettura.',
+    'Relays where people you follow publish. Add fast ones as read relays.':
+      'Relay dove pubblicano le persone che segui. Aggiungi quelli veloci come relay di lettura.',
     'Finding relays from your follows...': 'Ricerca relay dai tuoi seguiti...',
     'Failed to load recommendations': 'Caricamento raccomandazioni fallito',
     'n follows use this_one': '{{count}} seguito usa questo',
     'n follows use this_other': '{{count}} seguiti usano questo',
     'n follows use this': '{{count}} seguiti usano questo',
-    'follows relay tooltip': 'Questo relay è usato da persone che segui per pubblicare i loro contenuti. Aggiungerlo come relay di lettura ti aiuta a vedere i loro post.',
+    'follows relay tooltip':
+      'Questo relay è usato da persone che segui per pubblicare i loro contenuti. Aggiungerlo come relay di lettura ti aiuta a vedere i loro post.',
 
     // Relays - Reviews
     '{{count}} reviews': '{{count}} recensioni',
     'Write a review': 'Scrivi una recensione',
-    'No reviews yet. Be the first to write one!': 'Ancora nessuna recensione. Sii il primo a scriverne una!',
+    'No reviews yet. Be the first to write one!':
+      'Ancora nessuna recensione. Sii il primo a scriverne una!',
     'View more reviews': 'Visualizza altre recensioni',
     'Failed to review': 'Recensione fallita',
-    'Write a review and pick a star rating': 'Scrivi una recensione e scegli una valutazione in stelle',
+    'Write a review and pick a star rating':
+      'Scrivi una recensione e scegli una valutazione in stelle',
     'Reviews for {{relay}}': 'Recensioni per {{relay}}',
 
     // Relays - Submit
@@ -776,10 +848,11 @@ export default {
     // Relays - Favorites
     'Favorite Relays': 'Relay preferiti',
     Favorites: 'Preferiti',
-    'Following\'s Favorites': 'Preferiti dei seguiti',
+    "Following's Favorites": 'Preferiti dei seguiti',
     'Favorited by': 'Preferito da',
     Unfavorite: 'Rimuovi dai preferiti',
-    FollowListNotFoundConfirmation: 'Lista seguiti non trovata. Vuoi crearne una nuova? Se hai seguito utenti in precedenza, NON confermare poiché questa operazione causerà la perdita della tua precedente lista seguiti.',
+    FollowListNotFoundConfirmation:
+      'Lista seguiti non trovata. Vuoi crearne una nuova? Se hai seguito utenti in precedenza, NON confermare poiché questa operazione causerà la perdita della tua precedente lista seguiti.',
 
     Sats: 'Sats',
     sats: 'sats',
@@ -810,14 +883,16 @@ export default {
 
     // Post Settings - Blossom
     'Blossom server URLs': 'URL server Blossom',
-    'You need to add at least one blossom server in order to upload media files.': 'Devi aggiungere almeno un server blossom per caricare file media.',
+    'You need to add at least one blossom server in order to upload media files.':
+      'Devi aggiungere almeno un server blossom per caricare file media.',
     'Recommended blossom servers': 'Server blossom consigliati',
     'Enter Blossom server URL': 'Inserisci URL server Blossom',
     Preferred: 'Preferito',
 
     // Post Settings - Note Expiration
     'Default Note Expiration': 'Scadenza post predefinita',
-    'Set the default expiration time for your notes (NIP-40)': 'Imposta il tempo di scadenza predefinito per i tuoi post (NIP-40)',
+    'Set the default expiration time for your notes (NIP-40)':
+      'Imposta il tempo di scadenza predefinito per i tuoi post (NIP-40)',
     Expires: 'Scade',
     Day: 'Giorno',
     Week: 'Settimana',
@@ -830,12 +905,15 @@ export default {
 
     // Post Settings - Default Reaction Emojis
     'Default Reaction Emojis': 'Emoji reazione predefinite',
-    'Customize the emojis that appear in the quick-reaction bar on notes.': 'Personalizza le emoji che appaiono nella barra di reazione rapida sui post.',
-    'Click an emoji to change it, or click the X to remove it. Maximum 10 emojis.': 'Clicca su un emoji per modificarlo, o clicca sulla X per rimuoverlo. Massimo 10 emoji.',
+    'Customize the emojis that appear in the quick-reaction bar on notes.':
+      'Personalizza le emoji che appaiono nella barra di reazione rapida sui post.',
+    'Click an emoji to change it, or click the X to remove it. Maximum 10 emojis.':
+      'Clicca su un emoji per modificarlo, o clicca sulla X per rimuoverlo. Massimo 10 emoji.',
 
     // Post Settings - Custom Emojis
     'Custom Emojis': 'Emoji personalizzate',
-    'Create and manage custom emoji sets to use in your posts': 'Crea e gestisci set di emoji personalizzate da usare nei tuoi post',
+    'Create and manage custom emoji sets to use in your posts':
+      'Crea e gestisci set di emoji personalizzate da usare nei tuoi post',
     'Manage on Emojito': 'Gestisci su Emojito',
 
     // Translation
@@ -850,9 +928,11 @@ export default {
     'Top up {n} sats': 'Ricarica {{n}} sats',
     'Minimum top up is {n} sats': 'La ricarica minima è {{n}} sats',
     'Reset API key': 'Reimposta chiave API',
-    'Are you sure you want to reset your API key? This action cannot be undone.': 'Sei sicuro di voler reimpostare la tua chiave API? Questa azione non può essere annullata.',
+    'Are you sure you want to reset your API key? This action cannot be undone.':
+      'Sei sicuro di voler reimpostare la tua chiave API? Questa azione non può essere annullata.',
     Warning: 'Avviso',
-    'Your current API key will become invalid immediately, and any applications using it will stop working until you update them with the new key.': 'La tua chiave API attuale diventerà immediatamente non valida e tutte le applicazioni che la utilizzano smetteranno di funzionare finché non le aggiorni con la nuova chiave.',
+    'Your current API key will become invalid immediately, and any applications using it will stop working until you update them with the new key.':
+      'La tua chiave API attuale diventerà immediatamente non valida e tutte le applicazioni che la utilizzano smetteranno di funzionare finché non le aggiorni con la nuova chiave.',
     'Service address': 'Indirizzo servizio',
 
     // Backup & Sync
@@ -863,8 +943,10 @@ export default {
     'Platinum Sponsors': 'Sponsor Platinum',
 
     // Reads (Long-form Articles)
-    'Please login to view reads from people you follow': 'Effettua il login per vedere le letture da persone che segui',
-    'Follow some people to see their long-form articles here': 'Segui alcune persone per vedere i loro articoli lunghi qui',
+    'Please login to view reads from people you follow':
+      'Effettua il login per vedere le letture da persone che segui',
+    'Follow some people to see their long-form articles here':
+      'Segui alcune persone per vedere i loro articoli lunghi qui',
     'No articles found': 'Nessun articolo trovato',
     'Load More': 'Carica altro',
     Article: 'Articolo',
@@ -891,16 +973,21 @@ export default {
 
     // Widgets
     Widgets: 'Widget',
-    'Customize which widgets appear in your sidebar. Drag widgets to reorder them.': 'Personalizza quali widget appaiono nella tua barra laterale. Trascina i widget per riordinarli.',
+    'Customize which widgets appear in your sidebar. Drag widgets to reorder them.':
+      'Personalizza quali widget appaiono nella tua barra laterale. Trascina i widget per riordinarli.',
     'Sidebar Title': 'Titolo barra laterale',
-    'Customize the title displayed at the top of your widget sidebar': 'Personalizza il titolo visualizzato in cima alla barra laterale dei widget',
+    'Customize the title displayed at the top of your widget sidebar':
+      'Personalizza il titolo visualizzato in cima alla barra laterale dei widget',
     'Sidebar Icon': 'Icona barra laterale',
     'No icon selected': 'Nessuna icona selezionata',
-    'Choose an icon to display next to your sidebar title': 'Scegli un\'icona da visualizzare accanto al titolo della barra laterale',
+    'Choose an icon to display next to your sidebar title':
+      "Scegli un'icona da visualizzare accanto al titolo della barra laterale",
     'Hide widget titles': 'Nascondi titoli widget',
     'Hide Widget Titles': 'Nascondi titoli widget',
-    'Hide the title text in each widget to make them more compact': 'Nascondi il testo del titolo in ogni widget per renderli più compatti',
-    'Remove titles from all widgets for a cleaner look': 'Rimuovi i titoli da tutti i widget per un aspetto più pulito',
+    'Hide the title text in each widget to make them more compact':
+      'Nascondi il testo del titolo in ogni widget per renderli più compatti',
+    'Remove titles from all widgets for a cleaner look':
+      'Rimuovi i titoli da tutti i widget per un aspetto più pulito',
     'Widget Height': 'Altezza widget',
     'Choose icon': 'Scegli icona',
     'Remove icon': 'Rimuovi icona',
@@ -918,16 +1005,19 @@ export default {
     Large: 'Grande',
     'Show block height': 'Mostra altezza blocco',
     'Show Block Height': 'Mostra altezza blocco',
-    'Display current Bitcoin block height': 'Visualizza l\'altezza attuale del blocco Bitcoin',
+    'Display current Bitcoin block height': "Visualizza l'altezza attuale del blocco Bitcoin",
     'Show sats mode': 'Mostra modalità sats',
     'Show Sats per Dollar': 'Mostra Sats per dollaro',
-    'Display sats per dollar instead of USD price': 'Visualizza sats per dollaro invece del prezzo in USD',
+    'Display sats per dollar instead of USD price':
+      'Visualizza sats per dollaro invece del prezzo in USD',
     'Bitcoin Ticker': 'Ticker Bitcoin',
-    'Display real-time Bitcoin price from CoinGecko': 'Visualizza il prezzo Bitcoin in tempo reale da CoinGecko',
+    'Display real-time Bitcoin price from CoinGecko':
+      'Visualizza il prezzo Bitcoin in tempo reale da CoinGecko',
     'Trending Notes': 'Note di tendenza',
     'Display trending notes from across Nostr': 'Visualizza le note di tendenza da tutto Nostr',
     'Invite Friends': 'Invita amici',
-    'Share your invite link and see who joined through you': 'Condividi il tuo link di invito e vedi chi si è unito tramite te',
+    'Share your invite link and see who joined through you':
+      'Condividi il tuo link di invito e vedi chi si è unito tramite te',
 
     // Misc UI
     'Lost in the void': 'Perso nel vuoto',

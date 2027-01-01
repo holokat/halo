@@ -1,8 +1,9 @@
 import { ExtendedKind } from '@/constants'
 import client from '@/services/client.service'
 import { Event } from 'nostr-tools'
-import { createContext, useContext, useState, useEffect, ReactNode } from 'react'
+import { createContext, useContext, useState, useEffect, useRef, ReactNode } from 'react'
 import { useNostr } from '@/providers/NostrProvider'
+import { getNextVersionTime, keepNewestVersions } from '@/lib/list-versions'
 import { TDraftEvent } from '@/types'
 
 export type TStarterPack = {
@@ -17,7 +18,12 @@ export type TStarterPack = {
 type TListsContext = {
   lists: TStarterPack[]
   isLoading: boolean
-  createList: (title: string, description?: string, image?: string) => Promise<Event>
+  createList: (
+    title: string,
+    pubkeys: string[],
+    description?: string,
+    image?: string
+  ) => Promise<Event>
   updateList: (
     id: string,
     title: string,
@@ -49,6 +55,8 @@ export function ListsProvider({ children }: { children: ReactNode }) {
   const { pubkey: accountPubkey, publish } = useNostr()
   const [lists, setLists] = useState<TStarterPack[]>([])
   const [isLoading, setIsLoading] = useState(false)
+  const accountPubkeyRef = useRef(accountPubkey)
+  accountPubkeyRef.current = accountPubkey
 
   const parseStarterPackEvent = (event: Event): TStarterPack => {
     const dTag = event.tags.find((tag) => tag[0] === 'd')?.[1] || ''
@@ -73,8 +81,8 @@ export function ListsProvider({ children }: { children: ReactNode }) {
     setIsLoading(true)
     try {
       const events = await client.fetchStarterPackEvents(accountPubkey)
-      const parsedLists = events.map(parseStarterPackEvent)
-      setLists(parsedLists)
+      if (accountPubkeyRef.current !== accountPubkey) return
+      setLists(keepNewestVersions(events).map(parseStarterPackEvent))
     } catch (error) {
       console.error('Failed to fetch lists:', error)
     } finally {
@@ -82,12 +90,15 @@ export function ListsProvider({ children }: { children: ReactNode }) {
     }
   }
 
+  // One account's lists must never show up, or be changed, under another.
   useEffect(() => {
+    setLists([])
     fetchLists()
   }, [accountPubkey])
 
   const createList = async (
     title: string,
+    pubkeys: string[],
     description?: string,
     image?: string
   ): Promise<Event> => {
@@ -96,7 +107,8 @@ export function ListsProvider({ children }: { children: ReactNode }) {
     const dTag = `list-${Date.now()}`
     const tags: string[][] = [
       ['d', dTag],
-      ['title', title]
+      ['title', title],
+      ...pubkeys.map((pubkey) => ['p', pubkey])
     ]
 
     if (description) {
@@ -144,7 +156,10 @@ export function ListsProvider({ children }: { children: ReactNode }) {
 
     const draftEvent: TDraftEvent = {
       kind: ExtendedKind.STARTER_PACK,
-      created_at: Math.floor(Date.now() / 1000),
+      created_at: getNextVersionTime(
+        lists.find((list) => list.id === id)?.event,
+        Math.floor(Date.now() / 1000)
+      ),
       tags,
       content: ''
     }

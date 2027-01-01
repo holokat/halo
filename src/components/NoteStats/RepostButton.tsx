@@ -1,4 +1,3 @@
-import { Button } from '@/components/ui/button'
 import { Drawer, DrawerContent, DrawerOverlay } from '@/components/ui/drawer'
 import {
   DropdownMenu,
@@ -10,14 +9,11 @@ import useDeferredAction from '@/hooks/useDeferredAction'
 import { useNoteStatsById } from '@/hooks/useNoteStatsById'
 import { createRepostDraftEvent } from '@/lib/draft-event'
 import { getNoteBech32Id } from '@/lib/event'
-import { cn } from '@/lib/utils'
 import { useNostr } from '@/providers/NostrProvider'
 import { useScreenSize } from '@/providers/ScreenSizeProvider'
 import { useUserTrust } from '@/providers/UserTrustProvider'
 import noteStatsService from '@/services/note-stats.service'
-import { IconLoadingCircle as Loader } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconLoadingCircle'
-import { IconPencilLine as PencilLine } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconPencilLine'
-import { IconArrowsRepeat as Repeat } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconArrowsRepeat'
+import { IconArrowsRepeat } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconArrowsRepeat'
 import { Event } from 'nostr-tools'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -74,31 +70,35 @@ export default function RepostButton({ event }: { event: Event }) {
     })
   }
 
+  const label = repostCount
+    ? `${repostCount} ${repostCount === 1 ? t('repost') : t('reposts')}`
+    : t('Repost')
   const trigger = (
     <button
-      className={cn(
-        'flex gap-1 items-center enabled:hover:text-primary px-3 h-full',
-        hasReposted ? 'text-primary' : 'text-muted-foreground'
-      )}
+      type="button"
+      data-act="repost"
       title={t('Repost')}
+      aria-label={label}
+      data-quiet={!repostCount && !hasReposted}
       onClick={() => {
         if (isSmallScreen) {
           setIsDrawerOpen(true)
         }
       }}
-      aria-label={hasReposted ? t('Repost') + `, ${t('you have reposted')}` : t('Repost')}
-      aria-pressed={hasReposted}
+      aria-pressed={!!hasReposted}
+      disabled={reposting}
     >
-      {reposting ? <Loader className="animate-spin" aria-hidden="true" /> : <Repeat aria-hidden="true" />}
-      {!!repostCount && <div className="text-sm ml-1" aria-label={`${repostCount} ${repostCount === 1 ? t('repost') : t('reposts')}`}>{formatCount(repostCount)}</div>}
+      <IconArrowsRepeat />
+      {!!repostCount && formatCount(repostCount)}
     </button>
   )
 
+  const quoteLink = useMemo(() => '\nnostr:' + getNoteBech32Id(event), [event])
   const postEditor = (
     <PostEditor
       open={isPostDialogOpen}
       setOpen={setIsPostDialogOpen}
-      defaultContent={'\nnostr:' + getNoteBech32Id(event)}
+      defaultContent={quoteLink}
       quotedEvent={event}
     />
   )
@@ -114,21 +114,23 @@ export default function RepostButton({ event }: { event: Event }) {
         {trigger}
         <Drawer open={isDrawerOpen} onOpenChange={setIsDrawerOpen}>
           <DrawerOverlay onClick={() => setIsDrawerOpen(false)} />
-          <DrawerContent hideOverlay>
-            <div className="py-2">
-              <Button
+          <DrawerContent label={t('Repost')} hideOverlay>
+            <div className="grid px-6 pb-4 pt-2 text-[17px]">
+              <button
+                type="button"
+                className="min-h-12 text-start disabled:opacity-40"
+                disabled={!canRepost}
                 onClick={(e) => {
                   e.stopPropagation()
                   setIsDrawerOpen(false)
                   repost()
                 }}
-                disabled={!canRepost}
-                className="w-full p-6 justify-start text-lg gap-4 [&_svg]:size-5"
-                variant="ghost"
               >
-                <Repeat /> {t('Repost')}
-              </Button>
-              <Button
+                {hasReposted ? t('Reposted', { defaultValue: 'Reposted' }) : t('Repost')}
+              </button>
+              <button
+                type="button"
+                className="min-h-12 text-start"
                 onClick={(e) => {
                   e.stopPropagation()
                   setIsDrawerOpen(false)
@@ -136,11 +138,9 @@ export default function RepostButton({ event }: { event: Event }) {
                     setIsPostDialogOpen(true)
                   })
                 }}
-                className="w-full p-6 justify-start text-lg gap-4 [&_svg]:size-5"
-                variant="ghost"
               >
-                <PencilLine /> {t('Quote')}
-              </Button>
+                {t('Quote')}
+              </button>
             </div>
           </DrawerContent>
         </Drawer>
@@ -161,7 +161,7 @@ export default function RepostButton({ event }: { event: Event }) {
             }}
             disabled={!canRepost}
           >
-            <Repeat /> {t('Repost')}
+            {hasReposted ? t('Reposted', { defaultValue: 'Reposted' }) : t('Repost')}
           </DropdownMenuItem>
           <DropdownMenuItem
             onSelect={(event) => {
@@ -173,7 +173,7 @@ export default function RepostButton({ event }: { event: Event }) {
               })
             }}
           >
-            <PencilLine /> {t('Quote')}
+            {t('Quote')}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

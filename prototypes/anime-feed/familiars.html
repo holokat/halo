@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Familiars · Halo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="shared.css" /><link rel="stylesheet" href="familiars.css" />
+</head>
+<body>
+<header class="stage" id="stage"><img class="scene" src="assets/street.jpg" alt=""><h1>Halo</h1><button class="write" id="write">Hatch a note</button><div class="wall" id="wall"></div></header>
+<div class="bar"><div class="tabs" role="group" aria-label="Feed"><button data-feed="new" aria-pressed="true">New</button><button data-feed="busy" aria-pressed="false">Busiest</button><button data-feed="lonely" aria-pressed="false">Lonely</button><button data-feed="pocket" aria-pressed="false">My pocket</button></div></div>
+<main id="feed"></main>
+<div class="dock" id="dock" aria-hidden="true"><div data-drop="save">Pocket it</div><div data-drop="repost">Send it to followers</div></div>
+<script type="module" src="familiars.js"></script>
+</body>
+</html>

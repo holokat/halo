@@ -1,14 +1,12 @@
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Drawer, DrawerContent, DrawerHeader, DrawerTrigger } from '@/components/ui/drawer'
+import { Drawer, DrawerContent, DrawerTrigger } from '@/components/ui/drawer'
 import { Label } from '@/components/ui/label'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { ExtendedKind, POLL_KINDS } from '@/constants'
-import { cn } from '@/lib/utils'
 import { useKindFilter } from '@/providers/KindFilterProvider'
 import { useMediaOnly } from '@/providers/MediaOnlyProvider'
 import { useScreenSize } from '@/providers/ScreenSizeProvider'
-import { IconFilterTimeline as ListFilter } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconFilterTimeline'
 import { kinds } from 'nostr-tools'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -50,7 +48,9 @@ export default function KindFilter({
     [showKinds, savedShowKinds, mediaOnly, savedMediaOnly]
   )
   const isTemporaryDifferentFromSaved = useMemo(
-    () => !isSameKindFilter(temporaryShowKinds, savedShowKinds) || temporaryMediaOnly !== savedMediaOnly,
+    () =>
+      !isSameKindFilter(temporaryShowKinds, savedShowKinds) ||
+      temporaryMediaOnly !== savedMediaOnly,
     [temporaryShowKinds, savedShowKinds, temporaryMediaOnly, savedMediaOnly]
   )
 
@@ -85,31 +85,24 @@ export default function KindFilter({
   }
 
   const trigger = (
-    <Button
-      variant="ghost"
-      size="titlebar-icon"
-      className={cn(
-        'relative w-fit px-3 focus:text-foreground',
-        !isDifferentFromSaved && 'text-muted-foreground'
-      )}
+    <button
+      type="button"
+      className="q-w"
+      data-on={isDifferentFromSaved || open}
       onClick={() => {
         if (isSmallScreen) {
           setOpen(true)
         }
       }}
     >
-      <ListFilter size={16} />
       {t('Filter')}
-      {isDifferentFromSaved && (
-        <div className="absolute size-2 rounded-full bg-primary left-7 top-2 ring-2 ring-background" />
-      )}
-    </Button>
+    </button>
   )
 
   const content = (
     <div>
-      <div className="space-y-2">
-        <Label className="flex items-center gap-2 cursor-pointer p-3 rounded-lg border bg-muted/30">
+      <div>
+        <Label className="flex min-h-10 cursor-pointer items-center gap-3">
           <Checkbox
             id="kind-filter-view-all"
             checked={ALL_KINDS.every((k) => temporaryShowKinds.includes(k))}
@@ -121,20 +114,14 @@ export default function KindFilter({
               }
             }}
           />
-          <span className="text-sm font-medium">{t('View all')}</span>
+          <span className="text-[15px]">{t('View all')}</span>
         </Label>
 
         {KIND_FILTER_OPTIONS.map(({ kindGroup, label }) => {
           const checked = kindGroup.every((k) => temporaryShowKinds.includes(k))
           const checkboxId = `kind-filter-${label.toLowerCase().replace(/\s+/g, '-')}`
           return (
-            <Label
-              key={label}
-              className={cn(
-                'flex items-center gap-2 cursor-pointer p-3 rounded-lg border',
-                checked ? 'border-primary/60 bg-primary/5' : 'bg-transparent'
-              )}
-            >
+            <Label key={label} className="flex min-h-10 cursor-pointer items-center gap-3">
               <Checkbox
                 id={checkboxId}
                 checked={checked}
@@ -146,19 +133,19 @@ export default function KindFilter({
                   }
                 }}
               />
-              <span className="text-sm font-medium">{t(label)}</span>
+              <span className="text-[15px]">{t(label)}</span>
             </Label>
           )
         })}
       </div>
 
-      <Label className="flex items-center gap-2 cursor-pointer mt-4 p-3 rounded-lg border bg-muted/30">
+      <Label className="mt-2 flex min-h-10 cursor-pointer items-center gap-3">
         <Checkbox
           id="media-only-filter"
           checked={temporaryMediaOnly}
           onCheckedChange={(checked) => setTemporaryMediaOnly(!!checked)}
         />
-        <span className="text-sm font-medium">{t('Show only Posts with media')}</span>
+        <span className="text-[15px]">{t('Show only Posts with media')}</span>
       </Label>
 
       <div className="grid grid-cols-1 gap-2 mt-4">
@@ -174,13 +161,13 @@ export default function KindFilter({
         </Button>
       </div>
 
-      <Label className="flex items-center gap-2 cursor-pointer mt-4">
+      <Label className="flex min-h-10 cursor-pointer items-center gap-3">
         <Checkbox
           id="persistent-filter"
           checked={isPersistent}
           onCheckedChange={(checked) => setIsPersistent(!!checked)}
         />
-        <span className="text-sm">{t('Set as default filter')}</span>
+        <span className="text-[15px]">{t('Set as default filter')}</span>
       </Label>
 
       <Button
@@ -199,9 +186,8 @@ export default function KindFilter({
         {trigger}
         <Drawer open={open} onOpenChange={setOpen}>
           <DrawerTrigger asChild></DrawerTrigger>
-          <DrawerContent className="px-4">
-            <DrawerHeader />
-            {content}
+          <DrawerContent label={t('Filter')} className="max-h-[85dvh] px-6 pb-6">
+            <div className="overflow-y-auto">{content}</div>
           </DrawerContent>
         </Drawer>
       </>
@@ -211,7 +197,12 @@ export default function KindFilter({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
-      <PopoverContent className="w-96" collisionPadding={16} sideOffset={0}>
+      <PopoverContent
+        align="start"
+        aria-label={t('Filter')}
+        className="max-h-[var(--radix-popover-content-available-height)] w-72 overflow-y-auto"
+        collisionPadding={16}
+      >
         {content}
       </PopoverContent>
     </Popover>

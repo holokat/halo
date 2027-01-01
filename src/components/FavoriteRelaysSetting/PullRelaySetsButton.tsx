@@ -24,7 +24,6 @@ import { useNostr } from '@/providers/NostrProvider'
 import { useScreenSize } from '@/providers/ScreenSizeProvider'
 import client from '@/services/client.service'
 import { TRelaySet } from '@/types'
-import { IconCloudDownload as CloudDownload } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconCloudDownload'
 import { Event, kinds } from 'nostr-tools'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -38,14 +37,9 @@ export default function PullRelaySetsButton() {
   const [open, setOpen] = useState(false)
 
   const trigger = (
-    <Button
-      variant="link"
-      className="text-muted-foreground hover:no-underline hover:text-foreground p-0 h-fit"
-      disabled={!pubkey}
-    >
-      <CloudDownload />
+    <button type="button" className="q-word" disabled={!pubkey}>
       {t('Pull relay sets')}
-    </Button>
+    </button>
   )
 
   if (isSmallScreen) {
@@ -133,9 +127,9 @@ function RemoteRelaySets({ close }: { close?: () => void }) {
   }, [pubkey])
 
   if (!pubkey) return null
-  if (!initialed) return <div className="text-center text-muted-foreground">{t('loading...')}</div>
+  if (!initialed) return <div className="text-muted-foreground">{t('loading...')}</div>
   if (!relaySets.length) {
-    return <div className="text-center text-muted-foreground">{t('No relay sets found')}</div>
+    return <div className="text-muted-foreground">{t('No relay sets found')}</div>
   }
 
   return (

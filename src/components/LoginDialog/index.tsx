@@ -1,38 +1,18 @@
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
-import { Drawer, DrawerContent } from '@/components/ui/drawer'
-import { useScreenSize } from '@/providers/ScreenSizeProvider'
-import { Dispatch } from 'react'
-import { useTranslation } from 'react-i18next'
-import AccountManager from '../AccountManager'
+import { Dispatch, lazy, Suspense, useState } from 'react'
 
-export default function LoginDialog({
-  open,
-  setOpen
-}: {
-  open: boolean
-  setOpen: Dispatch<boolean>
-}) {
-  const { t } = useTranslation()
-  const { isSmallScreen } = useScreenSize()
+const loadLogin = () => import('./LoginDialogContent')
+const LoginDialogContent = lazy(loadLogin)
 
-  if (isSmallScreen) {
-    return (
-      <Drawer open={open} onOpenChange={setOpen}>
-        <DrawerContent className="max-h-[90vh]">
-          <div className="flex flex-col p-4 gap-4 overflow-auto">
-            <AccountManager close={() => setOpen(false)} />
-          </div>
-        </DrawerContent>
-      </Drawer>
-    )
-  }
+export const preloadLoginDialog = () => loadLogin().catch(() => undefined)
+
+export default function LoginDialog(props: { open: boolean; setOpen: Dispatch<boolean> }) {
+  const [wasOpened, setWasOpened] = useState(props.open)
+  if (props.open && !wasOpened) setWasOpened(true)
+  if (!wasOpened) return null
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="w-[560px] max-h-[90vh] py-8 overflow-auto">
-        <DialogTitle className="sr-only">{t('Account Login')}</DialogTitle>
-        <AccountManager close={() => setOpen(false)} />
-      </DialogContent>
-    </Dialog>
+    <Suspense fallback={null}>
+      <LoginDialogContent {...props} />
+    </Suspense>
   )
 }

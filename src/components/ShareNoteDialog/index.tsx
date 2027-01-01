@@ -1,4 +1,3 @@
-import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { Drawer, DrawerContent, DrawerTitle } from '@/components/ui/drawer'
 import { Input } from '@/components/ui/input'
@@ -6,9 +5,6 @@ import { toNote } from '@/lib/link'
 import { notePreviewPath } from '@/lib/note-preview'
 import { cn } from '@/lib/utils'
 import { useScreenSize } from '@/providers/ScreenSizeProvider'
-import { IconCheckmark1 as Check } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconCheckmark1'
-import { IconSquareBehindSquare1 as Copy } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconSquareBehindSquare1'
-import { IconShareAndroid as Share2 } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconShareAndroid'
 import { type Event } from 'nostr-tools'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -57,10 +53,10 @@ export default function ShareNoteDialog({
   }
 
   const content = (
-    <div className="space-y-5 p-5 sm:p-6">
+    <div className="space-y-5 p-6 sm:p-8">
       <div className="space-y-1">
-        <h2 className="text-xl font-semibold">{t('Share note', { defaultValue: 'Share note' })}</h2>
-        <p className="text-sm leading-6 text-muted-foreground">
+        <h2 className="q-title-sm">{t('Share note', { defaultValue: 'Share note' })}</h2>
+        <p className="text-muted-foreground">
           {t('Send a link that opens this note in any browser.', {
             defaultValue: 'Send a link that opens this note in any browser.'
           })}
@@ -71,15 +67,15 @@ export default function ShareNoteDialog({
 
       <Input value={shareUrl} readOnly onFocus={(event) => event.currentTarget.select()} />
 
-      <div className="flex justify-end gap-2">
-        <Button variant="outline" onClick={() => void copyLink()}>
-          {copied ? <Check /> : <Copy />}
+      <div className="q-row mt-0">
+        <button type="button" className="q-act" onClick={() => void copyLink()}>
           {copied ? t('Copied!') : t('Copy link')}
-        </Button>
-        <Button onClick={() => void share()}>
-          <Share2 />
-          {t('Share')}
-        </Button>
+        </button>
+        {!!navigator.share && (
+          <button type="button" className="q-word" onClick={() => void share()}>
+            {t('Send it with another app', { defaultValue: 'Send it with another app' })}
+          </button>
+        )}
       </div>
     </div>
   )
@@ -117,7 +113,7 @@ function NotePreview({ shareUrl }: { shareUrl: string }) {
 
   if (status === 'error') {
     return (
-      <p className="rounded-xl bg-muted px-4 py-3 text-sm text-muted-foreground" role="status">
+      <p className="text-muted-foreground" role="status">
         {t('Preview unavailable. You can still share the link.', {
           defaultValue: 'Preview unavailable. You can still share the link.'
         })}
@@ -126,7 +122,7 @@ function NotePreview({ shareUrl }: { shareUrl: string }) {
   }
 
   return (
-    <div className="relative aspect-[1200/630] overflow-hidden rounded-xl bg-muted">
+    <div className="relative aspect-[1200/630] overflow-hidden rounded-lg bg-muted">
       {status === 'loading' && (
         <div
           className="absolute inset-0 flex items-center justify-center px-4 text-sm text-muted-foreground"

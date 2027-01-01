@@ -30,7 +30,7 @@ export function buildProfileFeedTabs({
   }
 
   if (myPubkey && myPubkey !== pubkey) {
-    tabs.push({ value: 'you', label: 'YouTabName' })
+    tabs.push({ value: 'you', label: 'With you' })
   }
 
   return tabs

@@ -1,18 +1,10 @@
-import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
 import { toCreateList, toList, toEditList } from '@/lib/link'
 import SecondaryPageLayout from '@/layouts/SecondaryPageLayout'
 import { useLists } from '@/providers/ListsProvider'
 import { useSecondaryPage } from '@/PageManager'
-import { IconPlusLarge as Plus } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconPlusLarge'
-import { IconPencil as Edit } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconPencil'
-import { IconTrashCan as Trash2 } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconTrashCan'
-import { IconUserGroup as Users } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconUserGroup'
 import { forwardRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import UserAvatar from '@/components/UserAvatar'
-import Username from '@/components/Username'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -35,21 +27,6 @@ const ListsIndexPage = forwardRef(({ index }: { index?: number }, ref) => {
     push(toCreateList())
   }
 
-  const handleListClick = (id: string) => {
-    push(toList(id))
-  }
-
-  const handleEditList = (e: React.MouseEvent, id: string) => {
-    e.stopPropagation()
-    push(toEditList(id))
-  }
-
-  const handleDeleteList = (e: React.MouseEvent, id: string) => {
-    e.stopPropagation()
-    setListToDelete(id)
-    setDeleteDialogOpen(true)
-  }
-
   const confirmDelete = async () => {
     if (!listToDelete) return
 
@@ -64,96 +41,64 @@ const ListsIndexPage = forwardRef(({ index }: { index?: number }, ref) => {
   }
 
   return (
-    <SecondaryPageLayout ref={ref} index={index} title={t('Lists')}>
-      <div className="p-4 space-y-4">
-        <div className="flex justify-between items-center">
-          <h1 className="text-2xl font-bold">{t('Lists')}</h1>
-          <Button onClick={handleCreateList} size="sm">
-            <Plus className="w-4 h-4 mr-2" />
-            {t('Create List')}
-          </Button>
-        </div>
-
-        {isLoading && (
-          <div className="text-center text-muted-foreground py-8">{t('Loading lists...')}</div>
-        )}
-
-        {!isLoading && lists.length === 0 && (
-          <div className="text-center text-muted-foreground py-8">
-            <Users className="w-12 h-12 mx-auto mb-4 opacity-50" />
-            <p>{t('No lists yet')}</p>
-            <p className="text-sm">{t('Create your first list to get started')}</p>
+    <SecondaryPageLayout
+      ref={ref}
+      index={index}
+      title={t('Lists')}
+      controls={
+        <button type="button" className="q-w" onClick={handleCreateList}>
+          {t('Create List')}
+        </button>
+      }
+    >
+      {lists.map((list) => (
+        <article key={list.id} className="q-list">
+          {list.image ? (
+            <img src={list.image} alt="" loading="lazy" />
+          ) : (
+            <div className="q-list-blank" aria-hidden="true" />
+          )}
+          <div>
+            <h3>
+              <button type="button" className="text-start" onClick={() => push(toList(list.id))}>
+                {list.title}
+              </button>
+            </h3>
+            <span className="q-by">
+              {t('{{count}} people', {
+                count: list.pubkeys.length,
+                defaultValue_one: '{{count}} person',
+                defaultValue: '{{count}} people'
+              })}
+            </span>
+            {list.description && <p className="line-clamp-2">{list.description}</p>}
+            <div className="q-row mt-1">
+              <button type="button" className="q-w" onClick={() => push(toEditList(list.id))}>
+                {t('Edit')}
+              </button>
+              <button
+                type="button"
+                className="q-w"
+                onClick={() => {
+                  setListToDelete(list.id)
+                  setDeleteDialogOpen(true)
+                }}
+              >
+                {t('Delete')}
+              </button>
+            </div>
           </div>
-        )}
-
-        <div className="grid gap-4">
-          {lists.map((list) => (
-            <Card
-              key={list.id}
-              className="cursor-pointer hover:bg-accent/50 transition-colors"
-              onClick={() => handleListClick(list.id)}
-            >
-              <CardContent className="p-4">
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-2">
-                      <h3 className="font-semibold text-lg truncate">{list.title}</h3>
-                      <span className="text-sm text-muted-foreground whitespace-nowrap">
-                        ({list.pubkeys.length} {list.pubkeys.length === 1 ? t('member') : t('members')})
-                      </span>
-                    </div>
-                    {list.description && (
-                      <p className="text-sm text-muted-foreground line-clamp-2 mb-3">
-                        {list.description}
-                      </p>
-                    )}
-                    <div className="flex items-center gap-2 mb-3">
-                      <span className="text-sm text-muted-foreground">{t('By')}</span>
-                      <UserAvatar userId={list.event.pubkey} size="small" />
-                      <Username userId={list.event.pubkey} className="text-sm" />
-                    </div>
-                    {list.pubkeys.length > 0 && (
-                      <div className="flex -space-x-2">
-                        {list.pubkeys.slice(0, 5).map((pubkey) => (
-                          <div
-                            key={pubkey}
-                            className="ring-2 ring-background rounded-full"
-                          >
-                            <UserAvatar userId={pubkey} size="compact" />
-                          </div>
-                        ))}
-                        {list.pubkeys.length > 5 && (
-                          <div className="flex items-center justify-center w-8 h-8 rounded-full bg-muted ring-2 ring-background text-xs font-medium">
-                            +{list.pubkeys.length - 5}
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                  <div className="flex gap-2 flex-shrink-0">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={(e) => handleEditList(e, list.id)}
-                      title={t('Edit')}
-                    >
-                      <Edit className="w-4 h-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={(e) => handleDeleteList(e, list.id)}
-                      title={t('Delete')}
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+        </article>
+      ))}
+      {lists.length === 0 && (
+        <div className="q-end" role="status">
+          {isLoading
+            ? t('Loading lists...')
+            : t('Lists are groups of people you can read together.', {
+                defaultValue: 'Lists are groups of people you can read together.'
+              })}
         </div>
-      </div>
+      )}
 
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <AlertDialogContent>

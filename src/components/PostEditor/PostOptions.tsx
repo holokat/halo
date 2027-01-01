@@ -1,6 +1,5 @@
-import { Label } from '@/components/ui/label'
+import { SettingRow, SettingSwitch } from '@/components/Settings'
 import { Slider } from '@/components/ui/slider'
-import { Switch } from '@/components/ui/switch'
 import { StorageKey } from '@/constants'
 import { Dispatch, SetStateAction, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -44,43 +43,34 @@ export default function PostOptions({
   }
 
   return (
-    <div className="space-y-4">
-      <div className="space-y-2">
-        <div className="flex items-center space-x-2">
-          <Label htmlFor="add-client-tag">{t('Add client tag')}</Label>
-          <Switch
-            id="add-client-tag"
-            checked={addClientTag}
-            onCheckedChange={onAddClientTagChange}
-            disabled={posting}
-          />
-        </div>
-        <div className="text-muted-foreground text-xs">
-          {t('Show others this was sent via Halo')}
-        </div>
-      </div>
-
-      <div className="flex items-center space-x-2">
-        <Label htmlFor="add-nsfw-tag">{t('NSFW')}</Label>
-        <Switch
-          id="add-nsfw-tag"
-          checked={isNsfw}
-          onCheckedChange={onNsfwChange}
-          disabled={posting}
-        />
-      </div>
-
-      <div className="grid gap-4 pb-4">
-        <Label>{t('Proof of Work (difficulty {{minPow}})', { minPow })}</Label>
+    <div>
+      <SettingSwitch
+        id="add-client-tag"
+        label={t('Say it was sent with Halo', { defaultValue: 'Say it was sent with Halo' })}
+        checked={addClientTag}
+        onChange={onAddClientTagChange}
+        disabled={posting}
+      />
+      <SettingSwitch
+        id="add-nsfw-tag"
+        label={t('Hide it behind a warning (NSFW)', {
+          defaultValue: 'Hide it behind a warning (NSFW)'
+        })}
+        checked={isNsfw}
+        onChange={onNsfwChange}
+        disabled={posting}
+      />
+      <SettingRow id="note-pow" label={t('Proof of Work (difficulty {{minPow}})', { minPow })}>
         <Slider
-          defaultValue={[0]}
+          id="note-pow"
+          className="w-40"
           value={[minPow]}
           onValueChange={([pow]) => setMinPow(pow)}
           max={28}
           step={1}
           disabled={posting}
         />
-      </div>
+      </SettingRow>
     </div>
   )
 }

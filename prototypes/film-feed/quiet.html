@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b0b0c">
+<link rel="icon" href="data:,"><title>Halo · Quiet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..500&family=Newsreader:ital,opsz,wght@0,6..72,300..500;1,6..72,300..500&display=swap">
+<link rel="stylesheet" href="quiet.css">
+</head>
+<body>
+<header>
+  <button id="home" aria-label="Halo, back to the start">halo</button>
+  <nav aria-label="Feeds"><button data-view="home">Home</button><button data-view="talk">Conversations</button><button data-view="photos">Photos</button><button data-view="saved">Saved</button>
+  <label id="find"><span>Search</span><input type="text" aria-label="Search notes and people" autocomplete="off" spellcheck="false"></label></nav>
+  <button id="writeBtn">Write</button>
+</header>
+<div id="when" aria-hidden="true"></div>
+<main id="feed"></main>
+<script type="module" src="quiet.js"></script>
+</body>
+</html>

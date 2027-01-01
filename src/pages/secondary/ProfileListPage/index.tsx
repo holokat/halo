@@ -15,7 +15,9 @@ const ProfileListPage = forwardRef(({ index }: { index?: number }, ref) => {
     const searchParams = new URLSearchParams(window.location.search)
     const search = searchParams.get('s')
     if (search) {
-      setTitle(`${t('Search')}: ${search}`)
+      setTitle(
+        t('People matching “{{search}}”', { search, defaultValue: 'People matching “{{search}}”' })
+      )
       setData({ type: 'search', id: search })
       return
     }
@@ -27,7 +29,7 @@ const ProfileListPage = forwardRef(({ index }: { index?: number }, ref) => {
   }
 
   return (
-    <SecondaryPageLayout ref={ref} index={index} title={title} displayScrollToTopButton>
+    <SecondaryPageLayout ref={ref} index={index} title={title}>
       {content}
     </SecondaryPageLayout>
   )

@@ -41,32 +41,6 @@ export default function ArticleCard({ event }: { event: NostrEvent }) {
     }
   }, [event])
 
-  // Check if the image URL returns an error status
-  useEffect(() => {
-    if (!image) {
-      setShouldShowImage(false)
-      return
-    }
-
-    // Make a HEAD request to check the status
-    fetch(image, { method: 'HEAD' })
-      .then((response) => {
-        // Check for x-status header or HTTP status
-        const xStatus = response.headers.get('x-status')
-        if (xStatus && parseInt(xStatus) >= 400) {
-          setShouldShowImage(false)
-        } else if (!response.ok) {
-          setShouldShowImage(false)
-        } else {
-          setShouldShowImage(true)
-        }
-      })
-      .catch(() => {
-        // If fetch fails, don't show the image
-        setShouldShowImage(false)
-      })
-  }, [image])
-
   const naddr = useMemo(() => {
     const dTag = event.tags.find((tag) => tag[0] === 'd')
     if (!dTag) return ''
@@ -94,9 +68,7 @@ export default function ArticleCard({ event }: { event: NostrEvent }) {
       .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
       .trim()
 
-    return plainText.length > 200
-      ? plainText.slice(0, 200) + '...'
-      : plainText
+    return plainText.length > 200 ? plainText.slice(0, 200) + '...' : plainText
   }, [summary, event.content])
 
   // Check if the article should be hidden due to muting
@@ -122,19 +94,32 @@ export default function ArticleCard({ event }: { event: NostrEvent }) {
       const contentLower = event.content.toLowerCase()
       const username = profile?.username?.toLowerCase() || ''
 
-      if (mutedWords.some(word => {
-        const wordLower = word.toLowerCase()
-        return titleLower.includes(wordLower) ||
-               summaryLower.includes(wordLower) ||
-               contentLower.includes(wordLower) ||
-               username.includes(wordLower)
-      })) {
+      if (
+        mutedWords.some((word) => {
+          const wordLower = word.toLowerCase()
+          return (
+            titleLower.includes(wordLower) ||
+            summaryLower.includes(wordLower) ||
+            contentLower.includes(wordLower) ||
+            username.includes(wordLower)
+          )
+        })
+      ) {
         return true
       }
     }
 
     return false
-  }, [event, mutePubkeySet, mutedWords, mutedTags, profile, hideContentMentioningMutedUsers, title, summary])
+  }, [
+    event,
+    mutePubkeySet,
+    mutedWords,
+    mutedTags,
+    profile,
+    hideContentMentioningMutedUsers,
+    title,
+    summary
+  ])
 
   // Hide the article if it should be muted
   if (shouldHide) {
@@ -148,37 +133,24 @@ export default function ArticleCard({ event }: { event: NostrEvent }) {
   }
 
   return (
-    <SecondaryPageLink to={toArticle(naddr)} onClick={handleClick}>
-      <div className="py-4 px-4 hover:bg-accent/50 transition-colors cursor-pointer border-b border-border">
-        <div className="flex gap-3 sm:gap-4">
-          <div className="flex-1 min-w-0">
-            <h3 className={`font-bold text-base sm:text-lg mb-1 line-clamp-2 ${isRead ? 'text-muted-foreground' : ''}`}>{title}</h3>
-            {displaySummary && (
-              <p className="text-xs sm:text-sm text-muted-foreground mb-2 line-clamp-2">
-                {displaySummary}
-              </p>
-            )}
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <span>By</span>
-              <UserAvatar userId={event.pubkey} size="small" />
-              <Username userId={event.pubkey} />
-              <span>•</span>
-              <FormattedTimestamp timestamp={publishedAt} />
-            </div>
-          </div>
-          {!textOnlyMode && image && shouldShowImage && (
-            <div className="flex-shrink-0 w-24 h-16 sm:w-32 sm:h-24 rounded-lg overflow-hidden bg-muted">
-              <img
-                src={image}
-                alt={title}
-                className="w-full h-full object-cover"
-                loading="lazy"
-                onError={() => setShouldShowImage(false)}
-              />
-            </div>
-          )}
+    <article className="q-article" data-read={isRead}>
+      <div className="min-w-0 flex-1">
+        <h2>
+          <SecondaryPageLink to={toArticle(naddr)} onClick={handleClick}>
+            {title}
+          </SecondaryPageLink>
+        </h2>
+        {displaySummary && <p className="line-clamp-3">{displaySummary}</p>}
+        <div className="qn-who mt-3 items-center">
+          <UserAvatar userId={event.pubkey} className="q-face size-7" />
+          <Username userId={event.pubkey} className="truncate" />
+          <FormattedTimestamp timestamp={publishedAt} short className="shrink-0" />
+          {isRead && <span>{t('Read', { defaultValue: 'Read' })}</span>}
         </div>
       </div>
-    </SecondaryPageLink>
+      {!textOnlyMode && image && shouldShowImage && (
+        <img src={image} alt="" loading="lazy" onError={() => setShouldShowImage(false)} />
+      )}
+    </article>
   )
 }

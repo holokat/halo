@@ -212,6 +212,7 @@ export default {
     video: '视频',
     'Show n new notes': '显示 {{n}} 条新笔记',
     YouTabName: '与你',
+    'With you': '与你',
     Bookmark: '收藏',
     'Remove bookmark': '取消收藏',
     'no bookmarks found': '暂无收藏',
@@ -328,6 +329,9 @@ export default {
     'Show NSFW content by default': '默认显示 NSFW 内容',
     'Hide likely spam replies and posts with excessive hashtags or mentions':
       '隐藏疑似垃圾回复以及含有过多标签或提及的帖子',
+    'Hide likely spam': '隐藏疑似垃圾内容',
+    SpamFilterScope:
+      '在此设备上检查动态、回复和通知。关闭后，你标记为垃圾信息发送者的用户仍会被隐藏。',
     'Hide likely spam replies': '隐藏疑似垃圾回复',
     'Score replies on this device and keep likely spam collapsed. Authors you mark as spam stay hidden when this is off.':
       '在此设备上评估回复，并折叠疑似垃圾回复。即使关闭此选项，您标记为垃圾信息的作者仍会被隐藏。',
@@ -348,14 +352,11 @@ export default {
     '{{count}} replies remain hidden until the check succeeds.':
       '{{count}} 条回复会保持隐藏，直到检查成功。',
     'Checking 1 reply before showing it.': '正在检查 1 条回复后再显示。',
-    'Checking {{count}} replies before showing them.':
-      '正在检查 {{count}} 条回复后再显示。',
+    'Checking {{count}} replies before showing them.': '正在检查 {{count}} 条回复后再显示。',
     Retry: '重试',
     'Might be spam': '可能是垃圾信息',
-    '{{count}} hidden reply from a likely spam account':
-      '来自疑似垃圾账号的 {{count}} 条隐藏回复',
-    '{{count}} hidden replies from likely spam accounts':
-      '来自疑似垃圾账号的 {{count}} 条隐藏回复',
+    '{{count}} hidden reply from a likely spam account': '来自疑似垃圾账号的 {{count}} 条隐藏回复',
+    '{{count}} hidden replies from likely spam accounts': '来自疑似垃圾账号的 {{count}} 条隐藏回复',
     Hide: '隐藏',
     Show: '显示',
     'Not spam': '不是垃圾信息',
@@ -462,7 +463,8 @@ export default {
     'Get Started': '开始使用',
     'Welcome to Nostr': '欢迎来到 Nostr',
     'New to Nostr?': 'Nostr 新手？',
-    'Take a quick tour to learn about decentralized social networking, relays, and how Nostr works.': '快速了解去中心化社交网络、中继器以及 Nostr 的工作原理。',
+    'Take a quick tour to learn about decentralized social networking, relays, and how Nostr works.':
+      '快速了解去中心化社交网络、中继器以及 Nostr 的工作原理。',
     'Start Tour': '开始导览',
     None: '无',
     Random: '随机',
@@ -478,7 +480,7 @@ export default {
     Square: '方形',
     Round: '圆形',
     'Hide widget': '隐藏小部件',
-    'Reads': '阅读',
+    Reads: '阅读',
     'Please login to view reads from people you follow': '请登录以查看你关注的人的阅读内容',
     'Follow some people to see their long-form articles here': '关注一些人以在此处查看他们的长文',
     'No articles found': '未找到文章',
@@ -486,14 +488,14 @@ export default {
     'Copy Link': '复制链接',
     'Link copied to clipboard': '链接已复制到剪贴板',
     'Failed to copy link': '复制链接失败',
-    'By': '作者',
-    'People': '人们',
+    By: '作者',
+    People: '人们',
     'Follow All ({{count}})': '全部关注 ({{count}})',
     'Following...': '关注中...',
     'You are already following everyone in this list': '你已经关注了此列表中的所有人',
     'Followed {{count}} {{word}}': '已关注 {{count}} {{word}}',
-    'user': '用户',
-    'users': '用户',
+    user: '用户',
+    users: '用户',
     'Failed to follow all users': '关注所有用户失败',
     'Add GIF': '添加 GIF',
     'Search GIFs...': '搜索 GIF...',
@@ -506,16 +508,19 @@ export default {
     'Upload GIF': '上传 GIF',
     'Please log in to view and upload your GIFs': '请登录以查看和上传你的 GIF',
     "You haven't uploaded any GIFs yet": '你还没有上传任何 GIF',
-    'Upload a GIF to share with the Nostr community. It will be published as a kind 1063 event.': '上传 GIF 以与 Nostr 社区分享。它将作为 kind 1063 事件发布。',
+    'Upload a GIF to share with the Nostr community. It will be published as a kind 1063 event.':
+      '上传 GIF 以与 Nostr 社区分享。它将作为 kind 1063 事件发布。',
     'Click to select a GIF file': '点击选择 GIF 文件',
     'Max size: 10MB': '最大大小：10MB',
     'Please select a GIF file': '请选择一个 GIF 文件',
     'Please select a GIF smaller than 10MB': '请选择小于 10MB 的 GIF',
-    'Describe your GIF to help others find it (e.g., "happy cat dancing")': '描述你的 GIF 以帮助他人找到它（例如："快乐的猫跳舞"）',
+    'Describe your GIF to help others find it (e.g., "happy cat dancing")':
+      '描述你的 GIF 以帮助他人找到它（例如："快乐的猫跳舞"）',
     'This description will be used for searching and accessibility': '此描述将用于搜索和无障碍访问',
     'Please log in and select a file': '请登录并选择文件',
     'Please add a description to help others find your GIF': '请添加描述以帮助他人找到你的 GIF',
-    'Your GIF has been uploaded successfully and is now available in "My Gifs"': '你的 GIF 已成功上传，现在可在"我的 GIF"中使用',
+    'Your GIF has been uploaded successfully and is now available in "My Gifs"':
+      '你的 GIF 已成功上传，现在可在"我的 GIF"中使用',
     'Failed to upload GIF': '上传 GIF 失败',
     'Distraction-Free Mode': '免打扰模式',
     'Drain my time': '消耗我的时间',
@@ -526,15 +531,18 @@ export default {
 
     // Widgets
     Widgets: '小部件',
-    'Customize which widgets appear in your sidebar. Drag widgets to reorder them.': '自定义在侧边栏中显示的小部件。拖动小部件以重新排序。',
+    'Customize which widgets appear in your sidebar. Drag widgets to reorder them.':
+      '自定义在侧边栏中显示的小部件。拖动小部件以重新排序。',
     'Sidebar Title': '侧边栏标题',
-    'Customize the title displayed at the top of your widget sidebar': '自定义在小部件侧边栏顶部显示的标题',
+    'Customize the title displayed at the top of your widget sidebar':
+      '自定义在小部件侧边栏顶部显示的标题',
     'Sidebar Icon': '侧边栏图标',
     'No icon selected': '未选择图标',
     'Choose an icon to display next to your sidebar title': '选择要在侧边栏标题旁边显示的图标',
     'Hide widget titles': '隐藏小部件标题',
     'Hide Widget Titles': '隐藏小部件标题',
-    'Hide the title text in each widget to make them more compact': '隐藏每个小部件中的标题文本以使其更紧凑',
+    'Hide the title text in each widget to make them more compact':
+      '隐藏每个小部件中的标题文本以使其更紧凑',
     'Remove titles from all widgets for a cleaner look': '从所有小部件中删除标题以获得更整洁的外观',
     'Widget Height': '小部件高度',
     'Choose icon': '选择图标',

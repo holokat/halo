@@ -1,6 +1,5 @@
 import { cn } from '@/lib/utils'
 import { CurrentRelaysProvider } from '@/providers/CurrentRelaysProvider'
-import { usePageTheme } from '@/providers/PageThemeProvider'
 import {
   forwardRef,
   HTMLAttributes,
@@ -23,7 +22,6 @@ export { usePrimaryPage, useSecondaryPage } from './page-manager/contexts'
 export type { TPrimaryPageName } from './page-manager/page-registry'
 
 export function PageManager({ maxStackSize = 5 }: { maxStackSize?: number }) {
-  const { pageTheme } = usePageTheme()
   const [currentPrimaryPage, setCurrentPrimaryPage] = useState<TPrimaryPageName>('home')
   const [primaryPages, setPrimaryPages] = useState<
     { name: TPrimaryPageName; element: ReactNode; props?: any }[]
@@ -230,41 +228,6 @@ export function PageManager({ maxStackSize = 5 }: { maxStackSize?: number }) {
     window.history.go(-secondaryStack.length)
   }
 
-  if (isSmallScreen) {
-    return (
-      <PrimaryPageContext.Provider
-        value={{
-          navigate: navigatePrimaryPage,
-          current: currentPrimaryPage,
-          display: secondaryStack.length === 0
-        }}
-      >
-        <SecondaryPageContext.Provider
-          value={{
-            push: pushSecondaryPage,
-            pop: popSecondaryPage,
-            clear: clearSecondaryPages,
-            currentIndex: secondaryStack.length
-              ? secondaryStack[secondaryStack.length - 1].index
-              : 0
-          }}
-        >
-          <CurrentRelaysProvider>
-            <NotificationProvider>
-              <PageManagerShell
-                isSmallScreen={isSmallScreen}
-                pageTheme={pageTheme}
-                primaryPages={primaryPages}
-                currentPrimaryPage={currentPrimaryPage}
-                secondaryStack={secondaryStack}
-              />
-            </NotificationProvider>
-          </CurrentRelaysProvider>
-        </SecondaryPageContext.Provider>
-      </PrimaryPageContext.Provider>
-    )
-  }
-
   return (
     <PrimaryPageContext.Provider
       value={{
@@ -285,7 +248,6 @@ export function PageManager({ maxStackSize = 5 }: { maxStackSize?: number }) {
           <NotificationProvider>
             <PageManagerShell
               isSmallScreen={isSmallScreen}
-              pageTheme={pageTheme}
               primaryPages={primaryPages}
               currentPrimaryPage={currentPrimaryPage}
               secondaryStack={secondaryStack}
@@ -331,8 +293,16 @@ export const SecondaryPageLink = forwardRef<
   return (
     <span
       ref={ref as React.ForwardedRef<HTMLSpanElement>}
+      role="link"
+      tabIndex={0}
       className={cn('cursor-pointer', className)}
       onClick={handleClick}
+      onKeyDown={(e) => {
+        if (e.key !== 'Enter' || e.target !== e.currentTarget) return
+        e.preventDefault()
+        e.stopPropagation()
+        e.currentTarget.click()
+      }}
       {...(props as HTMLAttributes<HTMLSpanElement>)}
     >
       {children}

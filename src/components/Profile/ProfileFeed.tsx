@@ -18,15 +18,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { RefreshButton } from '../RefreshButton'
 import { buildProfileFeedTabs } from './profile-feed-tabs'
 
-export default function ProfileFeed({
-  pubkey,
-  topSpace = 0,
-  isInDeckView = false
-}: {
-  pubkey: string
-  topSpace?: number
-  isInDeckView?: boolean
-}) {
+export default function ProfileFeed({ pubkey }: { pubkey: string }) {
   const { pubkey: myPubkey, pinListEvent: myPinListEvent, relayList: myRelayList } = useNostr()
   const { showKinds } = useKindFilter()
   const { hideReadsInProfiles } = useReadsVisibility()
@@ -159,12 +151,17 @@ export default function ProfileFeed({
         onTabChange={(listMode) => {
           handleListModeChange(listMode as TNoteListMode)
         }}
-        threshold={Math.max(800, topSpace)}
         options={
           <>
-            {!supportTouch && listMode !== 'reads' && listMode !== 'media' && <RefreshButton onClick={() => noteListRef.current?.refresh()} />}
-            {!supportTouch && listMode === 'reads' && <RefreshButton onClick={() => articleListRef.current?.refresh()} />}
-            {!supportTouch && listMode === 'media' && <RefreshButton onClick={() => mediaGridRef.current?.refresh()} />}
+            {!supportTouch && listMode !== 'reads' && listMode !== 'media' && (
+              <RefreshButton onClick={() => noteListRef.current?.refresh()} />
+            )}
+            {!supportTouch && listMode === 'reads' && (
+              <RefreshButton onClick={() => articleListRef.current?.refresh()} />
+            )}
+            {!supportTouch && listMode === 'media' && (
+              <RefreshButton onClick={() => mediaGridRef.current?.refresh()} />
+            )}
             {listMode !== 'reads' && listMode !== 'media' && (
               <KindFilter
                 showKinds={temporaryShowKinds}
@@ -175,18 +172,11 @@ export default function ProfileFeed({
             )}
           </>
         }
-        isInDeckView={isInDeckView}
       />
       {listMode === 'reads' ? (
-        <ArticleList
-          ref={articleListRef}
-          subRequests={subRequests}
-        />
+        <ArticleList ref={articleListRef} subRequests={subRequests} />
       ) : listMode === 'media' ? (
-        <MediaGrid
-          ref={mediaGridRef}
-          subRequests={subRequests}
-        />
+        <MediaGrid ref={mediaGridRef} subRequests={subRequests} />
       ) : null}
       {listMode !== 'reads' && listMode !== 'media' && (
         <NoteList

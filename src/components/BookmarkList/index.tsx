@@ -4,9 +4,6 @@ import { useNostr } from '@/providers/NostrProvider'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import NoteCard, { NoteCardLoadingSkeleton } from '../NoteCard'
-import { Badge } from '@/components/ui/badge'
-import { IconCrossLarge as X } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconCrossLarge'
-import { IconTag as Tag } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconTag'
 import localStorageService from '@/services/local-storage.service'
 import {
   AlertDialog,
@@ -16,9 +13,8 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
-  AlertDialogTitle,
+  AlertDialogTitle
 } from '@/components/ui/alert-dialog'
-
 
 const SHOW_COUNT = 10
 
@@ -77,7 +73,7 @@ export default function BookmarkList() {
   useEffect(() => {
     const options = {
       root: null,
-      rootMargin: '10px',
+      rootMargin: '1000px 0px',
       threshold: 0.1
     }
 
@@ -108,8 +104,10 @@ export default function BookmarkList() {
 
   if (eventIds.length === 0) {
     return (
-      <div className="mt-2 text-sm text-center text-muted-foreground">
-        {t('no bookmarks found')}
+      <div className="q-end">
+        {t('Notes you save will wait for you here.', {
+          defaultValue: 'Notes you save will wait for you here.'
+        })}
       </div>
     )
   }
@@ -128,15 +126,21 @@ export default function BookmarkList() {
           <AlertDialogHeader>
             <AlertDialogTitle>{t('Delete Tag?')}</AlertDialogTitle>
             <AlertDialogDescription>
-              {t('This will remove the tag "{{tag}}" from {{count}} bookmark(s). This action cannot be undone.', {
-                tag: tagToDelete,
-                count: tagToDeleteCount
-              })}
+              {t(
+                'This will remove the tag "{{tag}}" from {{count}} bookmark(s). This action cannot be undone.',
+                {
+                  tag: tagToDelete,
+                  count: tagToDeleteCount
+                }
+              )}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmDeleteTag} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+            <AlertDialogAction
+              onClick={confirmDeleteTag}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
               {t('Delete')}
             </AlertDialogAction>
           </AlertDialogFooter>
@@ -145,62 +149,42 @@ export default function BookmarkList() {
 
       {/* Tag Filter Section */}
       {allTags.length > 0 && (
-        <div className="px-4 py-3 border-b border-border space-y-2">
-          <div className="flex items-center gap-2">
-            <Tag className="h-4 w-4 text-muted-foreground" />
-            <span className="text-sm font-medium">{t('Filter by tag')}</span>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Badge
-              variant={selectedTag === null ? 'default' : 'outline'}
-              className="cursor-pointer"
-              onClick={() => setSelectedTag(null)}
+        <div className="q-pagehead q-row mt-0" role="group" aria-label={t('Filter by tag')}>
+          <button
+            type="button"
+            className="q-w"
+            data-on={selectedTag === null}
+            onClick={() => setSelectedTag(null)}
+          >
+            {t('All')}
+          </button>
+          {allTags.map((tag) => (
+            <button
+              key={tag}
+              type="button"
+              className="q-w"
+              data-on={selectedTag === tag}
+              onClick={() => setSelectedTag(tag)}
             >
-              {t('All')} ({eventIds.length})
-            </Badge>
-            {allTags.map((tag) => {
-              const count = eventIds.filter((eventId) =>
-                localStorageService.getBookmarkTags(eventId).includes(tag)
-              ).length
-              return (
-                <div key={tag} className="inline-flex">
-                  <Badge
-                    variant={selectedTag === tag ? 'default' : 'outline'}
-                    className="gap-1 pr-1 flex items-center"
-                  >
-                    <span
-                      onClick={() => setSelectedTag(tag)}
-                      className="cursor-pointer"
-                    >
-                      {tag} ({count})
-                    </span>
-                    <button
-                      onClick={(e) => {
-                        e.preventDefault()
-                        e.stopPropagation()
-                        setTagToDelete(tag)
-                      }}
-                      className="ml-1 hover:bg-destructive/20 rounded-full p-0.5 cursor-pointer transition-colors"
-                      title={t('Delete tag from all bookmarks')}
-                      type="button"
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
-                  </Badge>
-                </div>
-              )
-            })}
-          </div>
+              {tag}
+            </button>
+          ))}
+          {selectedTag && (
+            <button
+              type="button"
+              className="q-w"
+              title={t('Delete tag from all bookmarks')}
+              onClick={() => setTagToDelete(selectedTag)}
+            >
+              {t('Delete this tag', { defaultValue: 'Delete this tag' })}
+            </button>
+          )}
         </div>
       )}
 
       {/* Bookmarks List */}
       {filteredEventIds.slice(0, showCount).map((eventId) => (
-        <BookmarkedNote
-          key={eventId}
-          eventId={eventId}
-          onTagsChange={handleTagsChange}
-        />
+        <BookmarkedNote key={eventId} eventId={eventId} onTagsChange={handleTagsChange} />
       ))}
 
       {showCount < filteredEventIds.length ? (
@@ -208,25 +192,17 @@ export default function BookmarkList() {
           <NoteCardLoadingSkeleton />
         </div>
       ) : filteredEventIds.length > 0 ? (
-        <div className="text-center text-sm text-muted-foreground mt-2">
-          {t('no more bookmarks')}
+        <div className="q-end">
+          {t('That’s everything.', { defaultValue: 'That’s everything.' })}
         </div>
       ) : (
-        <div className="text-center text-sm text-muted-foreground mt-2 py-12">
-          {t('No bookmarks with this tag')}
-        </div>
+        <div className="q-end">{t('No bookmarks with this tag')}</div>
       )}
     </div>
   )
 }
 
-function BookmarkedNote({
-  eventId,
-  onTagsChange
-}: {
-  eventId: string
-  onTagsChange: () => void
-}) {
+function BookmarkedNote({ eventId, onTagsChange }: { eventId: string; onTagsChange: () => void }) {
   const { event, isFetching } = useFetchEvent(eventId)
 
   if (isFetching) {
@@ -237,5 +213,7 @@ function BookmarkedNote({
     return null
   }
 
-  return <NoteCard event={event} className="w-full" onTagsChange={onTagsChange} bookmarkId={eventId} />
+  return (
+    <NoteCard event={event} className="w-full" onTagsChange={onTagsChange} bookmarkId={eventId} />
+  )
 }

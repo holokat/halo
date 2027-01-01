@@ -1,14 +1,15 @@
+import { simplifyUrl } from '@/lib/url'
+import { useTranslation } from 'react-i18next'
 import { toRelay } from '@/lib/link'
-import { useSecondaryPage } from '@/PageManager'
+import { SecondaryPageLink } from '@/PageManager'
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { IconDotGrid2x3 as GripVertical } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconDotGrid2x3'
 import RelayHealthBadge from '../RelayHealthBadge'
-import RelayIcon from '../RelayIcon'
 import SaveRelayDropdownMenu from '../SaveRelayDropdownMenu'
 
 export default function RelayItem({ relay }: { relay: string }) {
-  const { push } = useSecondaryPage()
+  const { t } = useTranslation()
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: relay
   })
@@ -20,26 +21,25 @@ export default function RelayItem({ relay }: { relay: string }) {
   }
 
   return (
-    <div
-      className="relative group clickable flex gap-2 border rounded-lg p-2 pr-2.5 items-center justify-between select-none"
-      ref={setNodeRef}
-      style={style}
-      onClick={() => push(toRelay(relay))}
-    >
-      <div className="flex items-center gap-1 flex-1 min-w-0">
-        <div
-          className="cursor-grab active:cursor-grabbing p-2 hover:bg-muted rounded touch-none shrink-0"
+    <div className="q-line bg-background" ref={setNodeRef} style={style}>
+      <span className="flex min-w-0 items-center gap-2">
+        <button
+          type="button"
+          className="q-grip"
+          aria-label={t('Move {{name}}', {
+            name: simplifyUrl(relay),
+            defaultValue: 'Move {{name}}'
+          })}
           {...attributes}
           {...listeners}
         >
-          <GripVertical className="size-4 text-muted-foreground" />
-        </div>
-        <div className="flex gap-2 items-center flex-1 min-w-0">
-          <RelayIcon url={relay} />
-          <div className="flex-1 w-0 truncate font-semibold">{relay}</div>
-        </div>
-      </div>
-      <div className="flex items-center gap-2 shrink-0">
+          <GripVertical className="size-4" />
+        </button>
+        <SecondaryPageLink to={toRelay(relay)} className="truncate hover:underline">
+          {simplifyUrl(relay)}
+        </SecondaryPageLink>
+      </span>
+      <div className="q-row">
         <RelayHealthBadge url={relay} />
         <SaveRelayDropdownMenu urls={[relay]} />
       </div>

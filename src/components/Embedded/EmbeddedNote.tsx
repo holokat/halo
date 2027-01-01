@@ -23,12 +23,7 @@ export function EmbeddedNote({ noteId, className }: { noteId: string; className?
 
   if (markedPubkeys.has(event.pubkey.trim().toLowerCase())) {
     return (
-      <div
-        className={cn(
-          'pointer-events-none rounded-lg border p-3 text-left text-sm text-muted-foreground',
-          className
-        )}
-      >
+      <div className={cn('qq pointer-events-none text-muted-foreground', className)}>
         [{t('This user is marked as spam', { defaultValue: 'This user is marked as spam' })}]
       </div>
     )
@@ -38,31 +33,15 @@ export function EmbeddedNote({ noteId, className }: { noteId: string; className?
     return <EmbeddedLiveStream className={className} event={event} noteId={noteId} />
   }
 
-  return (
-    <MainNoteCard
-      className={cn('w-full', className)}
-      event={event}
-      embedded
-      originalNoteId={noteId}
-    />
-  )
+  return <MainNoteCard className={className} event={event} embedded originalNoteId={noteId} />
 }
 
 function EmbeddedNoteSkeleton({ className }: { className?: string }) {
   return (
-    <div
-      className={cn('text-left p-2 sm:p-3 border rounded-lg', className)}
-      onClick={(e) => e.stopPropagation()}
-    >
-      <div className="flex items-center space-x-2">
-        <Skeleton className="w-9 h-9 rounded-full" />
-        <div>
-          <Skeleton className="h-3 w-16 my-1" />
-          <Skeleton className="h-3 w-16 my-1" />
-        </div>
-      </div>
-      <Skeleton className="w-full h-4 my-1 mt-2" />
-      <Skeleton className="w-2/3 h-4 my-1" />
+    <div className={cn('qq', className)} onClick={(e) => e.stopPropagation()}>
+      <Skeleton className="h-4 w-28" />
+      <Skeleton className="mt-3 h-5 w-full" />
+      <Skeleton className="mt-2 h-5 w-2/3" />
     </div>
   )
 }
@@ -71,11 +50,11 @@ function EmbeddedNoteNotFound({ noteId, className }: { noteId: string; className
   const { t } = useTranslation()
 
   return (
-    <div className={cn('text-left p-2 sm:p-3 border rounded-lg', className)}>
-      <div className="flex flex-col items-center text-muted-foreground font-medium gap-2">
-        <div>{t('Sorry! The note cannot be found 😔')}</div>
-        <ClientSelect className="w-full mt-2" originalNoteId={noteId} />
-      </div>
+    <div className={cn('qq', className)}>
+      <p className="qn-to">
+        {t('This note can’t be found', { defaultValue: 'This note can’t be found' })}
+      </p>
+      <ClientSelect className="mt-2" originalNoteId={noteId} />
     </div>
   )
 }

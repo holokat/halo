@@ -1,4 +1,4 @@
-import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import {
   Dialog,
   DialogContent,
@@ -6,19 +6,11 @@ import {
   DialogHeader,
   DialogTitle
 } from '@/components/ui/dialog'
-import {
-  Drawer,
-  DrawerContent,
-  DrawerHeader,
-  DrawerTitle
-} from '@/components/ui/drawer'
+import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from '@/components/ui/drawer'
 import { useScreenSize } from '@/providers/ScreenSizeProvider'
-import { IconSquareBehindSquare1 as Copy } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconSquareBehindSquare1'
-import { IconCheckmark1 as Check } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconCheckmark1'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import UserAvatar from '../UserAvatar'
 import Username from '../Username'
 
 interface ShareListDialogProps {
@@ -61,52 +53,28 @@ export default function ShareListDialog({
   }
 
   const content = (
-    <div className="flex flex-col gap-4">
-      {/* List Preview */}
-      <div className="border rounded-lg overflow-hidden">
-        {image && (
-          <div className="w-full h-48 overflow-hidden">
-            <img src={image} alt={title} className="w-full h-full object-cover" />
-          </div>
-        )}
-        <div className="p-4 space-y-3">
-          <h3 className="font-semibold text-lg">{title}</h3>
-
-          <div className="flex items-center gap-2">
-            <span className="text-sm text-muted-foreground">{t('By')}</span>
-            <UserAvatar userId={ownerPubkey} size="small" />
-            <Username userId={ownerPubkey} className="text-sm font-medium" />
-          </div>
-
-          {description && (
-            <p className="text-sm text-muted-foreground line-clamp-3">{description}</p>
-          )}
-
-          <div className="text-sm text-muted-foreground">
-            {memberCount} {memberCount === 1 ? t('member') : t('members')}
-          </div>
-        </div>
-      </div>
-
-      {/* Share URL */}
-      <div className="space-y-2">
-        <label className="text-sm font-medium">{t('Share this link')}</label>
-        <div className="flex gap-2">
-          <input
-            type="text"
-            value={shareUrl}
-            readOnly
-            className="flex-1 px-3 py-2 text-sm border rounded-md bg-muted"
-            onClick={(e) => e.currentTarget.select()}
-          />
-          <Button
-            onClick={handleCopyLink}
-            variant="outline"
-            className="h-[38px] w-[38px] p-0 flex-shrink-0"
-          >
-            {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-          </Button>
-        </div>
+    <div>
+      {image && <img src={image} alt="" className="mb-5 h-40 w-full rounded-lg object-cover" />}
+      <p className="q-title-sm">{title}</p>
+      <p className="mt-1 text-muted-foreground">
+        {t('{{count}} people', {
+          count: memberCount,
+          defaultValue_one: '{{count}} person',
+          defaultValue: '{{count}} people'
+        })}{' '}
+        {t('by', { defaultValue: 'by' })} <Username userId={ownerPubkey} className="inline" />
+      </p>
+      {description && <p className="mt-3 line-clamp-3">{description}</p>}
+      <div className="mt-6 flex items-center gap-3">
+        <Input
+          value={shareUrl}
+          readOnly
+          aria-label={t('Share this link')}
+          onFocus={(e) => e.currentTarget.select()}
+        />
+        <button type="button" className="q-act" onClick={handleCopyLink}>
+          {copied ? t('Copied!') : t('Copy')}
+        </button>
       </div>
     </div>
   )
@@ -114,7 +82,7 @@ export default function ShareListDialog({
   if (isSmallScreen) {
     return (
       <Drawer open={open} onOpenChange={onOpenChange}>
-        <DrawerContent className="px-4 pb-4">
+        <DrawerContent className="px-6 pb-8">
           <DrawerHeader>
             <DrawerTitle>{t('Share List')}</DrawerTitle>
           </DrawerHeader>

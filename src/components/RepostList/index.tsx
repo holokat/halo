@@ -1,9 +1,7 @@
 import { useSecondaryPage } from '@/PageManager'
 import { useNoteStatsById } from '@/hooks/useNoteStatsById'
 import { toProfile } from '@/lib/link'
-import { useScreenSize } from '@/providers/ScreenSizeProvider'
 import { useUserTrust } from '@/providers/UserTrustProvider'
-import { IconArrowsRepeat as Repeat } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconArrowsRepeat'
 import { Event } from 'nostr-tools'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -16,7 +14,6 @@ const SHOW_COUNT = 20
 export default function RepostList({ event }: { event: Event }) {
   const { t } = useTranslation()
   const { push } = useSecondaryPage()
-  const { isSmallScreen } = useScreenSize()
   const { hideUntrustedInteractions, isUserTrustedForInteractions } = useUserTrust()
   const noteStats = useNoteStatsById(event.id)
   const filteredReposts = useMemo(() => {
@@ -34,46 +31,29 @@ export default function RepostList({ event }: { event: Event }) {
       ([entry]) => {
         if (entry.isIntersecting) setShowCount((c) => c + SHOW_COUNT)
       },
-      { rootMargin: '10px', threshold: 0.1 }
+      { rootMargin: '1000px 0px', threshold: 0.1 }
     )
     obs.observe(bottomRef.current)
     return () => obs.disconnect()
   }, [filteredReposts.length, showCount])
 
   return (
-    <div className="min-h-[80vh]">
+    <div>
       {filteredReposts.slice(0, showCount).map((repost) => (
         <div
           key={repost.id}
-          className="px-4 py-3 border-b transition-colors clickable flex items-center gap-3"
+          className="qm-r cursor-pointer items-center"
           onClick={() => push(toProfile(repost.pubkey))}
         >
-          <Repeat className="text-green-400 size-5" />
-
-          <UserAvatar userId={repost.pubkey} size="medium" className="shrink-0" />
-
-          <div className="flex-1 w-0">
-            <Username
-              userId={repost.pubkey}
-              className="text-sm font-semibold text-muted-foreground hover:text-foreground max-w-fit truncate"
-              skeletonClassName="h-3"
-            />
-            <div className="flex items-center gap-1 text-sm text-muted-foreground">
-              <FormattedTimestamp
-                timestamp={repost.created_at}
-                className="shrink-0"
-                short={isSmallScreen}
-              />
-            </div>
+          <UserAvatar userId={repost.pubkey} className="q-face size-[--face]" />
+          <div className="qm-n items-center">
+            <Username userId={repost.pubkey} className="qn-name" skeletonClassName="h-3" />
+            <FormattedTimestamp timestamp={repost.created_at} className="shrink-0" short />
           </div>
         </div>
       ))}
-
       <div ref={bottomRef} />
-
-      <div className="text-sm mt-2 text-center text-muted-foreground">
-        {filteredReposts.length > 0 ? t('No more reposts') : t('No reposts yet')}
-      </div>
+      {filteredReposts.length === 0 && <p className="qn-to">{t('No reposts yet')}</p>}
     </div>
   )
 }
