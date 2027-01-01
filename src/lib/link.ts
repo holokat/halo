@@ -79,6 +79,7 @@ export const toContentPrivacySettings = () => '/settings/content-privacy'
 export const toAppearanceSettings = () => '/settings/appearance'
 export const toBackupSettings = () => '/settings/backup'
 export const toKeysSettings = () => '/settings/keys'
+export const toScheduled = () => '/scheduled'
 export const toScheduledPostsSettings = () => '/settings/scheduled'
 export const toRelay = (url: string) => `/relays/${encodeURIComponent(url)}`
 export const toRelayReviews = (url: string) => `/relays/${encodeURIComponent(url)}/reviews`

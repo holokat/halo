@@ -1,5 +1,18 @@
-import { SettingsLayout, SettingsSection } from '@/components/Settings'
+import { IconBookmark } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconBookmark'
+import { IconCheckmark1 } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconCheckmark1'
+import { IconHashtag } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconHashtag'
+import { IconNewspaper } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconNewspaper'
+import {
+  RemoveButton,
+  SettingAction,
+  SettingChip,
+  SettingsEmpty,
+  SettingsLayout,
+  SettingsSection,
+  type TSettingIcon
+} from '@/components/Settings'
 import FollowsRelayRecommendations from '@/components/MailboxSetting/FollowsRelayRecommendations'
+import RelayIcon from '@/components/RelayIcon'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -171,7 +184,7 @@ const FeedsSettingsPage = forwardRef(({ index }: { index?: number }, ref) => {
       title={t('Specialist feeds', { defaultValue: 'Specialist feeds' })}
     >
       <SettingsSection title={t('Interests', { defaultValue: 'Interests' })}>
-        <p className="mb-4 text-muted-foreground">
+        <p className="s-intro">
           {t('Configure hashtags for the optional Interests feed.', {
             defaultValue: 'Configure hashtags for the optional Interests feed.'
           })}
@@ -187,24 +200,41 @@ const FeedsSettingsPage = forwardRef(({ index }: { index?: number }, ref) => {
           error={hashtagsError}
           onSubmit={addHashtag}
         />
-        <Entries
-          items={draftHashtags.map((hashtag) => ({ key: hashtag, label: `#${hashtag}` }))}
-          onRemove={removeHashtag}
-          empty={t('No hashtags yet. Add a few to shape the feed.', {
-            defaultValue: 'No hashtags yet. Add a few to shape the feed.'
-          })}
-        />
+        {draftHashtags.length > 0 ? (
+          <div className="s-chips">
+            {draftHashtags.map((hashtag) => (
+              <SettingChip
+                key={hashtag}
+                name={`#${hashtag}`}
+                onRemove={() => removeHashtag(hashtag)}
+              >
+                #{hashtag}
+              </SettingChip>
+            ))}
+          </div>
+        ) : (
+          <SettingsEmpty icon={IconHashtag}>
+            {t('No hashtags yet. Add a few to shape the feed.', {
+              defaultValue: 'No hashtags yet. Add a few to shape the feed.'
+            })}
+          </SettingsEmpty>
+        )}
         {hasInterestChanges && draftHashtags.length > 0 && (
-          <Button className="mt-3" onClick={() => void handleSaveInterests()}>
+          <SettingAction
+            className="mt-4"
+            kind="main"
+            icon={IconCheckmark1}
+            onClick={() => void handleSaveInterests()}
+          >
             {interestsFeed
               ? t('Update interests', { defaultValue: 'Update interests' })
               : t('Create interests', { defaultValue: 'Create interests' })}
-          </Button>
+          </SettingAction>
         )}
       </SettingsSection>
 
       <SettingsSection title={t('News', { defaultValue: 'News' })}>
-        <p className="mb-4 text-muted-foreground">
+        <p className="s-intro">
           {t('Choose relays for the optional News feed.', {
             defaultValue: 'Choose relays for the optional News feed.'
           })}
@@ -221,6 +251,7 @@ const FeedsSettingsPage = forwardRef(({ index }: { index?: number }, ref) => {
           onSubmit={handleAddNewsRelay}
         />
         <Entries
+          icon={IconNewspaper}
           items={newsRelays.map((relay) => ({ key: relay, label: simplifyUrl(relay) }))}
           onRemove={handleRemoveNewsRelay}
           empty={t('No news relays yet. Add one to turn on the feed.', {
@@ -244,6 +275,7 @@ const FeedsSettingsPage = forwardRef(({ index }: { index?: number }, ref) => {
               onSubmit={handleAddBookmarkedRelay}
             />
             <Entries
+              icon={IconBookmark}
               items={favoriteRelays.map((relay) => ({ key: relay, label: simplifyUrl(relay) }))}
               onRemove={(relay) => void deleteFavoriteRelays([relay])}
               empty={t('No bookmarked relays yet.', { defaultValue: 'No bookmarked relays yet.' })}
@@ -317,29 +349,25 @@ function AddLine({
 
 function Entries({
   items,
+  icon,
   onRemove,
   empty
 }: {
   items: { key: string; label: string }[]
+  icon: TSettingIcon
   onRemove: (key: string) => void
   empty: string
 }) {
-  const { t } = useTranslation()
-
-  if (!items.length) return <p className="mt-4 text-muted-foreground">{empty}</p>
+  if (!items.length) return <SettingsEmpty icon={icon}>{empty}</SettingsEmpty>
   return (
-    <div className="mt-2">
+    <div className="mt-3">
       {items.map(({ key, label }) => (
         <div key={key} className="q-line">
-          <span>{label}</span>
-          <button
-            type="button"
-            className="q-w"
-            onClick={() => onRemove(key)}
-            aria-label={t('Remove {{name}}', { name: label, defaultValue: 'Remove {{name}}' })}
-          >
-            {t('Remove')}
-          </button>
+          <span className="s-relay">
+            <RelayIcon url={key} className="size-8" />
+            <span>{label}</span>
+          </span>
+          <RemoveButton name={label} onClick={() => onRemove(key)} />
         </div>
       ))}
     </div>

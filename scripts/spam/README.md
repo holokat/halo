@@ -44,3 +44,21 @@ HALO_SPAM_RESULTS_DIR="$P/run/verified" node_modules/.bin/tsx scripts/spam/repla
 ```
 
 The original classifier and its saved comparison scores are in `improve/` on the M2 volume. The `comparison` and `replicate` relay modes use separate offsets. For fresh evaluations, use new output paths and freeze both sets of labels before comparison. Report the results with repeated posts collapsed as well as the per-event recall. Keep ambiguous records separate. The replay measures the event and coordinated-reply checks. It leaves borderline items visible so changes in cached author histories cannot affect the comparison.
+
+## Reproduce the plea model
+
+Loans, investors, prize funds and donation pleas rarely carry a link, so the promotion model lets them through. `src/lib/spam-pleas.ts` is a second, smaller model for them. It runs after the warning check. A note only reaches it when `spam-plea-features.ts` finds a request for money, and the promotion model is left exactly as it was.
+
+`data/pleas.jsonl` has real notes labeled by hand, split by author into `train` and `heldout`. Unclear notes are left out. The rest of the training table is written by `solicitations.py`. No held-out note and no written note is counted in the results.
+
+The labeled notes and a copy of the promotion table are in `../work/spam-pleas` on this machine.
+
+```sh
+D=../work/spam-pleas
+python3 scripts/spam/pleas.py "$D" table
+node_modules/.bin/tsx scripts/spam/extract-pleas.ts "$D/data/plea-table.jsonl" > "$D/run/plea-features.jsonl"
+uv run --python 3.12 --with lightgbm --with numpy --with scipy python scripts/spam/pleas.py "$D" train
+cmp "$D/run/halo-spam-pleas.json" src/lib/halo-spam-pleas.json
+```
+
+Add ordinary notes about the same subjects with every new kind of plea. After training, compare the decisions with the previous version on the relay samples and read every note that changed.

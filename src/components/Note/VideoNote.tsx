@@ -4,9 +4,16 @@ import { useMemo } from 'react'
 import Content from '../Content'
 import MediaPlayer from '../MediaPlayer'
 
-export default function VideoNote({ event, className, compactMedia = false }: { event: Event; className?: string; compactMedia?: boolean }) {
+export default function VideoNote({
+  event,
+  className,
+  compactMedia = false
+}: {
+  event: Event
+  className?: string
+  compactMedia?: boolean
+}) {
   const videoInfos = useMemo(() => getImetaInfosFromEvent(event), [event])
-  const isSingleVideo = videoInfos.length <= 2
 
   return (
     <div className={className}>
@@ -18,7 +25,6 @@ export default function VideoNote({ event, className, compactMedia = false }: { 
           key={video.url}
           className="mt-2"
           compactMedia={compactMedia}
-          isSingleMedia={isSingleVideo}
         />
       ))}
     </div>

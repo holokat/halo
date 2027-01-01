@@ -1,4 +1,8 @@
 import DayLine from '@/components/Shell/DayLine'
+import HaloLogo from '@/components/HaloLogo'
+import PageTitle from '@/components/PageTitle'
+import HereRing from '@/components/Shell/HereRing'
+import NavIcon from '@/components/Shell/NavIcon'
 import { useFeedNav } from '@/components/Shell/useFeedNav'
 import { useScrolledAway } from '@/hooks/useScrolledAway'
 import { cn } from '@/lib/utils'
@@ -66,7 +70,7 @@ const PrimaryPageLayout = forwardRef(
 
     const head = (title || controls) && (
       <div className="q-pagehead">
-        {title && <h1 className="q-title">{title}</h1>}
+        {title && <PageTitle>{title}</PageTitle>}
         {controls && <div className={cn('q-row', !title && 'mt-0')}>{controls}</div>}
       </div>
     )
@@ -115,29 +119,25 @@ export type TPrimaryPageLayoutRef = {
 }
 
 function PhoneTop({ showFeeds }: { showFeeds: boolean }) {
-  const { navigate } = usePrimaryPage()
   const feeds = useFeedNav()
   const away = useScrolledAway()
 
   return (
     <div className="q-top" data-away={away}>
       <div className="q-top-line">
-        <button type="button" className="q-home" onClick={() => navigate('home')}>
-          halo
-        </button>
+        <HaloLogo />
         {showFeeds && (
-          <div className="flex gap-5 text-[15px]">
+          <div className="q-feeds">
             {feeds.map((feed) => (
-              <button
+              <NavIcon
                 key={feed.id}
-                type="button"
-                className="q-w min-h-11"
-                aria-current={feed.active ? 'page' : undefined}
+                icon={feed.id}
+                label={feed.label}
+                active={feed.active}
                 onClick={feed.go}
-              >
-                {feed.label}
-              </button>
+              />
             ))}
+            <HereRing />
           </div>
         )}
       </div>

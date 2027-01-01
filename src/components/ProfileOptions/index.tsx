@@ -1,9 +1,9 @@
-import PubkeyCopy from '@/components/PubkeyCopy'
-import QrCodeComponent from '@/components/QrCode'
-import UserAvatar from '@/components/UserAvatar'
-import Username from '@/components/Username'
-import { Dialog, DialogContent } from '@/components/ui/dialog'
-import { Drawer, DrawerContent } from '@/components/ui/drawer'
+import { IconDotGrid1x3Horizontal } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconDotGrid1x3Horizontal'
+import { IconBell } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconBell'
+import { IconBellOff } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconBellOff'
+import { IconQrCode } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconQrCode'
+import { IconSquareBehindSquare1 } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconSquareBehindSquare1'
+import AccountCode from '@/components/AccountCode'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -14,8 +14,6 @@ import useDeferredAction from '@/hooks/useDeferredAction'
 import { pubkeyToNpub } from '@/lib/pubkey'
 import { useMuteList } from '@/providers/MuteListProvider'
 import { useNostr } from '@/providers/NostrProvider'
-import { useScreenSize } from '@/providers/ScreenSizeProvider'
-import { nip19 } from 'nostr-tools'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -39,8 +37,13 @@ export default function ProfileOptions({ pubkey }: { pubkey: string }) {
     <>
       <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
         <DropdownMenuTrigger asChild>
-          <button type="button" className="q-w">
-            {t('More')}
+          <button
+            type="button"
+            className="q-i q-i-small"
+            data-tip={t('More')}
+            aria-label={t('More')}
+          >
+            <IconDotGrid1x3Horizontal size={20} />
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent>
@@ -48,14 +51,15 @@ export default function ProfileOptions({ pubkey }: { pubkey: string }) {
             onClick={async () => {
               try {
                 await navigator.clipboard.writeText(pubkeyToNpub(pubkey) ?? '')
-                toast.success('Public key copied')
+                toast.success(t('Account ID copied', { defaultValue: 'Account ID copied' }))
               } catch (error) {
-                console.error('Failed to copy public key:', error)
+                console.error('Failed to copy Account ID:', error)
                 toast.error('Failed to copy')
               }
             }}
           >
-            {t('Copy public key')}
+            <IconSquareBehindSquare1 />
+            {t('Copy Account ID', { defaultValue: 'Copy Account ID' })}
           </DropdownMenuItem>
           <DropdownMenuItem
             onSelect={(e) => {
@@ -63,6 +67,7 @@ export default function ProfileOptions({ pubkey }: { pubkey: string }) {
               openDialogFromMenu(setIsQrCodeOpen)
             }}
           >
+            <IconQrCode />
             {t('Show QR code')}
           </DropdownMenuItem>
           {!isSelf && (
@@ -75,6 +80,7 @@ export default function ProfileOptions({ pubkey }: { pubkey: string }) {
                   }}
                   className="text-destructive focus:text-destructive"
                 >
+                  <IconBell />
                   {t('Unmute user')}
                 </DropdownMenuItem>
               ) : (
@@ -85,6 +91,7 @@ export default function ProfileOptions({ pubkey }: { pubkey: string }) {
                   }}
                   className="text-destructive focus:text-destructive"
                 >
+                  <IconBellOff />
                   {t('Mute user')}
                 </DropdownMenuItem>
               )}
@@ -92,58 +99,7 @@ export default function ProfileOptions({ pubkey }: { pubkey: string }) {
           )}
         </DropdownMenuContent>
       </DropdownMenu>
-      <NpubQrCodeDialog open={isQrCodeOpen} onOpenChange={setIsQrCodeOpen} pubkey={pubkey} />
+      <AccountCode pubkey={pubkey} open={isQrCodeOpen} setOpen={setIsQrCodeOpen} />
     </>
-  )
-}
-
-function NpubQrCodeDialog({
-  pubkey,
-  open,
-  onOpenChange
-}: {
-  pubkey: string
-  open: boolean
-  onOpenChange: (open: boolean) => void
-}) {
-  const { t } = useTranslation()
-  const { isSmallScreen } = useScreenSize()
-  const npub = useMemo(() => (pubkey ? nip19.npubEncode(pubkey) : ''), [pubkey])
-
-  if (!npub) return null
-
-  const content = (
-    <div className="w-full flex flex-col items-center gap-4 p-8">
-      <div className="flex items-center w-full gap-2 pointer-events-none px-1">
-        <UserAvatar size="medium" userId={pubkey} />
-        <div className="flex-1 w-0">
-          <Username userId={pubkey} className="text-base font-semibold truncate" />
-        </div>
-      </div>
-      <QrCodeComponent size={256} value={`nostr:${npub}`} />
-      <div className="flex flex-col items-center">
-        <PubkeyCopy pubkey={pubkey} />
-      </div>
-    </div>
-  )
-
-  if (isSmallScreen) {
-    return (
-      <Drawer open={open} onOpenChange={onOpenChange}>
-        <DrawerContent label={t('QR code')}>{content}</DrawerContent>
-      </Drawer>
-    )
-  }
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        label={t('QR code')}
-        className="max-w-sm p-0 m-0"
-        onOpenAutoFocus={(e) => e.preventDefault()}
-      >
-        {content}
-      </DialogContent>
-    </Dialog>
   )
 }

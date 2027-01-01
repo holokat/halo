@@ -1,3 +1,4 @@
+import { askConfirm } from '@/lib/ask'
 import { toNoteUrl } from '@/lib/link'
 import { useMuteList } from '@/providers/MuteListProvider'
 import { useNostr } from '@/providers/NostrProvider'
@@ -12,7 +13,7 @@ import { IconShieldCrossed as ShieldAlert } from '@central-icons-react/round-out
 import { IconShieldCheck as ShieldCheck } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconShieldCheck'
 import { IconShareOs as ShareIcon } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconShareOs'
 import { IconTrashCan as Trash2 } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconTrashCan'
-import { IconWarningSign as TriangleAlert } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconWarningSign'
+import { IconFlag1 as Flag } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconFlag1'
 import { type Event, kinds } from 'nostr-tools'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -22,7 +23,6 @@ export interface SubMenuAction {
   label: React.ReactNode
   onClick: () => void
   className?: string
-  separator?: boolean
 }
 
 export interface MenuAction {
@@ -30,7 +30,6 @@ export interface MenuAction {
   label: string
   onClick?: () => void
   className?: string
-  separator?: boolean
   subMenu?: SubMenuAction[]
 }
 
@@ -91,8 +90,7 @@ export function useMenuActions({
         onClick: async () => {
           closeDrawer()
           await (pinned ? unpin(event) : pin(event))
-        },
-        separator: true
+        }
       })
     }
 
@@ -112,8 +110,7 @@ export function useMenuActions({
               markSpam(event.pubkey)
               toast.success(t('Author marked as spam', { defaultValue: 'Author marked as spam' }))
             }
-          },
-          separator: true
+          }
         },
         {
           icon: isMuted ? Bell : BellOff,
@@ -134,14 +131,13 @@ export function useMenuActions({
     }
 
     actions.push({
-      icon: TriangleAlert,
+      icon: Flag,
       label: t('Report'),
       className: 'text-destructive focus:text-destructive',
       onClick: () => {
         closeDrawer()
         void checkLogin(() => setIsReportDialogOpen(true))
-      },
-      separator: true
+      }
     })
 
     if (pubkey && event.pubkey === pubkey) {
@@ -150,20 +146,15 @@ export function useMenuActions({
         label: t('Delete note', { defaultValue: 'Delete note' }),
         onClick: () => {
           closeDrawer()
-          if (
-            confirm(
-              t('Delete this note? This can’t be undone.', {
-                defaultValue: 'Delete this note? This can’t be undone.'
-              })
-            )
-          ) {
-            void Promise.resolve(attemptDelete(event)).catch((error) =>
-              toast.error((error as Error).message || t('Failed to delete'))
-            )
-          }
+          void askConfirm({
+            title: t('Delete this note?', { defaultValue: 'Delete this note?' }),
+            text: t('This can’t be undone.', { defaultValue: 'This can’t be undone.' }),
+            yes: t('Delete', { defaultValue: 'Delete' })
+          })
+            .then((yes) => (yes ? attemptDelete(event) : undefined))
+            .catch((error) => toast.error((error as Error).message || t('Failed to delete')))
         },
-        className: 'text-destructive focus:text-destructive',
-        separator: true
+        className: 'text-destructive focus:text-destructive'
       })
     }
 

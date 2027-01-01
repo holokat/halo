@@ -8,7 +8,8 @@ export default function QrCode({ value, size = 180 }: { value: string; size?: nu
     const timer = setTimeout(async () => {
       const { default: QRCodeStyling } = await import('qr-code-styling')
       if (cancelled) return
-      const pixelRatio = window.devicePixelRatio || 2
+      // Dots are whole pixels, so draw large: at 1x a long link would shrink inside its frame.
+      const pixelRatio = Math.max(window.devicePixelRatio || 1, 4)
 
       const qrCode = new QRCodeStyling({
         qrOptions: {

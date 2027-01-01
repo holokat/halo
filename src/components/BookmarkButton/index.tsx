@@ -1,4 +1,6 @@
+import { complain } from '@/lib/ask'
 import { getReplaceableCoordinateFromEvent, isReplaceableEvent } from '@/lib/event'
+import { celebrateSave, pop } from '@/lib/joy'
 import { useBookmarks } from '@/providers/BookmarksProvider'
 import { useNostr } from '@/providers/NostrProvider'
 import { IconBookmark as IconBookmarkFilled } from '@central-icons-react/round-filled-radius-2-stroke-1.5/IconBookmark'
@@ -6,7 +8,6 @@ import { IconBookmark } from '@central-icons-react/round-outlined-radius-2-strok
 import { Event } from 'nostr-tools'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { toast } from 'sonner'
 
 export default function BookmarkButton({ event }: { event: Event }) {
   const { t } = useTranslation()
@@ -22,18 +23,24 @@ export default function BookmarkButton({ event }: { event: Event }) {
     )
   }, [bookmarkListEvent, event])
 
+  // While a change is on its way, show what was asked for.
+  const isShownSaved = !!isBookmarked !== updating
+
   if (!accountPubkey) return null
 
   const handleBookmark = async (e: React.MouseEvent) => {
     e.stopPropagation()
+    const button = e.currentTarget
     checkLogin(async () => {
       if (isBookmarked) return
 
       setUpdating(true)
       try {
+        pop(button.querySelector('svg'))
         await addBookmark(event)
+        void celebrateSave(button)
       } catch (error) {
-        toast.error(t('Bookmark failed') + ': ' + (error as Error).message)
+        complain(t('Bookmark failed'), error)
       } finally {
         setUpdating(false)
       }
@@ -49,14 +56,14 @@ export default function BookmarkButton({ event }: { event: Event }) {
       try {
         await removeBookmark(event)
       } catch (error) {
-        toast.error(t('Remove bookmark failed') + ': ' + (error as Error).message)
+        complain(t('Remove bookmark failed'), error)
       } finally {
         setUpdating(false)
       }
     })
   }
 
-  const label = isBookmarked
+  const label = isShownSaved
     ? t('Remove from Saved', { defaultValue: 'Remove from Saved' })
     : t('Save', { defaultValue: 'Save' })
 
@@ -66,12 +73,12 @@ export default function BookmarkButton({ event }: { event: Event }) {
       data-act="save"
       onClick={isBookmarked ? handleRemoveBookmark : handleBookmark}
       disabled={updating}
-      data-quiet={!isBookmarked}
+      data-quiet={!isShownSaved}
       title={label}
       aria-label={label}
-      aria-pressed={!!isBookmarked}
+      aria-pressed={isShownSaved}
     >
-      {isBookmarked ? <IconBookmarkFilled /> : <IconBookmark />}
+      {isShownSaved ? <IconBookmarkFilled /> : <IconBookmark />}
     </button>
   )
 }

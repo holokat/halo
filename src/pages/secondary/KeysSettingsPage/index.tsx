@@ -1,4 +1,18 @@
-import { SettingRow, SettingsLayout, SettingsSection } from '@/components/Settings'
+import { IconCheckmark1 } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconCheckmark1'
+import { IconCloud } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconCloud'
+import { IconFingerPrint1 } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconFingerPrint1'
+import { IconKey1 } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconKey1'
+import { IconLock } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconLock'
+import { IconSquareBehindSquare1 } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconSquareBehindSquare1'
+import {
+  SettingAction,
+  settingChanged,
+  SettingRow,
+  SettingsEmpty,
+  SettingsLayout,
+  SettingsSection
+} from '@/components/Settings'
+import { SimpleUserAvatar } from '@/components/UserAvatar'
 import { toBackupSettings } from '@/lib/link'
 import { pubkeyToNpub } from '@/lib/pubkey'
 import { useSecondaryPage } from '@/PageManager'
@@ -37,6 +51,7 @@ const KeysSettingsPage = forwardRef(({ index }: { index?: number }, ref) => {
   const { push } = useSecondaryPage()
   const { pubkey, account, nsec, ncryptsec } = useNostr()
   const [copiedField, setCopiedField] = useState<TCopiedField>(null)
+  const hasKey = !!(nsec || ncryptsec)
   const npub = useMemo(() => (pubkey ? pubkeyToNpub(pubkey) : null), [pubkey])
 
   const copyText = async (value: string, field: Exclude<TCopiedField, null>) => {
@@ -51,51 +66,89 @@ const KeysSettingsPage = forwardRef(({ index }: { index?: number }, ref) => {
     }
   }
 
-  const copyButton = (value: string, field: Exclude<TCopiedField, null>, label: string) => (
-    <button type="button" className="q-word" onClick={() => copyText(value, field)}>
+  const copyButton = (
+    value: string,
+    field: Exclude<TCopiedField, null>,
+    label: string,
+    kind?: 'danger'
+  ) => (
+    <SettingAction
+      icon={copiedField === field ? IconCheckmark1 : IconSquareBehindSquare1}
+      kind={kind}
+      onClick={() => {
+        void copyText(value, field)
+        if (!kind) settingChanged()
+      }}
+    >
       {copiedField === field ? t('Copied!') : label}
-    </button>
+    </SettingAction>
   )
 
   return (
     <SettingsLayout ref={ref} index={index} page="keys" title={t('Keys')}>
-      <p className="qr">
-        {t('Your public key is like your username. Your private key is like your password.')}
-      </p>
       {!pubkey ? (
-        <div className="q-end">{t('Sign in to view key details for your account.')}</div>
+        <SettingsSection>
+          <SettingsEmpty icon={IconKey1}>
+            {t('Sign in to view key details for your account.')}
+          </SettingsEmpty>
+        </SettingsSection>
       ) : (
         <>
-          <SettingsSection title={t('Public Key')}>
-            <p className="text-muted-foreground">{t('Safe to share with others.')}</p>
-            <p className="my-3 select-text break-all">{npub}</p>
-            {npub && copyButton(npub, 'public', t('Copy public key'))}
-          </SettingsSection>
-          <SettingsSection title={t('Private Key')}>
-            <p className="text-muted-foreground">
-              {nsec || ncryptsec
-                ? t('Never share your private key. Anyone with it can control your account.')
-                : t(getUnavailablePrivateKeyReason(account?.signerType))}
-            </p>
-            {(nsec || ncryptsec) && (
-              <div className="q-row">
-                {nsec && copyButton(nsec, 'nsec', t('Copy private key (nsec)'))}
-                {ncryptsec &&
-                  copyButton(ncryptsec, 'ncryptsec', t('Copy encrypted private key (ncryptsec)'))}
-              </div>
-            )}
+          <section className="s-section s-id">
+            <SimpleUserAvatar userId={pubkey} size="large" />
+            <div className="min-w-0 flex-1">
+              <h2>{t('Account ID', { defaultValue: 'Account ID' })}</h2>
+              <p>
+                {t('AccountIdExplained', {
+                  defaultValue:
+                    'This is how people find you, in Halo and every other Nostr app. Safe to share.'
+                })}
+              </p>
+              <code>{npub}</code>
+              {npub &&
+                copyButton(
+                  npub,
+                  'public',
+                  t('Copy Account ID', { defaultValue: 'Copy Account ID' })
+                )}
+            </div>
+          </section>
+          <SettingsSection title={t('Private Key')} className={hasKey ? 's-secret' : undefined}>
+            <SettingRow
+              icon={hasKey ? IconKey1 : IconLock}
+              label={
+                hasKey
+                  ? t('Never share your private key. Anyone with it can control your account.')
+                  : t(getUnavailablePrivateKeyReason(account?.signerType))
+              }
+              stack
+            >
+              {hasKey && (
+                <div className="s-acts">
+                  {nsec && copyButton(nsec, 'nsec', t('Copy private key (nsec)'), 'danger')}
+                  {ncryptsec &&
+                    copyButton(
+                      ncryptsec,
+                      'ncryptsec',
+                      t('Copy encrypted private key (ncryptsec)'),
+                      'danger'
+                    )}
+                </div>
+              )}
+            </SettingRow>
           </SettingsSection>
           <SettingsSection>
-            <SettingRow label={t('Sign-in method')}>
+            <SettingRow icon={IconFingerPrint1} label={t('Sign-in method')}>
               {t(getSignerTypeLabel(account?.signerType))}
             </SettingRow>
             <SettingRow
+              icon={IconCloud}
               label={t('Recovery')}
               about={t('Keep a backup so you can recover your account if you lose access.')}
             >
-              <button type="button" className="q-word" onClick={() => push(toBackupSettings())}>
+              <SettingAction onClick={() => push(toBackupSettings())}>
                 {t('Open Backup & Sync')}
-              </button>
+              </SettingAction>
             </SettingRow>
           </SettingsSection>
         </>

@@ -1,12 +1,13 @@
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { Drawer, DrawerContent, DrawerTitle } from '@/components/ui/drawer'
-import { Input } from '@/components/ui/input'
 import { toNote } from '@/lib/link'
 import { notePreviewPath } from '@/lib/note-preview'
-import { cn } from '@/lib/utils'
 import { useScreenSize } from '@/providers/ScreenSizeProvider'
+import '@/styles/share.css'
+import { IconChainLink1 } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconChainLink1'
+import { IconShareOs } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconShareOs'
 import { type Event } from 'nostr-tools'
-import { useMemo, useState } from 'react'
+import { CSSProperties, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -53,30 +54,26 @@ export default function ShareNoteDialog({
   }
 
   const content = (
-    <div className="space-y-5 p-6 sm:p-8">
-      <div className="space-y-1">
-        <h2 className="q-title-sm">{t('Share note', { defaultValue: 'Share note' })}</h2>
-        <p className="text-muted-foreground">
-          {t('Send a link that opens this note in any browser.', {
-            defaultValue: 'Send a link that opens this note in any browser.'
-          })}
-        </p>
-      </div>
-
+    <div className="n-share">
+      <h2 className="q-title-sm">{t('Share note', { defaultValue: 'Share note' })}</h2>
       {open && <NotePreview key={shareUrl} shareUrl={shareUrl} />}
-
-      <Input value={shareUrl} readOnly onFocus={(event) => event.currentTarget.select()} />
-
-      <div className="q-row mt-0">
-        <button type="button" className="q-act" onClick={() => void copyLink()}>
-          {copied ? t('Copied!') : t('Copy link')}
+      <button
+        type="button"
+        className="n-link"
+        data-copied={copied}
+        aria-label={t('Copy link')}
+        onClick={() => void copyLink()}
+      >
+        <IconChainLink1 />
+        <span dir="ltr">{shareUrl.replace(/^https?:\/\//, '')}</span>
+        <b>{copied ? t('Copied!') : t('Copy link')}</b>
+      </button>
+      {!!navigator.share && (
+        <button type="button" className="n-send" onClick={() => void share()}>
+          <IconShareOs />
+          {t('Send it with another app', { defaultValue: 'Send it with another app' })}
         </button>
-        {!!navigator.share && (
-          <button type="button" className="q-word" onClick={() => void share()}>
-            {t('Send it with another app', { defaultValue: 'Send it with another app' })}
-          </button>
-        )}
-      </div>
+      )}
     </div>
   )
 
@@ -105,38 +102,31 @@ export default function ShareNoteDialog({
   )
 }
 
+/** The picture other apps show for this link. Without it the link works just as well. */
 function NotePreview({ shareUrl }: { shareUrl: string }) {
   const { t } = useTranslation()
   const [status, setStatus] = useState<'loading' | 'loaded' | 'error'>('loading')
   const reference = new URL(shareUrl).pathname.split('/').pop() ?? ''
-  const previewUrl = notePreviewPath(decodeURIComponent(reference))
 
-  if (status === 'error') {
-    return (
-      <p className="text-muted-foreground" role="status">
-        {t('Preview unavailable. You can still share the link.', {
-          defaultValue: 'Preview unavailable. You can still share the link.'
-        })}
-      </p>
-    )
-  }
+  if (status === 'error') return null
 
   return (
-    <div className="relative aspect-[1200/630] overflow-hidden rounded-lg bg-muted">
+    <div className="n-preview" data-status={status}>
       {status === 'loading' && (
         <div
-          className="absolute inset-0 flex items-center justify-center px-4 text-sm text-muted-foreground"
           role="status"
+          aria-label={t('Generating preview…', { defaultValue: 'Generating preview…' })}
         >
-          {t('Generating preview…', { defaultValue: 'Generating preview…' })}
+          {[0, 1, 2, 3].map((i) => (
+            <i key={i} style={{ '--i': i } as CSSProperties} />
+          ))}
         </div>
       )}
       <img
-        src={previewUrl}
+        src={notePreviewPath(decodeURIComponent(reference))}
         alt={t('Note preview', { defaultValue: 'Note preview' })}
         width={1200}
         height={630}
-        className={cn('h-full w-full object-contain', status === 'loading' && 'opacity-0')}
         onLoad={() => setStatus('loaded')}
         onError={() => setStatus('error')}
       />

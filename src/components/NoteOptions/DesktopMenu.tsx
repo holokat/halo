@@ -2,7 +2,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
@@ -35,10 +34,10 @@ export function DesktopMenu({ menuActions, trigger }: DesktopMenuProps) {
         {menuActions.map((action, index) => {
           return (
             <div key={index}>
-              {action.separator && index > 0 && <DropdownMenuSeparator />}
               {action.subMenu ? (
                 <DropdownMenuSub>
                   <DropdownMenuSubTrigger className={action.className}>
+                    <action.icon />
                     {action.label}
                   </DropdownMenuSubTrigger>
                   <DropdownMenuSubContent
@@ -47,7 +46,6 @@ export function DesktopMenu({ menuActions, trigger }: DesktopMenuProps) {
                   >
                     {action.subMenu.map((subAction, subIndex) => (
                       <div key={subIndex}>
-                        {subAction.separator && subIndex > 0 && <DropdownMenuSeparator />}
                         <DropdownMenuItem
                           onSelect={(event) => {
                             event.preventDefault()
@@ -69,6 +67,7 @@ export function DesktopMenu({ menuActions, trigger }: DesktopMenuProps) {
                   }}
                   className={action.className}
                 >
+                  <action.icon />
                   {action.label}
                 </DropdownMenuItem>
               )}

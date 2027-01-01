@@ -1,0 +1,508 @@
+/* The login window: the logo's rings rising on one side, the ways in on the other. */
+.l-login {
+  position: relative;
+}
+.l-login[data-art='true'] {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  min-height: min(580px, 88vh);
+  max-height: 88vh;
+}
+.l-side {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.l-login[data-art='true'] .l-side {
+  overflow: auto;
+  padding: 44px 44px 40px;
+  scrollbar-width: thin;
+}
+.l-side > :is(div, form) {
+  margin-block: auto;
+}
+
+/* ------------------------------------------------------------------ the rings */
+.l-stage {
+  --lean-x: 0;
+  --lean-y: 0;
+  position: relative;
+  overflow: hidden;
+  background: #191919;
+}
+.dark .l-stage {
+  background: #121212;
+}
+.l-stage svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.l-ring {
+  transform: translate(
+    calc(var(--lean-x) * var(--t) * 74px),
+    calc(var(--lean-y) * var(--t) * 46px)
+  );
+  /* Lower rings follow a little later, so the stack bends instead of sliding. */
+  transition: transform calc(0.9s - var(--t) * 0.55s) cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.l-ring > g {
+  animation: l-rise 1s cubic-bezier(0.2, 0.85, 0.2, 1) backwards;
+}
+.l-ring > g > circle {
+  fill: none;
+  stroke: color-mix(in srgb, hsl(var(--primary)) calc(12% + var(--i) * 14.6%), #121212);
+}
+.l-ring:last-child > g > circle {
+  stroke: #f1f1ef;
+}
+.l-way {
+  color: #191919;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(0.4);
+  transition:
+    transform 0.35s cubic-bezier(0.2, 1.3, 0.4, 1),
+    opacity 0.15s;
+}
+.l-way > circle {
+  fill: hsl(var(--primary));
+}
+.l-way-on {
+  opacity: 1;
+  transform: none;
+}
+/* The person in the halo, and the people on the rings below it. */
+.l-face,
+.l-friend {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: l-face 0.4s cubic-bezier(0.2, 1.2, 0.4, 1) backwards;
+}
+.l-friend {
+  animation-delay: calc(0.45s + var(--i) * 0.07s);
+}
+@keyframes l-face {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+.l-stage[data-waiting='true'] .l-ring > g {
+  animation: l-wait 2.6s ease-in-out calc(var(--i) * -0.14s) infinite;
+}
+/* Every ring climbs to the next one's place, colour and size, then starts over: it never ends. */
+.l-stage[data-making='true'] {
+  --beat: 0.8s;
+}
+.l-stage[data-making='true'] .l-ring > g {
+  animation: none;
+}
+.l-stage[data-making='true'] .l-ring:not(:last-child) > g > circle {
+  animation: l-climb var(--beat) cubic-bezier(0.45, 0.05, 0.4, 1) infinite;
+}
+.l-stage[data-making='true'] .l-ring:first-child > g > circle {
+  animation-name: l-climb, l-appear;
+}
+/* The halo takes each ring in. */
+.l-stage[data-making='true'] .l-ring:last-child > g > circle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: l-take var(--beat) ease-out infinite;
+}
+@keyframes l-climb {
+  to {
+    cy: var(--next-y);
+    r: var(--next-r);
+    stroke-width: var(--next-w);
+    stroke: color-mix(
+      in srgb,
+      hsl(var(--primary)) min(100%, calc(12% + (var(--i) + 1) * 14.6%)),
+      #121212
+    );
+  }
+}
+@keyframes l-appear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes l-take {
+  from {
+    transform: scale(1.045);
+  }
+  55% {
+    transform: none;
+  }
+}
+@keyframes l-rise {
+  from {
+    transform: translateY(var(--start));
+  }
+}
+@keyframes l-wait {
+  50% {
+    transform: translateY(calc(var(--t) * 22px));
+  }
+}
+
+/* ------------------------------------------------------------------ the words */
+.l-title {
+  font: 600 28px/1.2 var(--font-family);
+  letter-spacing: -0.018em;
+  overflow-wrap: anywhere;
+}
+.l-sub {
+  font: 600 16px/1.3 var(--font-family);
+  margin: 30px 0 12px;
+}
+.l-side .q-back {
+  margin: -8px 0 18px -10px;
+}
+.l-ways {
+  display: grid;
+  gap: 8px;
+  margin-top: 22px;
+}
+.l-sub + .l-ways {
+  margin-top: 0;
+}
+.l-open {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-height: 72px;
+  padding: 12px 18px;
+  border-radius: 18px;
+  background: hsl(var(--secondary));
+  text-align: start;
+  transition: background 0.15s;
+}
+.l-open > svg {
+  flex: none;
+}
+.l-open > svg:last-child {
+  margin-inline-start: auto;
+  color: var(--soft);
+  transition:
+    transform 0.25s var(--go),
+    color 0.15s;
+}
+.l-open > span {
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+.l-open > span > span {
+  display: block;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--soft);
+}
+.l-open:is(:hover, :focus-visible) {
+  background: hsl(var(--accent));
+}
+.l-open:is(:hover, :focus-visible) > svg:last-child {
+  color: var(--ink);
+  transform: translateX(3px);
+}
+[dir='rtl'] .l-open:is(:hover, :focus-visible) > svg:last-child {
+  transform: scaleX(-1) translateX(3px);
+}
+/* One of your accounts, with the way to remove it beside it. */
+.l-account {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.l-account > .l-open {
+  min-width: 0;
+}
+.l-account > .l-open[aria-current] > svg:last-child {
+  color: hsl(var(--primary));
+  transform: none;
+}
+.l-remove {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin-inline-end: -12px;
+  color: var(--soft);
+  transition: color 0.15s;
+}
+.l-remove:is(:hover, :focus-visible) {
+  color: var(--ink);
+}
+.l-go.l-go-danger {
+  background: hsl(var(--destructive));
+  color: var(--bg);
+}
+.l-new {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 22px;
+}
+.l-go {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 46px;
+  padding: 0 20px;
+  border-radius: 12px;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 15.5px;
+  font-weight: 500;
+  transition: opacity 0.2s;
+}
+.l-go:hover {
+  opacity: 0.88;
+}
+.l-go:disabled {
+  opacity: 0.35;
+}
+.l-small {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  font-size: 15.5px;
+  color: var(--soft);
+  transition: color 0.2s;
+}
+.l-small:hover {
+  color: var(--ink);
+}
+.l-small:disabled {
+  opacity: 0.4;
+}
+.l-scan {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  margin-top: 22px;
+}
+.l-scan > :first-child {
+  flex: none;
+  width: 196px;
+}
+
+/* ------------------------------------------------------------------ sharing an invite */
+.l-login[data-invite='true'] {
+  grid-template-columns: 380px minmax(0, 1fr);
+  min-height: min(520px, 88vh);
+}
+.l-login[data-invite='true'] > .h-poster {
+  padding: 30px;
+}
+.l-link {
+  margin: 22px 0 18px;
+  padding: 15px 18px;
+  border-radius: 18px;
+  background: hsl(var(--secondary));
+  font-size: 15px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+/* ------------------------------------------------------------------ arriving from one */
+.l-login[data-arrive='true'] {
+  grid-template-columns: minmax(0, 46fr) minmax(0, 54fr);
+  height: 100%;
+  min-height: 0;
+  max-height: none;
+}
+.l-login[data-arrive='true'] .l-side {
+  padding: 48px clamp(40px, 6vw, 120px);
+}
+.l-login[data-arrive='true'] .l-side > :is(div, form) {
+  width: 100%;
+  max-width: 600px;
+}
+.l-login[data-arrive='true'] .l-stage svg {
+  height: 100%;
+}
+.l-brand {
+  width: auto;
+  height: 30px;
+  margin-bottom: clamp(28px, 6vh, 64px);
+}
+.l-headline {
+  font: 600 clamp(34px, 4vw, 60px) / 1.06 var(--font-family);
+  letter-spacing: -0.028em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.l-lead {
+  max-width: 30em;
+  margin-top: 20px;
+  font-size: 19px;
+  line-height: 1.5;
+}
+.l-along {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-top: 30px;
+  padding: 18px 20px;
+  border-radius: 18px;
+  background: hsl(var(--secondary));
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.35;
+  cursor: pointer;
+}
+
+@media (min-width: 769px) and (max-width: 960px) {
+  .l-login[data-art='true'] {
+    grid-template-columns: 230px minmax(0, 1fr);
+  }
+  /* Fit the whole stack into the narrower side instead of cropping it. */
+  .l-stage svg {
+    height: auto;
+    overflow: visible;
+  }
+  .l-login[data-art='true'] .l-side {
+    padding-inline: 36px;
+  }
+  .l-login[data-arrive='true'] {
+    grid-template-columns: minmax(0, 44fr) minmax(0, 56fr);
+  }
+  .l-login[data-arrive='true'] .l-stage svg {
+    height: auto;
+  }
+  .l-login[data-invite='true'] {
+    grid-template-columns: 300px minmax(0, 1fr);
+  }
+}
+
+.l-making {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  margin-top: 18px;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+.l-making > span {
+  color: var(--soft);
+  opacity: 0.6;
+  transition:
+    color 0.6s,
+    opacity 0.6s;
+}
+.l-making > span[data-lit='true'] {
+  color: hsl(var(--primary));
+  opacity: 1;
+  transition-duration: 0.12s;
+}
+
+/* ------------------------------------------------------------------ on a phone */
+@media (max-width: 768px) {
+  .l-login[data-art='true'] {
+    display: block;
+    min-height: 0;
+    max-height: none;
+  }
+  .l-login[data-art='true'] .l-side {
+    overflow: visible;
+    padding: 26px 20px max(28px, env(safe-area-inset-bottom));
+  }
+  .l-stage {
+    height: 190px;
+    margin: 0 20px;
+    border-radius: 18px;
+  }
+  .l-stage svg {
+    width: 230px;
+    height: 396px;
+    margin: -14px auto 0;
+  }
+  /* Past the first screen the room goes to the step itself. */
+  .l-login[data-step]:not([data-making='true']) .l-stage {
+    display: none;
+  }
+  .l-title {
+    font-size: 25px;
+  }
+  .l-scan {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+  }
+  .l-scan > :first-child {
+    width: 220px;
+    align-self: center;
+  }
+}
+@media (max-width: 768px) {
+  .l-login[data-invite='true'] > .h-poster {
+    margin: 0 20px;
+    border-radius: 18px;
+  }
+  .l-login[data-invite='true'] .h-code {
+    max-width: 250px;
+  }
+  /* The photo first, then the words, then the buttons, without scrolling on most phones. */
+  .l-login[data-arrive='true'] {
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+  .l-login[data-arrive='true'] .l-stage {
+    flex: 1 0 min(44dvh, 380px);
+    height: auto;
+    margin: 0;
+    border-radius: 0;
+  }
+  .l-login[data-arrive='true'] .l-stage svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+  }
+  .l-login[data-arrive='true'] .l-side {
+    padding: 28px 22px max(24px, env(safe-area-inset-bottom));
+  }
+  .l-login[data-arrive='true'][data-step] .l-side {
+    flex: 1 0 auto;
+  }
+  .l-brand {
+    display: none;
+  }
+  .l-lead {
+    margin-top: 12px;
+    font-size: 17px;
+  }
+  .l-along {
+    margin-top: 20px;
+    padding: 14px 16px;
+  }
+  .l-login[data-arrive='true'] .l-go {
+    width: 100%;
+    min-height: 52px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .l-ring,
+  .l-ring > g,
+  .l-face,
+  .l-friend,
+  .l-stage[data-waiting='true'] .l-ring > g,
+  .l-stage[data-making='true'] .l-ring > g > circle {
+    transform: none;
+    animation: none;
+    transition: none;
+  }
+}

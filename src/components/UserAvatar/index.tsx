@@ -34,7 +34,10 @@ function isGifUrl(url: string): boolean {
 }
 
 // Helper to get a static version of an avatar
-function getStaticAvatar(avatarUrl: string | undefined, disableAnimations: boolean): string | undefined {
+function getStaticAvatar(
+  avatarUrl: string | undefined,
+  disableAnimations: boolean
+): string | undefined {
   if (!disableAnimations || !avatarUrl || !isGifUrl(avatarUrl)) {
     return avatarUrl
   }
@@ -53,13 +56,26 @@ export default function UserAvatar({
 }: {
   userId: string
   className?: string
-  size?: 'xl' | 'large' | 'big' | 'semiBig' | 'normal' | 'medium' | 'compact' | 'small' | 'xSmall' | 'tiny'
+  size?:
+    | 'xl'
+    | 'large'
+    | 'big'
+    | 'semiBig'
+    | 'normal'
+    | 'medium'
+    | 'compact'
+    | 'small'
+    | 'xSmall'
+    | 'tiny'
   noLink?: boolean
 }) {
   const { textOnlyMode } = useTextOnlyMode()
   const { disableAvatarAnimations } = useDisableAvatarAnimations()
   const { profile } = useFetchProfile(userId)
-  const rawPubkey = useMemo(() => (profile?.pubkey ?? userIdToPubkey(userId)), [profile?.pubkey, userId])
+  const rawPubkey = useMemo(
+    () => profile?.pubkey ?? userIdToPubkey(userId),
+    [profile?.pubkey, userId]
+  )
   const hasValidPubkey = isValidPubkey(rawPubkey)
   const pubkey = hasValidPubkey ? rawPubkey : ''.padStart(64, '0')
   const defaultAvatar = useMemo(() => generateImageByPubkey(pubkey), [pubkey])
@@ -72,7 +88,7 @@ export default function UserAvatar({
   const effectiveAvatar = getStaticAvatar(profile?.avatar, disableAvatarAnimations) ?? defaultAvatar
 
   const avatarElement = (
-    <Avatar className={cn('shrink-0', UserAvatarSizeCnMap[size], className)}>
+    <Avatar data-face={pubkey} className={cn('shrink-0', UserAvatarSizeCnMap[size], className)}>
       <AvatarImage src={effectiveAvatar} alt="" className="object-cover object-center" />
       <AvatarFallback>
         <img src={defaultAvatar} alt="" />
@@ -87,10 +103,8 @@ export default function UserAvatar({
 
     return (
       <HoverCard>
-        <HoverCardTrigger>
-          {avatarElement}
-        </HoverCardTrigger>
-        <HoverCardContent className="w-72">
+        <HoverCardTrigger>{avatarElement}</HoverCardTrigger>
+        <HoverCardContent className="w-[300px] p-0">
           <ProfileCard pubkey={pubkey} />
         </HoverCardContent>
       </HoverCard>
@@ -114,7 +128,7 @@ export default function UserAvatar({
           {avatarElement}
         </SecondaryPageLink>
       </HoverCardTrigger>
-      <HoverCardContent className="w-72">
+      <HoverCardContent className="w-[300px] p-0">
         <ProfileCard pubkey={pubkey} />
       </HoverCardContent>
     </HoverCard>
@@ -135,7 +149,10 @@ export function SimpleUserAvatar({
   const { textOnlyMode } = useTextOnlyMode()
   const { disableAvatarAnimations } = useDisableAvatarAnimations()
   const { profile } = useFetchProfile(userId)
-  const rawPubkey = useMemo(() => (profile?.pubkey ?? userIdToPubkey(userId)), [profile?.pubkey, userId])
+  const rawPubkey = useMemo(
+    () => profile?.pubkey ?? userIdToPubkey(userId),
+    [profile?.pubkey, userId]
+  )
   const hasValidPubkey = isValidPubkey(rawPubkey)
   const pubkey = hasValidPubkey ? rawPubkey : ''.padStart(64, '0')
   const defaultAvatar = useMemo(() => generateImageByPubkey(pubkey), [pubkey])
@@ -148,7 +165,11 @@ export function SimpleUserAvatar({
   const effectiveAvatar = getStaticAvatar(profile?.avatar, disableAvatarAnimations) ?? defaultAvatar
 
   return (
-    <Avatar className={cn('shrink-0', UserAvatarSizeCnMap[size], className)} onClick={onClick}>
+    <Avatar
+      data-face={pubkey}
+      className={cn('shrink-0', UserAvatarSizeCnMap[size], className)}
+      onClick={onClick}
+    >
       <AvatarImage src={effectiveAvatar} alt="" className="object-cover object-center" />
       <AvatarFallback>
         <img src={defaultAvatar} alt="" />

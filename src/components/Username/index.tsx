@@ -33,7 +33,9 @@ export default function Username({
   const pubkey = hasValidPubkey ? rawPubkey : undefined
   const username = profile?.username ?? formatPubkey(rawPubkey)
   const fallbackClassName = !profile ? 'text-muted-foreground' : ''
-  const HeadingTag = asHeading ? (`h${headingLevel}` as 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6') : 'div'
+  const HeadingTag = asHeading
+    ? (`h${headingLevel}` as 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6')
+    : 'div'
 
   if (!pubkey) {
     return (
@@ -55,7 +57,7 @@ export default function Username({
             </span>
           </HeadingTag>
         </HoverCardTrigger>
-        <HoverCardContent className="w-80">
+        <HoverCardContent className="w-[300px] p-0">
           <ProfileCard pubkey={pubkey} />
         </HoverCardContent>
       </HoverCard>
@@ -76,7 +78,7 @@ export default function Username({
           </SecondaryPageLink>
         </HeadingTag>
       </HoverCardTrigger>
-      <HoverCardContent className="w-80">
+      <HoverCardContent className="w-[300px] p-0">
         <ProfileCard pubkey={pubkey} />
       </HoverCardContent>
     </HoverCard>

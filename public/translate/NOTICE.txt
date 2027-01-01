@@ -1,0 +1,13 @@
+Halo translates notes on your device.
+
+bergamot-translator-worker.js and bergamot-translator-worker.wasm are the Bergamot translator,
+unchanged, from @mkljczk/bergamot-translator 0.4.16 (https://codeberg.org/mkljczk/bergamot-translator).
+
+translator.js is adapted from translator-worker.js in the same project and from
+runonweb 0.1.0 (MIT, https://www.npmjs.com/package/runonweb).
+
+The language models are Mozilla's Firefox Translations models
+(https://github.com/mozilla/translations).
+
+Bergamot, the models and translator.js are available under the Mozilla Public License 2.0:
+https://www.mozilla.org/MPL/2.0/

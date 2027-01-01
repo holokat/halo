@@ -20,8 +20,8 @@ export default function LoginDialog({
       <Drawer open={open} onOpenChange={setOpen}>
         <DrawerContent className="max-h-[90vh]">
           <DrawerTitle className="sr-only">{t('Account Login')}</DrawerTitle>
-          <div className="overflow-auto px-6 pb-10 pt-4">
-            <AccountManager close={() => setOpen(false)} />
+          <div className="overflow-auto pt-3">
+            <AccountManager withArt close={() => setOpen(false)} />
           </div>
         </DrawerContent>
       </Drawer>
@@ -31,14 +31,15 @@ export default function LoginDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent
+        style={{ borderRadius: 'var(--window-radius)' }}
         onOpenAutoFocus={(e) => {
           e.preventDefault()
           ;(e.currentTarget as HTMLElement).focus()
         }}
-        className="outline-none w-[560px] max-h-[90vh] p-10 overflow-auto"
+        className="w-[min(880px,94vw)] max-w-none overflow-hidden p-0 outline-none"
       >
         <DialogTitle className="sr-only">{t('Account Login')}</DialogTitle>
-        <AccountManager close={() => setOpen(false)} />
+        <AccountManager withArt close={() => setOpen(false)} />
       </DialogContent>
     </Dialog>
   )

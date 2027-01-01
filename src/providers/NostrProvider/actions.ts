@@ -1,3 +1,4 @@
+import { askConfirm, askText, CancelledError } from '@/lib/ask'
 import {
   ApplicationDataKey,
   BIG_RELAY_URLS,
@@ -26,8 +27,8 @@ import {
   getRelayListFromEvent
 } from '@/lib/event-metadata'
 import { formatPubkey, pubkeyToNpub } from '@/lib/pubkey'
+import { answerWithin, SIGNER_ANSWERS_WITHIN_MS, SwitchAccountError } from '@/lib/switch-account'
 import client from '@/services/client.service'
-import inboxRelayRecommendationsService from '@/services/inbox-relay-recommendations.service'
 import indexedDb from '@/services/indexed-db.service'
 import storage from '@/services/local-storage.service'
 import noteStatsService from '@/services/note-stats.service'
@@ -54,6 +55,9 @@ import { Nip07Signer } from './nip-07.signer'
 import { NostrConnectionSigner } from './nostrConnection.signer'
 import { NpubSigner } from './npub.signer'
 import { NsecSigner } from './nsec.signer'
+
+/** An extension is there as soon as the page is, so a longer wait only hides that it is missing. */
+const EXTENSION_ANSWERS_WITHIN_MS = 1500
 
 type TNostrActionDeps = {
   tRef: MutableRefObject<TFunction>
@@ -86,23 +90,6 @@ type TNostrActionDeps = {
   addDeletedEvent: (event: Event) => void
 }
 
-function getDefaultInboxRelayUrls(nextRelayList: TRelayList | null, accountPubkey?: string | null) {
-  const fallbackRelayUrls = Array.from(
-    new Set((nextRelayList?.read.length ? nextRelayList.read : DEFAULT_READ_RELAY_URLS).slice(0, 3))
-  )
-
-  if (!accountPubkey) {
-    return fallbackRelayUrls
-  }
-
-  return inboxRelayRecommendationsService
-    .getAutoPickInboxRelayUrls(accountPubkey, fallbackRelayUrls)
-    .catch((error) => {
-      console.error('Failed to auto-pick inbox relays:', error)
-      return fallbackRelayUrls
-    })
-}
-
 export function createNostrActions({
   tRef,
   profileRef,
@@ -133,6 +120,8 @@ export function createNostrActions({
   setOpenLoginDialog,
   addDeletedEvent
 }: TNostrActionDeps) {
+  let switchAttempt = 0
+
   const hasNostrLoginHash = () => {
     return window.location.hash && window.location.hash.startsWith('#nostr-login')
   }
@@ -160,7 +149,13 @@ export function createNostrActions({
     }
   }
 
-  const switchAccount = async (act: TAccountPointer | null) => {
+  /**
+   * The signer is asked first and nothing changes until it has agreed, so a switch that fails leaves
+   * you where you were and keeps the other account in the list. Throws a SwitchAccountError.
+   */
+  const switchAccount = async (act: TAccountPointer | null, password?: string) => {
+    const attempt = ++switchAttempt
+    const isLatest = () => attempt === switchAttempt
     if (!act) {
       storage.switchAccount(null)
       activeAccountRef.current = null
@@ -169,7 +164,52 @@ export function createNostrActions({
       setSigner(null)
       return
     }
-    await loginWithAccountPointer(act)
+
+    const record = storage.findAccount(act)
+    if (!record) throw new SwitchAccountError('failed')
+
+    if (record.signerType === 'nip-07') {
+      const signer = new Nip07Signer()
+      await signer.init(EXTENSION_ANSWERS_WITHIN_MS).catch(() => {
+        throw new SwitchAccountError('no-extension')
+      })
+      // The extension signs as whoever it is set to, whatever Halo shows.
+      const active = await signer.getPublicKey()
+      if (active !== record.pubkey) throw new SwitchAccountError('extension-elsewhere', active)
+      if (isLatest()) login(signer, record)
+      return
+    }
+
+    if (record.signerType === 'bunker' && record.bunker && record.bunkerClientSecretKey) {
+      const signer = new BunkerSigner(record.bunkerClientSecretKey)
+      const active = await answerWithin(
+        signer.login(record.bunker, false),
+        SIGNER_ANSWERS_WITHIN_MS
+      )
+      if (active !== record.pubkey) throw new SwitchAccountError('failed', active)
+      if (isLatest()) login(signer, record)
+      return
+    }
+
+    if (record.signerType === 'ncryptsec' && record.ncryptsec) {
+      if (!password) throw new SwitchAccountError('needs-password')
+      const signer = new NsecSigner()
+      try {
+        signer.login(nip49.decrypt(record.ncryptsec, password))
+      } catch {
+        throw new SwitchAccountError('wrong-password')
+      }
+      if (isLatest()) login(signer, record)
+      return
+    }
+
+    // Keys kept here and read-only accounts need nobody's answer.
+    if (!(await loginWithAccountPointer(record))) throw new SwitchAccountError('failed')
+  }
+
+  /** Forget a switch that is still waiting for an answer. */
+  const cancelSwitch = () => {
+    switchAttempt++
   }
 
   /** Starts an account with the key Halo has just made. People can't sign in by pasting a key. */
@@ -261,7 +301,12 @@ export function createNostrActions({
       }
     } else if (accountRecord.signerType === 'ncryptsec') {
       if (accountRecord.ncryptsec) {
-        const password = prompt(tRef.current('Enter the password to decrypt your ncryptsec'))
+        const password = await askText({
+          title: tRef.current('Unlock your key', { defaultValue: 'Unlock your key' }),
+          label: tRef.current('Enter the password to decrypt your ncryptsec'),
+          yes: tRef.current('Unlock', { defaultValue: 'Unlock' }),
+          isSecret: true
+        })
         if (!password) {
           return null
         }
@@ -271,7 +316,7 @@ export function createNostrActions({
         return login(browserNsecSigner, accountRecord)
       }
     } else if (accountRecord.signerType === 'nip-07') {
-      const nip07Signer = new Nip07Signer()
+      const nip07Signer = new Nip07Signer(accountRecord.pubkey)
       await nip07Signer.init()
       return login(nip07Signer, accountRecord)
     } else if (accountRecord.signerType === 'bunker') {
@@ -443,7 +488,9 @@ export function createNostrActions({
     client.setPreferredReadRelays(relayList.read)
     client.setPreferredWriteRelays(relayList.write)
 
-    let inboxRelayEvent =
+    // Halo never fills this in by itself: it can't show private messages, and a signer would rightly
+    // ask why somebody's messages should go elsewhere. It can be set under Settings, Relays.
+    const inboxRelayEvent =
       (await client.refreshInboxRelayListEvent(account.pubkey).catch((error) => {
         console.warn('Failed to refresh inbox relay list event:', error)
         return null
@@ -451,36 +498,6 @@ export function createNostrActions({
       storedInboxRelayEvent ??
       null
     if (signal.aborted) return
-
-    const hasPublishedInboxRelays =
-      inboxRelayEvent?.tags.some(([tagName]) => tagName === 'relay') ?? false
-
-    if (
-      (!inboxRelayEvent || !hasPublishedInboxRelays) &&
-      signerRef.current?.supportsNip44() &&
-      account.signerType !== 'npub'
-    ) {
-      // Publishing defaults replaces whatever is there, so first make sure nothing is.
-      const published = await client.findOwnList(account.pubkey, ExtendedKind.INBOX_RELAYS)
-      const defaultInboxRelayUrls =
-        published.event || !published.confirmed
-          ? []
-          : await getDefaultInboxRelayUrls(relayList, account.pubkey)
-      if (signal.aborted) return
-      if (published.event) inboxRelayEvent = published.event
-      if (defaultInboxRelayUrls.length > 0) {
-        try {
-          const signed = await signerRef.current.signEvent(
-            createInboxRelayListDraftEvent(defaultInboxRelayUrls)
-          )
-          if (signal.aborted || signed.pubkey !== account.pubkey) return
-          inboxRelayEvent = signed
-          await client.publishEvent(BIG_RELAY_URLS, inboxRelayEvent)
-        } catch (error) {
-          console.warn('Failed to publish default inbox relay list:', error)
-        }
-      }
-    }
 
     if (inboxRelayEvent) {
       await client.updateInboxRelayListCache(inboxRelayEvent)
@@ -649,14 +666,18 @@ export function createNostrActions({
 
     if (event.kind !== kinds.Application && event.pubkey !== currentAccount.pubkey) {
       const eventAuthor = await client.fetchProfile(event.pubkey)
-      const result = confirm(
-        tRef.current(
+      const result = await askConfirm({
+        title: tRef.current('Publish as somebody else?', {
+          defaultValue: 'Publish as somebody else?'
+        }),
+        text: tRef.current(
           'You are about to publish an event signed by [{{eventAuthorName}}]. You are currently logged in as [{{currentUsername}}]. Are you sure?',
           { eventAuthorName: eventAuthor?.username, currentUsername: profileRef.current?.username }
-        )
-      )
+        ),
+        yes: tRef.current('Publish', { defaultValue: 'Publish' })
+      })
       if (!result) {
-        throw new Error(tRef.current('Cancelled'))
+        throw new CancelledError(tRef.current('Cancelled'))
       }
     }
 
@@ -843,6 +864,7 @@ export function createNostrActions({
     login,
     removeAccount,
     switchAccount,
+    cancelSwitch,
     startNewAccount,
     npubLogin,
     nip07Login,

@@ -7,14 +7,18 @@ import Quoter from '@/components/Shell/Quoter'
 import ReadingLight from '@/components/Shell/ReadingLight'
 import { preloadRestOfApp } from '@/lib/idle-preload'
 import { useNostr } from '@/providers/NostrProvider'
+import postEditorCache from '@/services/post-editor-cache.service'
 import {
   cloneElement,
   useCallback,
   useEffect,
+  useRef,
   useState,
   type ReactElement,
   type ReactNode
 } from 'react'
+import { useFeed } from '@/providers/FeedProvider'
+import { usePageMotion } from './page-motion'
 import { type TPrimaryPageName, type TStackItem } from './types'
 
 type TPrimaryPageEntry = {
@@ -34,8 +38,15 @@ export function PageManagerShell({
   currentPrimaryPage: TPrimaryPageName
   secondaryStack: TStackItem[]
 }) {
-  const { checkLogin } = useNostr()
+  const { checkLogin, pubkey } = useNostr()
   const [writing, setWriting] = useState(false)
+  // A page that reloaded while a note was being written opens it again, where it was left.
+  const wasWriting = useRef(postEditorCache.hasUnfinishedNote())
+  useEffect(() => {
+    if (!pubkey || !wasWriting.current) return
+    wasWriting.current = false
+    setWriting(true)
+  }, [pubkey])
   const write = useCallback(() => {
     void checkLogin(() => setWriting(true))
   }, [checkLogin])
@@ -43,16 +54,33 @@ export function PageManagerShell({
   useEffect(preloadRestOfApp, [])
 
   const top = secondaryStack.length - 1
+  const pagesRef = useRef<HTMLDivElement>(null)
+  const { feedInfo } = useFeed()
+  usePageMotion(
+    pagesRef,
+    {
+      page: top < 0 ? currentPrimaryPage : `deep-${secondaryStack[top].index}`,
+      place: currentPrimaryPage === 'home' ? feedInfo.feedType : currentPrimaryPage,
+      depth: top + 1
+    },
+    // On a phone every page scrolls the same window, so two cannot be on the screen at once.
+    !isSmallScreen
+  )
   const pages = (
-    <div className="q-pages">
+    <div className="q-pages" ref={pagesRef}>
       {secondaryStack.map((item, index) => (
-        <div key={item.index} style={{ display: index === top ? 'block' : 'none' }}>
+        <div
+          key={item.index}
+          data-page={`deep-${item.index}`}
+          style={{ display: index === top ? 'block' : 'none' }}
+        >
           {item.component}
         </div>
       ))}
       {primaryPages.map(({ name, element, props }) => (
         <div
           key={name}
+          data-page={name}
           style={{ display: top < 0 && currentPrimaryPage === name ? 'block' : 'none' }}
         >
           {props ? cloneElement(element as ReactElement, props) : element}

@@ -16,7 +16,16 @@ export default function Quoter() {
       const note = words?.closest<HTMLElement>('.qn')
       // Words of a quoted or answered note belong to somebody else's note.
       const isFromOther = !!words?.closest('.qq, .qn-parent')
-      if (!selection || text.length < 3 || !note || isFromOther || !words?.contains(selection.focusNode)) {
+      // These words are Halo's translation, not what the person wrote.
+      const isTranslated = !!words?.closest('[data-translated]')
+      if (
+        !selection ||
+        text.length < 3 ||
+        !note ||
+        isFromOther ||
+        isTranslated ||
+        !words?.contains(selection.focusNode)
+      ) {
         setPicked(null)
         return
       }

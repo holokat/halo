@@ -46,7 +46,6 @@ export const preloadPrimaryPages = () =>
       ProfilePage,
       ExplorePage,
       ReadsPage,
-      ListsPage,
       LiveStreamsPage,
       SearchPage,
       RelayPage,

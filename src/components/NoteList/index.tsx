@@ -1,5 +1,6 @@
 import { PullToRefreshIndicator } from '@/components/icons/PullToRefreshIndicator'
 import NewNotesButton from '@/components/NewNotesButton'
+import { onAskedForLatest } from '@/lib/joy'
 import { isTouchDevice } from '@/lib/utils'
 import { useContentPolicy } from '@/providers/ContentPolicyProvider'
 import { useDeletedEvent } from '@/providers/DeletedEventProvider'
@@ -206,6 +207,17 @@ const NoteList = forwardRef(
         refreshTimeoutRef.current = null
       }, 250)
     }
+
+    const refreshRef = useRef(refresh)
+    refreshRef.current = refresh
+    useEffect(
+      () =>
+        onAskedForLatest(() => {
+          // Every page stays open behind the one on the screen.
+          if (topRef.current?.getClientRects().length) refreshRef.current()
+        }),
+      []
+    )
 
     useImperativeHandle(ref, () => ({ scrollToTop, refresh }), [])
 

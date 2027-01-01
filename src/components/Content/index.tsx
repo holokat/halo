@@ -16,7 +16,7 @@ import { cn } from '@/lib/utils'
 import mediaUpload from '@/services/media-upload.service'
 import { TImetaInfo } from '@/types'
 import { Event } from 'nostr-tools'
-import { Fragment, ReactNode, useMemo, useState } from 'react'
+import { Fragment, ReactNode, useMemo, useRef, useState } from 'react'
 import {
   EmbeddedHashtag,
   EmbeddedMention,
@@ -29,14 +29,18 @@ import Emoji from '../Emoji'
 import ImageGallery from '../ImageGallery'
 import MediaPlayer from '../MediaPlayer'
 import RelayPreview from '../RelayPreview'
+import Translated from '../Translated'
 import WebPreview from '../WebPreview'
 import YoutubeEmbeddedPlayer from '../YoutubeEmbeddedPlayer'
 import { useCollapseLongNotes } from '@/providers/CollapseLongNotesProvider'
 import { useTextOnlyMode } from '@/providers/TextOnlyModeProvider'
+import { useNoteTranslation } from '@/hooks/useNoteTranslation'
 import { useTranslation } from 'react-i18next'
 
 const LONG = 460
 const FIRST_PART = 320
+/** How much of a clipped note is worth translating before somebody carries on reading. */
+const CLIPPED_TRANSLATION = 700
 /** Names, tags and emoji take room too, and a new line takes most of one. */
 const INLINE_LENGTH = 10
 const LINE_LENGTH = 45
@@ -84,7 +88,7 @@ export default function Content({
   }
 
   const {
-    nodes,
+    nodes: writtenNodes,
     allImages,
     mediaInfoByUrl,
     lastNormalUrl,
@@ -191,6 +195,28 @@ export default function Content({
     }
   }, [event, content])
 
+  const root = useRef<HTMLDivElement>(null)
+  const writtenTexts = useMemo(
+    () => writtenNodes.filter((node) => node.type === 'text').map((node) => node.data as string),
+    [writtenNodes]
+  )
+  const mayClip = clip && collapseLongNotes && !full
+  const translation = useNoteTranslation(
+    event,
+    writtenTexts,
+    mayClip ? CLIPPED_TRANSLATION : Infinity,
+    root
+  )
+  const translatedTexts = translation?.texts
+  // Only the words change. Names, links, tags and photos stay as they were.
+  const nodes = useMemo(() => {
+    if (!translatedTexts) return writtenNodes
+    let index = 0
+    return writtenNodes.map((node) =>
+      node.type === 'text' ? { ...node, data: translatedTexts[index++] } : node
+    )
+  }, [writtenNodes, translatedTexts])
+
   if ((!nodes || nodes.length === 0) && (!fallbackQuotes || fallbackQuotes.length === 0)) {
     return null
   }
@@ -261,7 +287,6 @@ export default function Content({
               pubkey={event?.pubkey}
               mustLoad
               compactMedia={compactMedia}
-              isSingleMedia={totalMediaCount <= 2}
               isGifLike={!!mediaInfo?.gifLoop}
             />
           )
@@ -283,7 +308,6 @@ export default function Content({
           pubkey={event?.pubkey}
           mustLoad={mustLoadMedia}
           compactMedia={compactMedia}
-          isSingleMedia={totalMediaCount <= 2}
           isGifLike={!!mediaInfo?.gifLoop}
         />
       )
@@ -361,13 +385,15 @@ export default function Content({
       (node.type === 'text' ? roomTaken(node.data) : BLOCKS.has(node.type) ? 0 : INLINE_LENGTH),
     0
   )
-  const isClipped = clip && collapseLongNotes && !full && roomNeeded > LONG
+  const isClipped = mayClip && roomNeeded > LONG
   const isShort = textLength <= 90 && nodes.filter((node) => !BLOCKS.has(node.type)).length <= 3
   const firstText = nodes[0]?.type === 'text' ? nodes[0].data : ''
   const isTall = !isClipped && textLength > LONG && /^\p{L}/u.test(firstText.trimStart())
 
   // Words are set as text; photos, players and quoted notes stand between them on their own.
   const parts: { words: boolean; items: ReactNode[] }[] = []
+  /** The part after which the note says it was translated. */
+  let wordsEnd = -1
   const place = (words: boolean, item: ReactNode) => {
     const last = parts[parts.length - 1]
     if (words && last?.words) last.items.push(item)
@@ -380,7 +406,9 @@ export default function Content({
       const isBlock = BLOCKS.has(node.type)
       if (!isBlock && room <= 0) return
       const item = renderNode(node, index)
-      if (item) place(!isBlock || textOnlyMode, item)
+      // In text-only mode a hidden photo is a line of words, until you ask to see it.
+      const isHidden = textOnlyMode && ![node.data].flat().some((url) => loadedMedia.has(url))
+      if (item) place(!isBlock || isHidden, item)
       return
     }
     if (room <= 0) return
@@ -403,6 +431,7 @@ export default function Content({
       }
     }
     place(true, <Fragment key={index}>{firstPart(text, room)}</Fragment>)
+    wordsEnd = parts.length - 1
     room -= text.length
     if (room <= 0) {
       place(
@@ -419,19 +448,27 @@ export default function Content({
           {t('Continue reading', { defaultValue: 'Continue reading' })}
         </button>
       )
+      wordsEnd = parts.length - 1
     }
   })
   const firstWords = parts.findIndex((part) => part.words)
+  const isTranslated = !!translatedTexts
 
   return (
-    <div className={cn('min-w-0 max-w-full', className)}>
-      {parts.map((part, index) =>
-        part.words ? (
+    <div
+      ref={root}
+      className={cn('min-w-0 max-w-full', className)}
+      data-translated={isTranslated || undefined}
+    >
+      {parts.map((part, index) => {
+        const shown = part.words ? (
           <div
-            key={index}
+            // Words that change language come in softly.
+            key={`${index}-${isTranslated}`}
             className="qr relative whitespace-pre-wrap"
             data-short={isShort}
             data-tall={isTall && index === 0}
+            data-turned={!!translation && translation.status === 'done'}
           >
             {part.items}
             {index === firstWords && stroke}
@@ -439,7 +476,9 @@ export default function Content({
         ) : (
           <Fragment key={index}>{part.items}</Fragment>
         )
-      )}
+        if (index !== wordsEnd || !translation) return shown
+        return [shown, <Translated key="translated" translation={translation} />]
+      })}
       {firstWords < 0 && stroke}
       {fallbackQuotes?.map((quoteId, index) => (
         <EmbeddedNote key={`fallback-quote-${quoteId}-${index}`} noteId={quoteId} />

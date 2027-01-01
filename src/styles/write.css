@@ -1,0 +1,371 @@
+/* The window a note is written in: the words on one side, your halo rising on the other. */
+.w-window {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 248px;
+}
+.w-page {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 480px;
+  padding: 28px 32px 24px;
+}
+.w-page > .w-words {
+  flex: 1;
+}
+.w-page .tiptap,
+.w-words .tiptap {
+  transition:
+    font-size 0.35s cubic-bezier(0.2, 0.75, 0.2, 1),
+    line-height 0.35s;
+}
+/* A short thought is written large, and settles to reading size as it grows. */
+.w-words[data-size='large'] .tiptap {
+  font-size: 32px;
+  line-height: 1.28;
+  letter-spacing: -0.018em;
+}
+.w-words[data-size='medium'] .tiptap {
+  font-size: 25px;
+  line-height: 1.36;
+  letter-spacing: -0.012em;
+}
+.w-post {
+  min-height: 42px;
+  padding: 0 22px;
+  border-radius: var(--button-radius);
+  background: hsl(var(--secondary));
+  color: var(--soft);
+  font-size: 15px;
+  font-weight: 600;
+  transition:
+    background-color 0.3s,
+    color 0.3s,
+    transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.w-post:not(:disabled) {
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+}
+.w-post:not(:disabled):hover {
+  transform: translateY(-2px);
+}
+.w-post:not(:disabled):active {
+  transform: scale(0.95);
+}
+.w-stage {
+  --lean: 0;
+  position: relative;
+  overflow: hidden;
+}
+.w-stage svg {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 248px;
+  height: 480px;
+  overflow: visible;
+}
+.w-ring {
+  /* Each ring climbs out of the bottom edge, and the lowest ones melt into the window itself. */
+  transform: translate(
+    calc(var(--lean) * var(--t) * 46px),
+    calc(var(--climb) * var(--level) + (1 - var(--t)) * 52px * min(1, var(--level) * 3))
+  );
+  transition: transform calc(0.95s - var(--t) * 0.5s) cubic-bezier(0.2, 1.1, 0.3, 1);
+}
+.w-ring > g {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+/* Before the first word every ring hides behind the one around your photo. */
+.w-ring circle {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(calc(0.74 + 0.26 * min(1, var(--level) * 4)));
+  transition: transform 0.6s cubic-bezier(0.2, 0.75, 0.2, 1);
+}
+.w-ring circle {
+  --ring: color-mix(in srgb, hsl(var(--primary)) calc(8% + var(--i) * 15.3%), hsl(var(--popover)));
+  /* Filled, so a full note can spread the rings without gaps opening between them. */
+  fill: var(--ring);
+  stroke: var(--ring);
+}
+.w-ring:last-child circle {
+  transform: none;
+  fill: none;
+  stroke: hsl(var(--foreground));
+}
+.w-stage[data-state='listening'] .w-ring > g,
+.w-stage[data-state='posting'] .w-ring > g {
+  animation: w-breathe 1.5s ease-in-out calc(var(--i) * -0.13s) infinite;
+}
+.w-stage[data-state='posting'] .w-ring > g {
+  animation-duration: 0.7s;
+}
+@keyframes w-breathe {
+  50% {
+    transform: translateY(14px);
+  }
+}
+.w-halo {
+  position: relative;
+  flex: none;
+  width: 60px;
+  height: 60px;
+  padding: 7px;
+}
+.w-halo > svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+  pointer-events: none;
+}
+.w-halo circle {
+  fill: none;
+  stroke: hsl(var(--secondary));
+  stroke-width: 4;
+}
+.w-halo circle + circle {
+  stroke: hsl(var(--primary));
+  stroke-dasharray: 1;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.5s cubic-bezier(0.2, 0.75, 0.2, 1);
+}
+/* Choosing when a note goes out. */
+.w-later {
+  display: grid;
+  gap: 18px;
+  font-size: 15px;
+}
+.w-later > p {
+  color: var(--soft);
+  text-wrap: pretty;
+}
+.w-later-choices {
+  display: grid;
+  margin-inline: -12px;
+}
+.w-later-choices button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 46px;
+  padding: 0 12px;
+  border-radius: var(--button-radius);
+  text-align: start;
+  transition: background-color 0.15s;
+}
+.w-later-choices svg {
+  width: 21px;
+  height: 21px;
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.w-later-choices span + span {
+  margin-inline-start: auto;
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+.w-later-choices button:is(:hover, :focus-visible) {
+  background: hsl(var(--secondary));
+}
+.w-later-choices button:is(:hover, [data-on='true']) svg {
+  color: var(--pencil);
+  transform: scale(1.12) rotate(-6deg);
+}
+@media (max-width: 768px) {
+  .w-words[data-size='large'] .tiptap {
+    font-size: 26px;
+  }
+  .w-words[data-size='medium'] .tiptap {
+    font-size: 22px;
+  }
+}
+@media (max-width: 960px) {
+  .w-window {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .w-page {
+    min-height: 360px;
+  }
+  .w-stage {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .w-page *,
+  .w-stage *,
+  .w-halo * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+/* Tags and links look like tags and links while they are typed. */
+.w-mark {
+  color: hsl(var(--primary));
+}
+.w-preview {
+  flex: 1;
+  cursor: text;
+  animation: w-along-in 0.3s ease-out;
+}
+/* Photos follow the words, instead of waiting under an empty page. */
+.w-words .tiptap:has(+ .w-along) .ProseMirror,
+.w-words .tiptap.ProseMirror:has(+ .w-along) {
+  min-height: 0;
+}
+/* The finished note, with everything in it small enough to see whole. */
+.w-preview {
+  --media-h: min(320px, 40vh);
+}
+.w-note {
+  display: flex;
+  gap: 14px;
+  font-size: 17px;
+  line-height: 1.5;
+}
+.w-note > div:last-child {
+  flex: 1;
+  min-width: 0;
+}
+.w-note .qn-who {
+  margin-bottom: 4px;
+}
+.w-note > .w-note-face {
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+.w-preview .qs[data-shape] {
+  width: 100%;
+  margin: 14px 0 0;
+  padding: 0;
+}
+.w-preview .qs[data-shape] .qs-shot {
+  width: min(100%, calc(var(--media-h) * var(--ratio)));
+  height: auto;
+  max-width: none;
+  max-height: none;
+  border-radius: 18px;
+}
+.w-preview .qs[data-shape='many'] {
+  align-items: center;
+  border-radius: 18px;
+}
+.w-preview .qs[data-shape='many'] .qs-shot {
+  --media-h: min(210px, 30vh);
+  width: min(86%, calc(var(--media-h) * var(--ratio)));
+}
+.w-preview .v.v {
+  width: fit-content;
+  container-type: normal;
+}
+.w-preview .v > video {
+  width: auto;
+  max-width: 100%;
+  max-height: var(--media-h);
+}
+@media (min-width: 769px) {
+  .w-preview {
+    overflow-y: auto;
+    max-height: calc(100vh - 220px);
+    scrollbar-width: none;
+  }
+}
+/* A menu over the note window is a shade lighter than the window, so its shape can be seen. */
+.w-pop {
+  --secondary: 0 0% 25%;
+  background: #313131;
+}
+:root:not(.dark) .w-pop {
+  --secondary: 60 5% 88%;
+  background: #f1f1ef;
+}
+/* Notes put away, with how many there are. */
+.w-drafts-button {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  width: auto;
+  min-width: 42px;
+  padding-inline: 9px;
+}
+.w-drafts-button b {
+  font-size: 14px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.w-drafts {
+  overflow-y: auto;
+  max-height: min(50vh, 420px);
+}
+.w-draft {
+  display: flex;
+  align-items: center;
+  border-radius: 14px;
+  transition: background-color 0.15s;
+}
+.w-draft:hover {
+  background: hsl(var(--secondary));
+}
+.w-draft > button:first-child {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 11px 12px;
+  text-align: start;
+}
+.w-draft :is(img, button:first-child > svg) {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  object-fit: cover;
+}
+.w-draft button:first-child > svg {
+  padding: 12px;
+  background: hsl(var(--secondary));
+  color: var(--soft);
+}
+.w-draft button:first-child > span {
+  min-width: 0;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.w-draft button:first-child > span > span {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.w-draft time {
+  color: var(--soft);
+}
+.w-draft > button:last-child {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  color: var(--soft);
+  transition: color 0.2s;
+}
+.w-draft > button:last-child:hover {
+  color: hsl(var(--destructive));
+}
+.w-draft > button:last-child svg {
+  width: 20px;
+  height: 20px;
+}
+/* The browser's own date and time pickers follow the theme. */
+.dark .w-later input {
+  color-scheme: dark;
+}
+@media (prefers-reduced-motion: reduce) {
+  .w-preview {
+    animation: none;
+  }
+}

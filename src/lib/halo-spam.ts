@@ -2,29 +2,17 @@ import type { Event } from 'nostr-tools'
 import { Signal, haloSpamFeatures, type SpamInput } from './halo-spam-features'
 import model from './halo-spam-model.json'
 import { matchesSpamCampaign } from './spam-campaigns'
+import { isMoneyPlea } from './spam-pleas'
+import { scoreTrees, type Tree } from './spam-trees'
 
-type Tree = [
-  nodes: [feature: number, threshold: number, left: number, right: number][],
-  leaves: number[]
-]
 const trees = model.trees as Tree[]
 const anchors = new Set(model.anchors)
 const recurring = new Set(model.recurring)
 const decisions = new WeakMap<Event, ReturnType<typeof classify>>()
 const kinds = new Set([1, 1111, 1244, 20])
 
-// The training matrix uses float32. Match its rounding before comparing a split.
 export function scoreHaloSpam(features: Map<number, number>) {
-  let margin = 0
-  for (const [nodes, leaves] of trees) {
-    let i = 0
-    while (i >= 0) {
-      const [key, threshold, left, right] = nodes[i]
-      i = Math.fround(features.get(key) ?? 0) <= threshold ? left : right
-    }
-    margin += leaves[-i - 1]
-  }
-  return 1 / (1 + Math.exp(-margin))
+  return scoreTrees(trees, features)
 }
 
 function classify(event: SpamInput): 'hide' | 'review' | 'template' | 'show' {
@@ -84,6 +72,8 @@ function classify(event: SpamInput): 'hide' | 'review' | 'template' | 'show' {
   if (score >= 0.88 && matches >= (link || raw.length <= 240 ? 5 : 9)) return 'hide'
   // A known pitch in a short reply does not need a second sender.
   if (matchesSpamCampaign(raw)) return 'hide'
+  // Strangers asking for money have a model of their own.
+  if (isMoneyPlea(event)) return 'hide'
   if (
     f.has(Signal.bareReply) &&
     event.content.length >= 24 &&

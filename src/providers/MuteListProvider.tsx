@@ -1,3 +1,5 @@
+import { useLoadOwnList } from '@/hooks/useLoadOwnList'
+import { complain } from '@/lib/ask'
 import { createMuteListDraftEvent } from '@/lib/draft-event'
 import { getPubkeysFromPTags } from '@/lib/tag'
 import { BIG_RELAY_URLS } from '@/constants'
@@ -5,7 +7,7 @@ import client from '@/services/client.service'
 import indexedDb from '@/services/indexed-db.service'
 import dayjs from 'dayjs'
 import { Event, kinds } from 'nostr-tools'
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { useNostr } from '@/providers/NostrProvider'
@@ -53,7 +55,10 @@ export const useMuteList = () => {
   return context
 }
 
+type TPrivateTags = { tags: string[][]; readable: boolean }
+
 export function MuteListProvider({ children }: { children: React.ReactNode }) {
+  const loadOwnList = useLoadOwnList()
   const { t } = useTranslation()
   const {
     pubkey: accountPubkey,
@@ -96,9 +101,18 @@ export function MuteListProvider({ children }: { children: React.ReactNode }) {
     }
   }, [])
 
-  const getPrivateTags = async (
-    muteListEvent: Event
-  ): Promise<{ tags: string[][]; readable: boolean }> => {
+  /** What came of reading each list, so the same one is never asked about twice by itself. */
+  const readings = useRef(new Map<string, Promise<TPrivateTags>>())
+  /** `isNeeded` is for somebody who mutes or unmutes: then an earlier no may be asked about again. */
+  const getPrivateTags = async (muteListEvent: Event, isNeeded = true): Promise<TPrivateTags> => {
+    const earlier = readings.current.get(muteListEvent.id)
+    if (earlier && (!isNeeded || (await earlier).readable)) return earlier
+    const reading = readPrivateTags(muteListEvent).catch(() => ({ tags: [], readable: false }))
+    readings.current.set(muteListEvent.id, reading)
+    return reading
+  }
+
+  const readPrivateTags = async (muteListEvent: Event): Promise<TPrivateTags> => {
     if (!muteListEvent.content) return { tags: [], readable: true }
 
     const storedDecryptedTags = await indexedDb.getMuteDecryptedTags(muteListEvent.id)
@@ -114,30 +128,21 @@ export function MuteListProvider({ children }: { children: React.ReactNode }) {
       return { tags: plainTags, readable: true }
     }
 
-    const decryptors =
-      getEncryptionVersion(muteListEvent.content) === 'nip04'
-        ? [
-            () => nip04Decrypt(muteListEvent.pubkey, muteListEvent.content),
-            () => nip44Decrypt(muteListEvent.pubkey, muteListEvent.content)
-          ]
-        : [
-            () => nip44Decrypt(muteListEvent.pubkey, muteListEvent.content),
-            () => nip04Decrypt(muteListEvent.pubkey, muteListEvent.content)
-          ]
-
-    for (const decrypt of decryptors) {
-      try {
-        const decrypted = await decrypt()
-        const tags = parseTagMatrix(decrypted)
-        if (!tags) continue
+    // The text itself says how it was encrypted. Trying the other way as well could never work, and
+    // would make the extension ask again right after a no.
+    const decrypt =
+      getEncryptionVersion(muteListEvent.content) === 'nip04' ? nip04Decrypt : nip44Decrypt
+    try {
+      const tags = parseTagMatrix(await decrypt(muteListEvent.pubkey, muteListEvent.content))
+      if (tags) {
         await indexedDb.putMuteDecryptedTags(muteListEvent.id, tags)
         return { tags, readable: true }
-      } catch {
-        // Try the next supported decryptor.
       }
+    } catch {
+      // Said no, or broken. Either way it can't be read.
     }
 
-    console.error('Failed to read mute list content in any supported format')
+    console.error('Failed to read mute list content')
     return { tags: [], readable: false }
   }
 
@@ -150,9 +155,7 @@ export function MuteListProvider({ children }: { children: React.ReactNode }) {
       }
 
       setPublicTags(muteListEvent.tags ?? [])
-      const { tags } = await getPrivateTags(muteListEvent).catch(() => {
-        return { tags: [], readable: false }
-      })
+      const { tags } = await getPrivateTags(muteListEvent, false)
       setPrivateTags(tags)
     }
     updateMuteTags()
@@ -191,28 +194,8 @@ export function MuteListProvider({ children }: { children: React.ReactNode }) {
     return event
   }
 
-  const checkMuteListEvent = (muteListEvent: Event | null) => {
-    if (!muteListEvent) {
-      const result = confirm(
-        t('MuteListNotFoundConfirmation', {
-          defaultValue:
-            'Halo could not find your mute list. Create a new one? If you have muted people before, choose Cancel, because this would replace your old list.'
-        })
-      )
-
-      if (!result) {
-        throw new Error('Mute list not found')
-      }
-    }
-  }
-
-  // Fetch the latest mute list from relays (not cache) to prevent overwrites
-  const fetchLatestMuteList = async () => {
-    if (!accountPubkey) return null
-
-    const { event } = await client.findOwnList(accountPubkey, kinds.Mutelist, muteListEvent)
-    return event
-  }
+  /** The newest list, looked for on the relays, because publishing replaces the whole of it. */
+  const fetchLatestMuteList = () => loadOwnList(kinds.Mutelist, muteListEvent)
 
   const mutePubkey = async (pubkey: string) => {
     if (!accountPubkey || changing) return
@@ -221,7 +204,6 @@ export function MuteListProvider({ children }: { children: React.ReactNode }) {
     try {
       // Always fetch the latest version from relays to avoid overwrites
       const latestMuteListEvent = await fetchLatestMuteList()
-      checkMuteListEvent(latestMuteListEvent)
 
       const latestPublicTags = latestMuteListEvent?.tags ?? []
       const { tags: latestPrivateTags, readable } = latestMuteListEvent
@@ -247,7 +229,7 @@ export function MuteListProvider({ children }: { children: React.ReactNode }) {
       setPublicTags(latestPublicTags)
       setPrivateTags(newPrivateTags)
     } catch (error) {
-      toast.error(t('Failed to mute user') + ': ' + (error as Error).message)
+      complain(t('Failed to mute user'), error)
     } finally {
       setChanging(false)
     }
@@ -289,7 +271,7 @@ export function MuteListProvider({ children }: { children: React.ReactNode }) {
       setPublicTags(newPublicTags)
       setPrivateTags(newPrivateTags)
     } catch (error) {
-      toast.error(t('Failed to unmute user') + ': ' + (error as Error).message)
+      complain(t('Failed to unmute user'), error)
     } finally {
       setChanging(false)
     }
@@ -364,7 +346,7 @@ export function MuteListProvider({ children }: { children: React.ReactNode }) {
       console.error('Error adding muted word:', error)
       setPublicTags(previousPublicTags)
       setPrivateTags(previousPrivateTags)
-      toast.error(t('Failed to add muted word') + ': ' + (error as Error).message)
+      complain(t('Failed to add muted word'), error)
     } finally {
       setChanging(false)
     }
@@ -413,7 +395,7 @@ export function MuteListProvider({ children }: { children: React.ReactNode }) {
       console.error('Error removing muted word:', error)
       setPublicTags(previousPublicTags)
       setPrivateTags(previousPrivateTags)
-      toast.error(t('Failed to remove muted word') + ': ' + (error as Error).message)
+      complain(t('Failed to remove muted word'), error)
     } finally {
       setChanging(false)
     }
@@ -446,7 +428,7 @@ export function MuteListProvider({ children }: { children: React.ReactNode }) {
       setPublicTags(newPublicTags)
       setPrivateTags(latestPrivateTags)
     } catch (error) {
-      toast.error(t('Failed to make muted word public') + ': ' + (error as Error).message)
+      complain(t('Failed to make muted word public'), error)
     } finally {
       setChanging(false)
     }
@@ -519,7 +501,7 @@ export function MuteListProvider({ children }: { children: React.ReactNode }) {
     } catch (error) {
       setPublicTags(previousPublicTags)
       setPrivateTags(previousPrivateTags)
-      toast.error(t('Failed to add muted tag') + ': ' + (error as Error).message)
+      complain(t('Failed to add muted tag'), error)
     } finally {
       setChanging(false)
     }
@@ -567,7 +549,7 @@ export function MuteListProvider({ children }: { children: React.ReactNode }) {
     } catch (error) {
       setPublicTags(previousPublicTags)
       setPrivateTags(previousPrivateTags)
-      toast.error(t('Failed to remove muted tag') + ': ' + (error as Error).message)
+      complain(t('Failed to remove muted tag'), error)
     } finally {
       setChanging(false)
     }
@@ -600,7 +582,7 @@ export function MuteListProvider({ children }: { children: React.ReactNode }) {
       setPublicTags(newPublicTags)
       setPrivateTags(latestPrivateTags)
     } catch (error) {
-      toast.error(t('Failed to make muted hashtag public') + ': ' + (error as Error).message)
+      complain(t('Failed to make muted hashtag public'), error)
     } finally {
       setChanging(false)
     }
@@ -636,7 +618,7 @@ export function MuteListProvider({ children }: { children: React.ReactNode }) {
       setPublicTags(latestPublicTags)
       setPrivateTags(newPrivateTags)
     } catch (error) {
-      toast.error(t('Failed to add muted thread') + ': ' + (error as Error).message)
+      complain(t('Failed to add muted thread'), error)
     } finally {
       setChanging(false)
     }
@@ -674,7 +656,7 @@ export function MuteListProvider({ children }: { children: React.ReactNode }) {
       setPublicTags(newPublicTags)
       setPrivateTags(newPrivateTags)
     } catch (error) {
-      toast.error(t('Failed to remove muted thread') + ': ' + (error as Error).message)
+      complain(t('Failed to remove muted thread'), error)
     } finally {
       setChanging(false)
     }

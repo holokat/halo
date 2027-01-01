@@ -1,0 +1,61 @@
+/* Under a note in another language: that it was translated, and the way back. */
+.q-tr {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 9px;
+  margin-top: 8px;
+  color: var(--soft);
+  font-size: 15px;
+  line-height: 1.4;
+  animation: q-tr-in 0.4s ease-out;
+}
+.q-tr > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.q-tr button {
+  padding: 6px 0;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 30%, transparent);
+  text-underline-offset: 4px;
+  transition: text-decoration-color 0.2s;
+}
+.q-tr button:hover {
+  text-decoration-color: currentColor;
+}
+.q-tr button + button {
+  margin-inline-start: 7px;
+  color: var(--soft);
+}
+.q-tr-ring {
+  transform: rotate(-90deg);
+}
+.q-tr-ring circle {
+  fill: none;
+  stroke: color-mix(in srgb, var(--soft) 32%, transparent);
+  stroke-width: 3;
+}
+.q-tr-ring circle + circle {
+  stroke: hsl(var(--primary));
+  stroke-linecap: round;
+  stroke-dasharray: calc(0.02 + var(--done) * 0.98) 1;
+  transition: stroke-dasharray 0.3s linear;
+}
+/* The words change language where they stand. */
+.qr[data-turned='true'] {
+  animation: q-tr-in 0.5s ease-out;
+}
+@keyframes q-tr-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .q-tr,
+  .qr[data-turned='true'] {
+    animation: none;
+  }
+}

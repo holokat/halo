@@ -9,52 +9,14 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger
 } from '@/components/ui/alert-dialog'
-import { useFollowList } from '@/providers/FollowListProvider'
-import { useNostr } from '@/providers/NostrProvider'
-import { useMemo, useState } from 'react'
+import { useFollowPerson } from '@/hooks/useFollowPerson'
 import { useTranslation } from 'react-i18next'
-import { toast } from 'sonner'
 
 export default function FollowButton({ pubkey }: { pubkey: string }) {
   const { t } = useTranslation()
-  const { pubkey: accountPubkey, checkLogin } = useNostr()
-  const { followings, follow, unfollow } = useFollowList()
-  const [updating, setUpdating] = useState(false)
-  const isFollowing = useMemo(() => followings.includes(pubkey), [followings, pubkey])
+  const { isFollowing, isLoggedIn, isSelf, updating, follow, unfollow } = useFollowPerson(pubkey)
 
-  if (!accountPubkey || (pubkey && pubkey === accountPubkey)) return null
-
-  const handleFollow = async (e: React.MouseEvent) => {
-    e.stopPropagation()
-    checkLogin(async () => {
-      if (isFollowing) return
-
-      setUpdating(true)
-      try {
-        await follow(pubkey)
-      } catch (error) {
-        toast.error(t('Follow failed') + ': ' + (error as Error).message)
-      } finally {
-        setUpdating(false)
-      }
-    })
-  }
-
-  const handleUnfollow = async (e: React.MouseEvent) => {
-    e.stopPropagation()
-    checkLogin(async () => {
-      if (!isFollowing) return
-
-      setUpdating(true)
-      try {
-        await unfollow(pubkey)
-      } catch (error) {
-        toast.error(t('Unfollow failed') + ': ' + (error as Error).message)
-      } finally {
-        setUpdating(false)
-      }
-    })
-  }
+  if (!isLoggedIn || isSelf) return null
 
   return isFollowing ? (
     <AlertDialog>
@@ -79,7 +41,13 @@ export default function FollowButton({ pubkey }: { pubkey: string }) {
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
-          <AlertDialogAction onClick={handleUnfollow} variant="destructive">
+          <AlertDialogAction
+            onClick={(e) => {
+              e.stopPropagation()
+              void unfollow()
+            }}
+            variant="destructive"
+          >
             {t('Unfollow')}
           </AlertDialogAction>
         </AlertDialogFooter>
@@ -89,7 +57,10 @@ export default function FollowButton({ pubkey }: { pubkey: string }) {
     <button
       type="button"
       className="q-act"
-      onClick={handleFollow}
+      onClick={(e) => {
+        e.stopPropagation()
+        void follow()
+      }}
       disabled={updating}
       aria-pressed="false"
     >

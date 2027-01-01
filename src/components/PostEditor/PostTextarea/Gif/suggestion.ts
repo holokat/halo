@@ -8,7 +8,7 @@ import GifList, { GifListHandle, GifListProps } from './GifList'
 const suggestion = {
   char: '/gif',
   allowSpaces: true,
-  
+
   items: async ({ query }: { query: string }) => {
     // Return the query for GifList to use
     return query
@@ -39,8 +39,8 @@ const suggestion = {
         }
         postEditor.addEventListener('closeSuggestionPopup', closePopup)
       },
-      
-      onStart: (props: { 
+
+      onStart: (props: {
         editor: Editor
         clientRect?: (() => DOMRect | null) | null
         query: string
@@ -77,10 +77,7 @@ const suggestion = {
         })
       },
 
-      onUpdate(props: { 
-        clientRect?: (() => DOMRect | null) | null | undefined
-        query?: string
-      }) {
+      onUpdate(props: { clientRect?: (() => DOMRect | null) | null | undefined; query?: string }) {
         component?.updateProps({
           ...props,
           query: props.query || ''

@@ -66,7 +66,6 @@ export const StorageKey = {
   HIDE_NOTIFICATIONS_FROM_MUTED_USERS: 'hideNotificationsFromMutedUsers',
   NOTIFICATION_LIST_STYLE: 'notificationListStyle',
   MEDIA_AUTO_LOAD_POLICY: 'mediaAutoLoadPolicy',
-  FONT_SIZE: 'fontSize',
   TITLE_FONT_SIZE: 'titleFontSize',
   PRIMARY_COLOR: 'primaryColor',
   LAYOUT_MODE: 'layoutMode',
@@ -82,7 +81,6 @@ export const StorageKey = {
   CUSTOM_LOGO_EMOJI: 'customLogoEmoji',
   LOGO_FONT_SIZE: 'logoFontSize',
   NEWS_FEED_RELAYS: 'newsFeedRelays',
-  FONT_FAMILY: 'fontFamily',
   CUSTOM_FEEDS: 'customFeeds',
   LOCAL_POST_DRAFTS: 'localPostDrafts',
   DECK_VIEW_MODE: 'deckViewMode',
@@ -103,6 +101,7 @@ export const StorageKey = {
   MENU_ITEMS: 'menuItems',
   LIVE_STREAMS_MENU_MIGRATION: 'liveStreamsMenuMigration',
   TEXT_ONLY_MODE: 'textOnlyMode',
+  TRANSLATE_NOTES: 'translateNotes',
   LOW_BANDWIDTH_MODE: 'lowBandwidthMode',
   DISABLE_AVATAR_ANIMATIONS: 'disableAvatarAnimations',
   DEFAULT_REACTION_EMOJIS: 'defaultReactionEmojis',
@@ -127,16 +126,23 @@ export const ApplicationDataKey = {
 
 export const BIG_RELAY_URLS = [
   'wss://relay.damus.io/',
-  'wss://nos.lol/',
-  'wss://relay.nostr.band/',
-  'wss://nostr.mom/'
+  'wss://relay.primal.net/',
+  'wss://relay.ditto.pub/',
+  'wss://nos.lol/'
+]
+
+/** Relays that keep copies of nearly everybody's lists and old notes. Only ever read from. */
+export const ARCHIVE_RELAY_URLS = [
+  'wss://nostr.oxtr.dev/',
+  'wss://relay.nos.social/',
+  'wss://nostr.wine/'
 ]
 
 export const DEFAULT_READ_RELAY_URLS = ['wss://relay.damus.io', 'wss://relay.primal.net']
 
 export const DEFAULT_WRITE_RELAY_URLS = ['wss://relay.damus.io', 'wss://relay.primal.net']
 
-export const SEARCHABLE_RELAY_URLS = ['wss://relay.nostr.band/', 'wss://search.nos.today/']
+export const SEARCHABLE_RELAY_URLS = ['wss://search.nos.today/', 'wss://relay.ditto.pub/']
 
 export const GROUP_METADATA_EVENT_KIND = 39000
 
@@ -239,71 +245,14 @@ export const DISTRACTION_FREE_MODE = {
 
 export const DEFAULT_DISTRACTION_FREE_MODE = 'drain-my-time'
 
-export const FONT_SIZES = [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20] as const
-export const DEFAULT_FONT_SIZE = 15
-
 export const TITLE_FONT_SIZES = [12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24] as const
 export const DEFAULT_TITLE_FONT_SIZE = 15
 
 export const LOGO_FONT_SIZES = [16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40] as const
 export const DEFAULT_LOGO_FONT_SIZE = 24
 
-// The typeface notes and articles are set in. The interface itself is always Geist.
-export const FONT_FAMILIES = {
-  DEFAULT: {
-    name: 'Newsreader',
-    value: 'Newsreader, Georgia, serif'
-  },
-  SYSTEM: {
-    name: 'System',
-    value: 'system-ui, -apple-system, BlinkMacSystemFont, sans-serif'
-  },
-  DM_SANS: {
-    name: 'DM Sans',
-    value: '"DM Sans", system-ui, sans-serif'
-  },
-  IBM_PLEX_SANS: {
-    name: 'IBM Plex Sans',
-    value: '"IBM Plex Sans", system-ui, sans-serif'
-  },
-  LATO: {
-    name: 'Lato',
-    value: 'Lato, system-ui, sans-serif'
-  },
-  MONA_SANS: {
-    name: 'Mona Sans',
-    value: '"Mona Sans", system-ui, sans-serif'
-  },
-  OUTFIT: {
-    name: 'Outfit',
-    value: 'Outfit, system-ui, sans-serif'
-  },
-  PUBLIC_SANS: {
-    name: 'Public Sans',
-    value: '"Public Sans", system-ui, sans-serif'
-  },
-  ROBOTO: {
-    name: 'Roboto',
-    value: 'Roboto, system-ui, sans-serif'
-  },
-  SPACE_GROTESK: {
-    name: 'Space Grotesk',
-    value: '"Space Grotesk", system-ui, sans-serif'
-  },
-  GEIST: {
-    name: 'Geist',
-    value: 'Geist, system-ui, sans-serif'
-  },
-  GEIST_MONO: {
-    name: 'Geist Mono',
-    value: '"Geist Mono", monospace'
-  }
-} as const
-
-export const DEFAULT_FONT_FAMILY = 'DEFAULT' // Newsreader
-
-export const BUTTON_RADIUS_VALUES = [0, 2, 4, 6, 8, 12, 16, 9999] as const
-export const DEFAULT_BUTTON_RADIUS = 8
+export const BUTTON_RADIUS_VALUES = [0, 2, 4, 6, 8, 12, 14, 16, 9999] as const
+export const DEFAULT_BUTTON_RADIUS = 14
 
 export const POST_BUTTON_STYLE = {
   FILLED: 'filled',

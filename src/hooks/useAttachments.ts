@@ -1,4 +1,8 @@
-import mediaUpload, { UPLOAD_ABORTED_ERROR_MSG } from '@/services/media-upload.service'
+import { isMissingPart, reload } from '@/lib/app-update'
+import mediaUpload, {
+  preloadUploads,
+  UPLOAD_ABORTED_ERROR_MSG
+} from '@/services/media-upload.service'
 import type { ImageAttachment } from '@/services/post-editor-cache.service'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -22,6 +26,7 @@ export function useAttachments(onAttached: (attachment: ImageAttachment) => void
   const controllers = useRef(new Set<AbortController>())
 
   useEffect(() => {
+    preloadUploads()
     const all = controllers.current
     return () => all.forEach((controller) => controller.abort())
   }, [])
@@ -69,6 +74,18 @@ export function useAttachments(onAttached: (attachment: ImageAttachment) => void
             const message = error instanceof Error ? error.message : String(error)
             if (controller.signal.aborted || message === UPLOAD_ABORTED_ERROR_MSG) return
             console.error('Error uploading file', error)
+            if (isMissingPart(error)) {
+              toast.error(
+                t('Halo needs to update before you can add this. Your words are kept.', {
+                  defaultValue: 'Halo needs to update before you can add this. Your words are kept.'
+                }),
+                {
+                  duration: 20_000,
+                  action: { label: t('Update', { defaultValue: 'Update' }), onClick: reload }
+                }
+              )
+              return
+            }
             toast.error(
               t('“{{name}}” couldn’t be added: {{message}}', {
                 name: file.name,

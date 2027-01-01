@@ -15,6 +15,8 @@ type TUserTrustContext = {
   isUserTrusted: (pubkey: string) => boolean
   isUserTrustedForInteractions: (pubkey: string) => boolean
   isUserFollowed: (pubkey: string) => boolean
+  /** Whether everyone in your network has been looked up, so a stranger really is one. */
+  isNetworkKnown: boolean
 }
 
 const UserTrustContext = createContext<TUserTrustContext | undefined>(undefined)
@@ -43,9 +45,12 @@ export function UserTrustProvider({ children }: { children: React.ReactNode }) {
   )
   const [trustLevel, setTrustLevel] = useState(() => storage.getTrustLevel())
   const [trustGraphVersion, setTrustGraphVersion] = useState(0)
+  const [networkKnownFor, setNetworkKnownFor] = useState<string | null>(null)
 
   useEffect(() => {
     if (!currentPubkey) return
+    let isCurrent = true
+    setNetworkKnownFor(null)
 
     const initWoT = async () => {
       // Clear previous data
@@ -54,6 +59,8 @@ export function UserTrustProvider({ children }: { children: React.ReactNode }) {
       setTrustGraphVersion((v) => v + 1)
 
       const followings = await client.fetchFollowings(currentPubkey)
+      // Another account took over meanwhile; its network must not get mixed with this one.
+      if (!isCurrent) return
       followings.forEach((pubkey) => {
         followsSet.add(pubkey)
         wotSet.add(pubkey)
@@ -67,11 +74,13 @@ export function UserTrustProvider({ children }: { children: React.ReactNode }) {
         await Promise.allSettled(
           batch.map(async (pubkey) => {
             const _followings = await client.fetchFollowings(pubkey)
+            if (!isCurrent) return
             _followings.forEach((following) => {
               wotSet.add(following)
             })
           })
         )
+        if (!isCurrent) return
         if (wotSet.size !== previousWoTSize) {
           setTrustGraphVersion((v) => v + 1)
         }
@@ -79,6 +88,13 @@ export function UserTrustProvider({ children }: { children: React.ReactNode }) {
       }
     }
     initWoT()
+      .catch((error) => console.warn('Could not look up your network:', error))
+      .finally(() => {
+        if (isCurrent) setNetworkKnownFor(currentPubkey)
+      })
+    return () => {
+      isCurrent = false
+    }
   }, [currentPubkey])
 
   const isUserFollowed = useCallback(
@@ -156,7 +172,8 @@ export function UserTrustProvider({ children }: { children: React.ReactNode }) {
         updateTrustLevel,
         isUserTrusted,
         isUserTrustedForInteractions,
-        isUserFollowed
+        isUserFollowed,
+        isNetworkKnown: !!currentPubkey && networkKnownFor === currentPubkey
       }}
     >
       {children}

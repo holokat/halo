@@ -3,6 +3,7 @@ import { emojis, shortcodeToEmoji } from '@tiptap/extension-emoji'
 import { JSONContent } from '@tiptap/react'
 import { nip19 } from 'nostr-tools'
 import { COMPOSER_QUOTE_NODE, serializeComposerQuote } from './composer-quotes'
+import { formatNpub } from './pubkey'
 
 export function parseEditorJsonToText(node?: JSONContent) {
   const text = _parseEditorJsonToText(node).trim()
@@ -61,4 +62,24 @@ function parseEmojiNodeName(name?: string): string {
   }
   const emoji = shortcodeToEmoji(name, emojis)
   return emoji ? (emoji.emoji ?? '') : ''
+}
+
+const MENTION = /(nostr:(?:npub1[a-z0-9]{58}|nprofile1[a-z0-9]+))/
+
+/** The way back: a note's text as the editor holds it, with people as people. */
+export function parseTextToEditorJson(text: string): JSONContent {
+  return {
+    type: 'doc',
+    content: text.split('\n').map((line) => ({
+      type: 'paragraph',
+      content: line
+        .split(MENTION)
+        .filter(Boolean)
+        .map((part) => {
+          if (!MENTION.test(part)) return { type: 'text', text: part }
+          const id = part.slice('nostr:'.length)
+          return { type: 'mention', attrs: { id, label: formatNpub(id) } }
+        })
+    }))
+  }
 }

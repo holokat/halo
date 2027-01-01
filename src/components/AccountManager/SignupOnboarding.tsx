@@ -1,3 +1,4 @@
+import '@/styles/login.css'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { persistStoredFeedInfo, upsertStoredCustomFeed } from '@/lib/feed-sync'
@@ -9,10 +10,12 @@ type ProfileData = { displayName: string; username: string }
 
 export default function SignupOnboarding({
   back,
-  onComplete
+  onComplete,
+  onMaking
 }: {
   back: () => void
   onComplete: () => void
+  onMaking?: (making: boolean) => void
 }) {
   const [signupKeys] = useState<TSignupKeys>(createSignupKeys)
   const [generatedKeys, setGeneratedKeys] = useState<{ nsec: string; npub: string } | null>(null)
@@ -23,6 +26,7 @@ export default function SignupOnboarding({
       <SignupProfile
         back={back}
         signupKeys={signupKeys}
+        onMaking={onMaking}
         onProfileComplete={async ({
           pubkey,
           keys,
@@ -32,7 +36,7 @@ export default function SignupOnboarding({
           try {
             upsertStoredCustomFeed(interestsFeed, pubkey)
 
-            persistStoredFeedInfo({ feedType: 'custom', id: interestsFeed.id }, pubkey)
+            persistStoredFeedInfo({ feedType: 'following' }, pubkey)
           } catch (error) {
             console.error('Failed to finish onboarding feed setup:', error)
           } finally {
@@ -63,7 +67,7 @@ export function KeysDisplay({
 
   const handleCopy = async () => {
     try {
-      const text = `Public Key (npub):\n${keys.npub}\n\nPrivate Key (nsec):\n${keys.nsec}`
+      const text = `Account ID:\n${keys.npub}\n\nPrivate Key (nsec):\n${keys.nsec}`
       await navigator.clipboard.writeText(text)
       setCopied(true)
       setHasInteracted(true)
@@ -81,7 +85,7 @@ export function KeysDisplay({
 Display Name: ${profile.displayName || 'Not set'}
 Handle: ${profile.username ? '@' + profile.username : 'Not set'}
 
-Public Key (npub):
+Account ID (your public key, safe to share):
 ${keys.npub}
 
 Private Key (nsec):
@@ -110,8 +114,8 @@ To log in again, add it to a Nostr browser extension or signer app. Never paste 
 
   return (
     <div className="animate-in fade-in duration-300">
-      <h2 className="q-title-sm">Save your private key</h2>
-      <p className="qr mt-2">
+      <h2 className="l-title">Save your private key</h2>
+      <p className="mt-3">
         It is the only way back into your account. Nobody can reset it, so keep a copy somewhere
         safe and never share it. To log in again later, add it to a browser extension or signer app.
       </p>
@@ -133,12 +137,12 @@ To log in again, add it to a Nostr browser extension or signer app. Never paste 
           </button>
         </div>
         <div className="grid gap-2">
-          <Label htmlFor="npub-input">Public key, safe to share</Label>
+          <Label htmlFor="npub-input">Account ID, safe to share</Label>
           <Input id="npub-input" value={keys.npub} readOnly />
         </div>
       </div>
       <div className="q-row mt-8">
-        <button type="button" className="q-act" onClick={handleDownload}>
+        <button type="button" className="l-go" onClick={handleDownload}>
           {t('Download')}
         </button>
         <button type="button" className="q-word" onClick={handleCopy}>

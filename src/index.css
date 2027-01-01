@@ -95,8 +95,10 @@
     --bc-brand-mix: 100%;
     --bc-color-brand-button-text: hsl(var(--primary-foreground));
     --bc-color-brand-button-text-dark: hsl(var(--primary-foreground));
-    --font-family: Geist, system-ui, -apple-system, 'Segoe UI', sans-serif;
-    --font-read: Newsreader, Georgia, serif;
+    /* The device's own typeface: San Francisco on Apple, Segoe on Windows, Roboto on Android. */
+    --font-family: -apple-system, BlinkMacSystemFont, system-ui, 'Segoe UI', Roboto,
+      'Helvetica Neue', Arial, sans-serif;
+    --font-read: var(--font-family);
   }
 
   input,
@@ -233,31 +235,35 @@
     --chart-3: 197 37% 24%;
     --chart-4: 43 74% 66%;
     --chart-5: 27 87% 67%;
-    --radius: 0.5rem;
+    --radius: 0.75rem;
+    --button-radius: 14px;
+    /* Windows over the page, and the smaller menus and cards that open from a button. */
+    --window-radius: 26px;
+    --menu-radius: 18px;
   }
 
   .dark {
-    --surface-background: 240 4% 4.5%;
-    --background: 240 4% 4.5%;
+    --surface-background: 0 0% 9.8%;
+    --background: 0 0% 9.8%;
     --foreground: 60 7% 94%;
-    --card: 240 3% 7.5%;
+    --card: 0 0% 12.5%;
     --card-foreground: 60 7% 94%;
-    --popover: 240 3% 9.5%;
+    --popover: 0 0% 14.5%;
     --popover-foreground: 60 7% 94%;
     --primary: 8 100% 67%;
     --primary-hover: 8 100% 74%;
     --primary-foreground: 240 4% 4.5%;
-    --secondary: 240 3% 13%;
+    --secondary: 0 0% 17.5%;
     --secondary-foreground: 60 7% 94%;
-    --muted: 240 3% 13%;
-    --muted-foreground: 240 2% 64.5%;
-    --accent: 240 3% 15%;
+    --muted: 0 0% 17.5%;
+    --muted-foreground: 0 0% 67%;
+    --accent: 0 0% 20%;
     --accent-foreground: 60 7% 94%;
     --destructive: 0 90% 74%;
     --destructive-foreground: 240 4% 4.5%;
-    --border: 240 3% 15%;
-    --input: 240 3% 12%;
-    --hover: 240 3% 10%;
+    --border: 0 0% 20%;
+    --input: 0 0% 16.5%;
+    --hover: 0 0% 14.5%;
     --ring: 60 7% 94%;
     --highlight: 8 100% 67%;
     --chart-1: 220 70% 50%;
@@ -490,13 +496,13 @@
     line-height: 1.45;
   }
   ::selection {
-    background: hsl(var(--foreground));
-    color: hsl(var(--background));
+    background: color-mix(in srgb, hsl(var(--primary)) 62%, #fff);
+    color: #161616;
   }
   :focus-visible {
-    outline: 1.5px solid hsl(var(--foreground));
+    outline: 2px solid hsl(var(--primary));
     outline-offset: 3px;
-    border-radius: 3px;
+    border-radius: 8px;
   }
   input:focus-visible,
   textarea:focus-visible,

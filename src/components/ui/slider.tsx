@@ -24,16 +24,16 @@ const Slider = React.forwardRef<
     >
       <SliderPrimitive.Track
         className={cn(
-          'relative w-full grow overflow-hidden rounded-full bg-foreground/15 cursor-pointer transition-all',
+          'q-slider-track relative w-full grow overflow-hidden rounded-full bg-foreground/15 cursor-pointer transition-all',
           isHovered && enableHoverAnimation ? 'h-3' : 'h-1'
         )}
       >
-        <SliderPrimitive.Range className="absolute h-full bg-foreground rounded-full" />
+        <SliderPrimitive.Range className="q-slider-range absolute h-full bg-foreground rounded-full" />
       </SliderPrimitive.Track>
       {!hideThumb && (
         <SliderPrimitive.Thumb
           className={cn(
-            'block h-4 w-4 rounded-full bg-foreground cursor-pointer disabled:pointer-events-none disabled:opacity-50'
+            'q-slider-thumb block h-4 w-4 rounded-full bg-foreground cursor-pointer disabled:pointer-events-none disabled:opacity-50'
           )}
         />
       )}

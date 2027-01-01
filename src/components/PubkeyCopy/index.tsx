@@ -17,7 +17,7 @@ export default function PubkeyCopy({ pubkey }: { pubkey: string }) {
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
     } catch (error) {
-      console.error('Failed to copy npub:', error)
+      console.error('Failed to copy Account ID:', error)
       toast.error('Failed to copy to clipboard')
     }
   }
@@ -29,8 +29,8 @@ export default function PubkeyCopy({ pubkey }: { pubkey: string }) {
       onClick={() => copyNpub()}
       aria-label={
         copied
-          ? t('Public key copied', { defaultValue: 'Public key copied' })
-          : t('Copy public key', { defaultValue: 'Copy public key' })
+          ? t('Account ID copied', { defaultValue: 'Account ID copied' })
+          : t('Copy Account ID', { defaultValue: 'Copy Account ID' })
       }
     >
       {copied ? t('Copied!') : formatNpub(npub, 24)}

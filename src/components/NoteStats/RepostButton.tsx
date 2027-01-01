@@ -1,3 +1,4 @@
+import { IconBubbleQuotes } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconBubbleQuotes'
 import { Drawer, DrawerContent, DrawerOverlay } from '@/components/ui/drawer'
 import {
   DropdownMenu,
@@ -6,6 +7,7 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import useDeferredAction from '@/hooks/useDeferredAction'
+import { EASE_OUT, isCalm, ripple } from '@/lib/joy'
 import { useNoteStatsById } from '@/hooks/useNoteStatsById'
 import { createRepostDraftEvent } from '@/lib/draft-event'
 import { getNoteBech32Id } from '@/lib/event'
@@ -15,7 +17,7 @@ import { useUserTrust } from '@/providers/UserTrustProvider'
 import noteStatsService from '@/services/note-stats.service'
 import { IconArrowsRepeat } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconArrowsRepeat'
 import { Event } from 'nostr-tools'
-import { useMemo, useState } from 'react'
+import { useMemo, useState, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import PostEditor from '../PostEditor'
 import { formatCount } from './utils'
@@ -26,6 +28,7 @@ export default function RepostButton({ event }: { event: Event }) {
   const { hideUntrustedInteractions, isUserTrustedForInteractions } = useUserTrust()
   const { publish, checkLogin, pubkey } = useNostr()
   const noteStats = useNoteStatsById(event.id)
+  const buttonRef = useRef<HTMLButtonElement>(null)
   const [reposting, setReposting] = useState(false)
   const [isPostDialogOpen, setIsPostDialogOpen] = useState(false)
   const [isDrawerOpen, setIsDrawerOpen] = useState(false)
@@ -61,6 +64,14 @@ export default function RepostButton({ event }: { event: Event }) {
         const repost = createRepostDraftEvent(event)
         const evt = await publish(repost)
         noteStatsService.updateNoteStatsByEvents([evt])
+        const icon = buttonRef.current?.querySelector('svg')
+        if (icon && !isCalm()) {
+          icon.animate([{ transform: 'none' }, { transform: 'rotate(360deg)' }], {
+            duration: 700,
+            easing: EASE_OUT
+          })
+          ripple(icon)
+        }
       } catch (error) {
         console.error('repost failed', error)
       } finally {
@@ -75,6 +86,7 @@ export default function RepostButton({ event }: { event: Event }) {
     : t('Repost')
   const trigger = (
     <button
+      ref={buttonRef}
       type="button"
       data-act="repost"
       title={t('Repost')}
@@ -118,7 +130,7 @@ export default function RepostButton({ event }: { event: Event }) {
             <div className="grid px-6 pb-4 pt-2 text-[17px]">
               <button
                 type="button"
-                className="min-h-12 text-start disabled:opacity-40"
+                className="flex min-h-12 items-center gap-4 text-start disabled:opacity-40 [&_svg]:size-[21px] [&_svg]:opacity-75"
                 disabled={!canRepost}
                 onClick={(e) => {
                   e.stopPropagation()
@@ -126,11 +138,12 @@ export default function RepostButton({ event }: { event: Event }) {
                   repost()
                 }}
               >
+                <IconArrowsRepeat />
                 {hasReposted ? t('Reposted', { defaultValue: 'Reposted' }) : t('Repost')}
               </button>
               <button
                 type="button"
-                className="min-h-12 text-start"
+                className="flex min-h-12 items-center gap-4 text-start [&_svg]:size-[21px] [&_svg]:opacity-75"
                 onClick={(e) => {
                   e.stopPropagation()
                   setIsDrawerOpen(false)
@@ -139,6 +152,7 @@ export default function RepostButton({ event }: { event: Event }) {
                   })
                 }}
               >
+                <IconBubbleQuotes />
                 {t('Quote')}
               </button>
             </div>
@@ -161,6 +175,7 @@ export default function RepostButton({ event }: { event: Event }) {
             }}
             disabled={!canRepost}
           >
+            <IconArrowsRepeat />
             {hasReposted ? t('Reposted', { defaultValue: 'Reposted' }) : t('Repost')}
           </DropdownMenuItem>
           <DropdownMenuItem
@@ -173,6 +188,7 @@ export default function RepostButton({ event }: { event: Event }) {
               })
             }}
           >
+            <IconBubbleQuotes />
             {t('Quote')}
           </DropdownMenuItem>
         </DropdownMenuContent>

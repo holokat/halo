@@ -1,4 +1,13 @@
-import { SettingRow, SettingsSection, SettingSwitch } from '@/components/Settings'
+import { IconArrowsRepeat } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconArrowsRepeat'
+import { IconClock } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconClock'
+import { IconCloudDownload } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconCloudDownload'
+import { IconCloudUpload } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconCloudUpload'
+import { IconFolder1 } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconFolder1'
+import { IconFolderDownload } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconFolderDownload'
+import { IconFolderUpload } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconFolderUpload'
+import { IconLock } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconLock'
+import { IconTrashCan } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconTrashCan'
+import { SettingAction, SettingRow, SettingsSection, SettingSwitch } from '@/components/Settings'
 import { useNostr } from '@/providers/NostrProvider'
 import backupService from '@/services/backup.service'
 import nip78SyncService from '@/services/nip78-sync.service'
@@ -217,48 +226,59 @@ export default function BackupSettings() {
   return (
     <>
       <SettingsSection title={t('On this computer', { defaultValue: 'On this computer' })}>
-        <p className="text-muted-foreground">
-          {t('Export and import your settings as a JSON file')}
-        </p>
-        <div className="q-row">
-          <button type="button" className="q-word" onClick={handleExportToFile} disabled={busy}>
-            {t('Export to File')}
-          </button>
-          <label className="q-word cursor-pointer focus-within:ring-2 focus-within:ring-ring">
-            {t('Import from File')}
-            <input
-              type="file"
-              accept=".json"
-              onChange={handleImportFromFile}
-              className="sr-only"
+        <SettingRow
+          icon={IconFolder1}
+          label={t('Export and import your settings as a JSON file')}
+          stack
+        >
+          <div className="s-acts">
+            <SettingAction
+              kind="main"
+              icon={IconFolderDownload}
+              onClick={handleExportToFile}
               disabled={busy}
-            />
-          </label>
-        </div>
+            >
+              {t('Export to File')}
+            </SettingAction>
+            <label className="s-act cursor-pointer focus-within:ring-2 focus-within:ring-ring">
+              <IconFolderUpload />
+              <span>{t('Import from File')}</span>
+              <input
+                type="file"
+                accept=".json"
+                onChange={handleImportFromFile}
+                className="sr-only"
+                disabled={busy}
+              />
+            </label>
+          </div>
+        </SettingRow>
       </SettingsSection>
 
       <SettingsSection title={t('On your relays', { defaultValue: 'On your relays' })}>
-        <p className="text-muted-foreground">
-          {t('Your settings are encrypted with NIP-44 and stored on your relays.')}{' '}
-          {t('Only you can decrypt and access your backup.')}
-        </p>
+        <SettingRow
+          icon={IconLock}
+          label={t('Your settings are encrypted with NIP-44 and stored on your relays.')}
+          about={t('Only you can decrypt and access your backup.')}
+        />
         {!nostr.pubkey ? (
-          <p className="mt-3">{t('Please log in to use Nostr sync')}</p>
+          <p className="s-intro">{t('Please log in to use Nostr sync')}</p>
         ) : (
-          <div className="mt-3">
+          <div>
             <SettingSwitch
               id="auto-sync"
+              icon={IconArrowsRepeat}
               label={t('Auto-sync')}
               about={t('Automatically sync settings every 5 minutes')}
               checked={autoSyncEnabled}
               onChange={handleToggleAutoSync}
               disabled={busy}
             />
-            <SettingRow label={t('Last backup')}>
+            <SettingRow icon={IconCloudUpload} label={t('Last backup')}>
               {backupInfo?.exists ? backupInfo.date : t('Never', { defaultValue: 'Never' })}
             </SettingRow>
             {syncStatus.lastSyncTime && (
-              <SettingRow label={t('Last synced')}>
+              <SettingRow icon={IconClock} label={t('Last synced')}>
                 {new Date(syncStatus.lastSyncTime).toLocaleString()}
               </SettingRow>
             )}
@@ -267,31 +287,36 @@ export default function BackupSettings() {
                 {syncStatus.error}
               </p>
             )}
-            <div className="q-row">
-              <button type="button" className="q-act" onClick={handleSync} disabled={busy}>
+            <div className="s-acts mt-3">
+              <SettingAction
+                kind="main"
+                icon={IconArrowsRepeat}
+                data-busy={syncStatus.isSyncing}
+                onClick={handleSync}
+                disabled={busy}
+              >
                 {syncStatus.isSyncing ? t('Syncing...') : t('Sync Now')}
-              </button>
-              <button type="button" className="q-w" onClick={handleBackupToNostr} disabled={busy}>
+              </SettingAction>
+              <SettingAction icon={IconCloudUpload} onClick={handleBackupToNostr} disabled={busy}>
                 {t('Backup to Nostr')}
-              </button>
+              </SettingAction>
               {backupInfo?.exists && (
                 <>
-                  <button
-                    type="button"
-                    className="q-w"
+                  <SettingAction
+                    icon={IconCloudDownload}
                     onClick={() => setShowRestoreConfirm(true)}
                     disabled={busy}
                   >
                     {t('Restore from Nostr')}
-                  </button>
-                  <button
-                    type="button"
-                    className="q-w"
+                  </SettingAction>
+                  <SettingAction
+                    kind="danger"
+                    icon={IconTrashCan}
                     onClick={() => setShowDeleteConfirm(true)}
                     disabled={busy}
                   >
                     {t('Delete Remote Backup')}
-                  </button>
+                  </SettingAction>
                 </>
               )}
             </div>

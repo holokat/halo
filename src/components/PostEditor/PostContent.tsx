@@ -1,4 +1,5 @@
-import UserAvatar from '@/components/UserAvatar'
+import { SimpleUserAvatar } from '@/components/UserAvatar'
+import WriteStage, { getNoteLevel, WriteHalo } from '@/components/WriteStage'
 import { Button } from '@/components/ui/button'
 import WriteTools from '@/components/WriteTools'
 import VoiceLine from '@/components/WriteTools/VoiceLine'
@@ -6,6 +7,7 @@ import { useAttachments } from '@/hooks/useAttachments'
 import { useFileDrop } from '@/hooks/useFileDrop'
 import { useVoiceTyping } from '@/hooks/useVoiceTyping'
 import { deleteDraftEventCache } from '@/lib/draft-event'
+import { celebratePost } from '@/lib/joy'
 import { minePow } from '@/lib/event'
 import {
   createDefaultPollCreateData,
@@ -19,15 +21,29 @@ import { useNoteExpiration } from '@/providers/NoteExpirationProvider'
 import client from '@/services/client.service'
 import storage from '@/services/local-storage.service'
 import postEditorCache, { ImageAttachment } from '@/services/post-editor-cache.service'
-import scheduledPostsService from '@/services/scheduled-posts.service'
+import scheduledPostsService, { type TScheduledPost } from '@/services/scheduled-posts.service'
 import { TLocalPostDraft, TPollCreateData } from '@/types'
 import { IconChart3 } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconChart3'
+import { IconEyeOpen as IconEyeOpenFilled } from '@central-icons-react/round-filled-radius-2-stroke-1.5/IconEyeOpen'
+import { IconEyeOpen } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconEyeOpen'
+import type { JSONContent } from '@tiptap/react'
 import { Event, kinds, nip19 } from 'nostr-tools'
-import { Dispatch, SetStateAction, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  type MouseEvent,
+  Dispatch,
+  SetStateAction,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
+import DraftsButton from './DraftsButton'
 import Mentions from './Mentions'
 import PostRelaySelector from './PostRelaySelector'
+import PostSchedulePopover from './PostSchedulePopover'
 import PollEditor from './PollEditor'
 import PostOptions from './PostOptions'
 import PostTextarea, { TPostTextareaHandle } from './PostTextarea'
@@ -36,7 +52,6 @@ import {
   appendExpirationTag,
   appendImageMetadataTags,
   buildScheduledPostDraft,
-  clearComposerDraftCache,
   createComposerDraftEvent
 } from './post-content/submission'
 import {
@@ -54,6 +69,8 @@ export default function PostContent({
   quotedEvent,
   close,
   openFrom,
+  scheduledPost,
+  onPutAway,
   isMobileComposer,
   isProtectedEvent,
   additionalRelayUrls,
@@ -66,6 +83,10 @@ export default function PostContent({
   quotedEvent?: Event
   close: (options?: { saveLocalDraft?: boolean }) => void
   openFrom?: string[]
+  /** The waiting note that is being changed here. */
+  scheduledPost?: TScheduledPost
+  /** Keeps what is being written as a draft, and says whether there was anything to keep. */
+  onPutAway: () => boolean
   isMobileComposer: boolean
   isProtectedEvent: boolean
   additionalRelayUrls: string[]
@@ -78,7 +99,14 @@ export default function PostContent({
   const { defaultExpiration, getExpirationTimestamp } = useNoteExpiration()
   const [text, setText] = useState('')
   const textareaRef = useRef<TPostTextareaHandle>(null)
+  const scheduledId = scheduledPost?.id
+  const cacheKey = useMemo(
+    () => ({ defaultContent, parentEvent, scheduledId }),
+    [defaultContent, parentEvent, scheduledId]
+  )
+  const [isPreviewing, setIsPreviewing] = useState(false)
   const [posting, setPosting] = useState(false)
+  const pageRef = useRef<HTMLDivElement>(null)
   const [images, setImages] = useState<ImageAttachment[]>([])
   const { uploads, addFiles } = useAttachments((attachment) =>
     setImages((current) => [...current, attachment])
@@ -172,10 +200,7 @@ export default function PostContent({
   useEffect(() => {
     if (isFirstRender.current) {
       isFirstRender.current = false
-      const cachedSettings = postEditorCache.getPostSettingsCache({
-        defaultContent,
-        parentEvent
-      })
+      const cachedSettings = postEditorCache.getPostSettingsCache(cacheKey)
       if (cachedSettings) {
         setIsNsfw(cachedSettings.isNsfw ?? false)
         setIsPoll(cachedSettings.isPoll ?? false)
@@ -188,22 +213,18 @@ export default function PostContent({
       }
       return
     }
-    postEditorCache.setPostSettingsCache(
-      { defaultContent, parentEvent },
-      {
-        isNsfw,
-        isPoll,
-        pollCreateData,
-        addClientTag,
-        images,
-        scheduledFor,
-        minPow,
-        activeLocalDraftId
-      }
-    )
+    postEditorCache.setPostSettingsCache(cacheKey, {
+      isNsfw,
+      isPoll,
+      pollCreateData,
+      addClientTag,
+      images,
+      scheduledFor,
+      minPow,
+      activeLocalDraftId
+    })
   }, [
-    defaultContent,
-    parentEvent,
+    cacheKey,
     isNsfw,
     isPoll,
     pollCreateData,
@@ -215,13 +236,13 @@ export default function PostContent({
   ])
 
   const refreshLocalDrafts = useCallback(() => {
-    if (!draftOwnerPubkey || parentEvent) {
+    if (!draftOwnerPubkey || parentEvent || scheduledId) {
       setLocalDrafts([])
       return
     }
 
     setLocalDrafts(storage.getLocalPostDrafts(draftOwnerPubkey))
-  }, [draftOwnerPubkey, parentEvent])
+  }, [draftOwnerPubkey, parentEvent, scheduledId])
 
   useEffect(() => {
     refreshLocalDrafts()
@@ -243,7 +264,10 @@ export default function PostContent({
     refreshLocalDrafts()
   }, [activeLocalDraftId, draftOwnerPubkey, refreshLocalDrafts])
 
-  const handleSelectLocalDraft = useCallback((draft: TLocalPostDraft) => {
+  const handleSelectLocalDraft = (draft: TLocalPostDraft) => {
+    // What is in the window now is kept too, so choosing a draft never loses anything.
+    onPutAway()
+    textareaRef.current?.replaceContent(draft.content as JSONContent | string)
     setImages(draft.images)
     setIsNsfw(draft.isNsfw)
     setIsPoll(draft.isPoll)
@@ -252,7 +276,9 @@ export default function PostContent({
     setScheduledFor(draft.scheduledFor)
     setMinPow(draft.minPow)
     setActiveLocalDraftId(draft.id)
-  }, [])
+    setIsPreviewing(false)
+    refreshLocalDrafts()
+  }
 
   const handleDeleteLocalDraft = useCallback(
     (draftId: string) => {
@@ -284,6 +310,15 @@ export default function PostContent({
     })
     hasAppliedInitialMentions.current = true
   }, [defaultContent, initialMentionIds, text])
+
+  /** The halo leaves the window, from wherever it has got to, for the logo. */
+  const celebrate = (to?: 'scheduled') => {
+    const from = Array.from(
+      pageRef.current?.querySelectorAll('.w-ring:last-child circle, .w-halo, .w-post') ?? []
+    ).find((element) => element.getBoundingClientRect().width > 0)
+    const box = from?.getBoundingClientRect()
+    void celebratePost(box && { x: box.left + box.width / 2, y: box.top + box.height / 2 }, to)
+  }
 
   const post = async (e?: React.MouseEvent) => {
     e?.stopPropagation()
@@ -360,6 +395,7 @@ export default function PostContent({
             signAndPrepareDurationMs: roundDurationMs(submissionStartedAt)
           })
 
+          celebrate()
           close({ saveLocalDraft: false })
 
           void (async () => {
@@ -368,8 +404,9 @@ export default function PostContent({
               await client.publishEvent(relays, optimisticReply, {
                 minSuccessCount: publishOptions.minSuccessCount
               })
-              clearComposerDraftCache(defaultContent, parentEvent)
+              postEditorCache.clearPostCache(cacheKey)
               deleteDraftEventCache(draftEvent)
+              if (scheduledId) scheduledPostsService.removeScheduledPost(scheduledId)
               toast.success(t('Post successful'), { duration: 2000 })
             } catch (error) {
               removeReplies([optimisticReply.id])
@@ -389,9 +426,11 @@ export default function PostContent({
 
         const newEvent = await publish(draftEvent, publishOptions)
         clearUsedLocalDraft()
-        clearComposerDraftCache(defaultContent, parentEvent)
+        postEditorCache.clearPostCache(cacheKey)
         deleteDraftEventCache(draftEvent)
+        if (scheduledId) scheduledPostsService.removeScheduledPost(scheduledId)
         addReplies([newEvent])
+        celebrate()
         close({ saveLocalDraft: false })
         toast.success(t('Post successful'), { duration: 2000 })
         return
@@ -441,10 +480,8 @@ export default function PostContent({
           return
         }
 
-        scheduledPostsService.addScheduledPost(
-          account.pubkey,
-          account.signerType,
-          buildScheduledPostDraft({
+        const payload = {
+          ...buildScheduledPostDraft({
             addClientTag,
             additionalRelayUrls,
             defaultExpiration,
@@ -459,20 +496,33 @@ export default function PostContent({
             requiredMentionPubkeys,
             text
           }),
-          scheduledFor
-        )
+          content: postEditorCache.getPostContentCache(cacheKey) as JSONContent
+        }
+        // A note that was deleted in the meantime is simply scheduled again.
+        const isChanged =
+          !!scheduledId &&
+          scheduledPostsService.updateScheduledPost(scheduledId, { payload, scheduledFor })
+        if (!isChanged) {
+          scheduledPostsService.addScheduledPost(
+            account.pubkey,
+            account.signerType,
+            payload,
+            scheduledFor
+          )
+        }
 
         clearUsedLocalDraft()
-        clearComposerDraftCache(defaultContent, parentEvent)
+        postEditorCache.clearPostCache(cacheKey)
+        celebrate('scheduled')
         close({ saveLocalDraft: false })
         toast.success(
           t('Scheduled for {{time}}', {
             time: formatScheduledDateTime(scheduledFor)
           }),
           {
-            description: t(
-              'This note will publish locally from this browser when this account is active.'
-            ),
+            description: t('It goes out from this browser, so keep Halo open or come back to it.', {
+              defaultValue: 'It goes out from this browser, so keep Halo open or come back to it.'
+            }),
             duration: 4000
           }
         )
@@ -496,7 +546,8 @@ export default function PostContent({
       isNsfw,
       defaultExpiration,
       minPow,
-      defaultContent,
+      cacheKey,
+      scheduledId,
       close,
       clearUsedLocalDraft,
       formatScheduledDateTime,
@@ -509,9 +560,11 @@ export default function PostContent({
   // While someone is speaking, the last words may not be in the note yet.
   const canSubmit = (canPost && hasValidSchedule) || (voice.phase === 'listening' && !posting)
   const primaryActionLabel = scheduledFor
-    ? parentEvent
-      ? t('Schedule Reply')
-      : t('Schedule')
+    ? scheduledId
+      ? t('Save')
+      : parentEvent
+        ? t('Schedule Reply')
+        : t('Schedule')
     : parentEvent
       ? t('Reply')
       : t('Post')
@@ -583,6 +636,14 @@ export default function PostContent({
   }, [])
 
   const hasRelaySelector = !!(setIsProtectedEvent && setAdditionalRelayUrls)
+  const level = getNoteLevel(text.trim().length, images.length)
+  // Large while it is a short thought of its own; reading size once it grows or has company.
+  const size =
+    parentEvent || quotedEvent || images.length > 0 || isPoll || text.length > 180
+      ? undefined
+      : text.length > 80
+        ? 'medium'
+        : 'large'
   const mobilePlaceholder = parentEvent
     ? t('Post your reply', { defaultValue: 'Post your reply' })
     : t("What's happening?", { defaultValue: "What's happening?" })
@@ -599,15 +660,14 @@ export default function PostContent({
       quotedEvent={quotedEvent}
       onSubmit={() => handlePrimaryAction()}
       className={isMobileComposer ? 'min-h-[44dvh]' : isPoll ? 'min-h-20' : 'min-h-32'}
-      placeholder={isMobileComposer ? mobilePlaceholder : undefined}
+      placeholder={mobilePlaceholder}
       isMobileComposer={isMobileComposer}
       onFiles={addFiles}
       images={images}
       onRemoveImage={handleRemoveImage}
-      localDrafts={localDrafts}
-      activeLocalDraftId={activeLocalDraftId}
-      onSelectLocalDraft={handleSelectLocalDraft}
-      onDeleteLocalDraft={handleDeleteLocalDraft}
+      isPreviewing={isPreviewing}
+      onLeavePreview={() => setIsPreviewing(false)}
+      scheduledId={scheduledId}
     />
   )
 
@@ -662,7 +722,43 @@ export default function PostContent({
           <IconChart3 />
         </button>
       )}
+      <PostSchedulePopover
+        scheduledFor={scheduledFor}
+        onScheduledForChange={setScheduledFor}
+        onLeave={close}
+        disabled={posting}
+      />
     </WriteTools>
+  )
+  // The whole page is paper: a press below the words writes on.
+  const focusWords = (event: MouseEvent) => {
+    if (event.target === event.currentTarget) textareaRef.current?.focus()
+  }
+  const previewLabel = t('See it as others will', { defaultValue: 'See it as others will' })
+  const lookTools = (
+    <div className="q-write-tools">
+      {(text.trim() || images.length > 0) && (
+        <button
+          type="button"
+          className="q-tool"
+          data-on={isPreviewing}
+          title={previewLabel}
+          aria-label={previewLabel}
+          aria-pressed={isPreviewing}
+          // Keeps the press from leaving a ring around the eye.
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => setIsPreviewing(!isPreviewing)}
+        >
+          {isPreviewing ? <IconEyeOpenFilled /> : <IconEyeOpen />}
+        </button>
+      )}
+      <DraftsButton
+        drafts={localDrafts}
+        activeDraftId={activeLocalDraftId}
+        onSelect={handleSelectLocalDraft}
+        onDelete={handleDeleteLocalDraft}
+      />
+    </div>
   )
   const voiceLine = <VoiceLine voice={voice} />
   const dropCover = isDraggingFiles && (
@@ -674,7 +770,10 @@ export default function PostContent({
   if (isMobileComposer) {
     return (
       <>
-        <div className="relative flex h-full flex-col overflow-x-hidden bg-background">
+        <div
+          ref={pageRef}
+          className="relative flex h-full flex-col overflow-x-hidden bg-background"
+        >
           {dropCover}
           <div className="flex items-center justify-between px-5 pb-2 pt-[max(env(safe-area-inset-top),0.75rem)]">
             <Button
@@ -699,28 +798,32 @@ export default function PostContent({
                   />
                 </span>
               )}
-              <Button
+              <button
                 type="submit"
                 disabled={!canSubmit}
                 onClick={handlePrimaryAction}
                 aria-busy={posting}
                 aria-label={posting ? primaryActionBusyLabel : primaryActionLabel}
-                className="h-9 px-4"
+                className="w-post"
               >
                 {posting ? primaryActionBusyLabel : primaryActionLabel}
-              </Button>
+              </button>
             </div>
           </div>
 
           <div className="flex-1 space-y-3 overflow-x-hidden overflow-y-auto px-5 py-4">
             {parentEventPreview}
             <div className="flex items-start gap-3">
-              {pubkey ? (
-                <UserAvatar userId={pubkey} size="semiBig" noLink />
-              ) : (
-                <div className="size-12 shrink-0 rounded-full bg-muted" />
-              )}
-              <div className="min-w-0 flex-1">{composerTextarea}</div>
+              <WriteHalo level={level}>
+                {pubkey ? (
+                  <SimpleUserAvatar userId={pubkey} className="size-full" />
+                ) : (
+                  <div className="size-full rounded-full bg-muted" />
+                )}
+              </WriteHalo>
+              <div className="w-words min-w-0 flex-1" data-size={size} onClick={focusWords}>
+                {composerTextarea}
+              </div>
             </div>
             {pollBanner}
             {privateKeyWarningBanner}
@@ -730,8 +833,9 @@ export default function PostContent({
 
           <div className="shrink-0 bg-background px-5 pb-[max(env(safe-area-inset-bottom),0.75rem)] pt-2">
             {voiceLine}
-            <div className="flex items-center">
+            <div className="flex items-center justify-between">
               {composerTools}
+              {lookTools}
               <div className="hidden">
                 <Mentions
                   content={text}
@@ -779,65 +883,77 @@ export default function PostContent({
   }
 
   return (
-    <div className="relative space-y-2">
+    <div className="w-window relative" ref={pageRef}>
       {dropCover}
-      {parentEventPreview}
-      {composerTextarea}
-      {isPoll && (
-        <PollEditor
-          pollCreateData={pollCreateData}
-          setPollCreateData={setPollCreateData}
-          setIsPoll={setIsPoll}
-        />
-      )}
-      {uploadProgressList}
-      {scheduledBanner}
-      {privateKeyWarningBanner}
-      {voiceLine}
+      <div className="w-page gap-2">
+        {parentEventPreview}
+        <div className="w-words" data-size={size} onClick={focusWords}>
+          {composerTextarea}
+        </div>
+        {isPoll && (
+          <PollEditor
+            pollCreateData={pollCreateData}
+            setPollCreateData={setPollCreateData}
+            setIsPoll={setIsPoll}
+          />
+        )}
+        {uploadProgressList}
+        {scheduledBanner}
+        {privateKeyWarningBanner}
+        {voiceLine}
 
-      <div className="q-write-line pt-2">
-        {composerTools}
-        <div className="flex items-center gap-2">
-          <div className="hidden">
-            <Mentions
-              content={text}
-              parentEvent={parentEvent}
-              mentions={mentions}
-              setMentions={setMentions}
-            />
-          </div>
+        <div className="q-write-line pt-2">
+          {composerTools}
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              className="q-w me-3"
-              onClick={(e) => {
-                e.stopPropagation()
-                close()
-              }}
-            >
-              {t('Cancel')}
-            </button>
-            <Button
-              type="submit"
-              disabled={!canSubmit}
-              onClick={handlePrimaryAction}
-              aria-busy={posting}
-              aria-label={posting ? primaryActionBusyLabel : primaryActionLabel}
-            >
-              {posting ? primaryActionBusyLabel : primaryActionLabel}
-            </Button>
+            <div className="hidden">
+              <Mentions
+                content={text}
+                parentEvent={parentEvent}
+                mentions={mentions}
+                setMentions={setMentions}
+              />
+            </div>
+            <div className="flex items-center gap-2">
+              {lookTools}
+              <button
+                type="button"
+                className="q-w mx-3"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  close()
+                }}
+              >
+                {t('Cancel')}
+              </button>
+              <button
+                type="submit"
+                className="w-post"
+                disabled={!canSubmit}
+                onClick={handlePrimaryAction}
+                aria-busy={posting}
+                aria-label={posting ? primaryActionBusyLabel : primaryActionLabel}
+              >
+                {posting ? primaryActionBusyLabel : primaryActionLabel}
+              </button>
+            </div>
           </div>
         </div>
+        <PostOptions
+          posting={posting}
+          show={false}
+          addClientTag={addClientTag}
+          setAddClientTag={setAddClientTag}
+          isNsfw={isNsfw}
+          setIsNsfw={setIsNsfw}
+          minPow={minPow}
+          setMinPow={setMinPow}
+        />
       </div>
-      <PostOptions
-        posting={posting}
-        show={false}
-        addClientTag={addClientTag}
-        setAddClientTag={setAddClientTag}
-        isNsfw={isNsfw}
-        setIsNsfw={setIsNsfw}
-        minPow={minPow}
-        setMinPow={setMinPow}
+      <WriteStage
+        pubkey={pubkey}
+        level={level}
+        beat={text.length}
+        state={posting ? 'posting' : voice.phase === 'listening' ? 'listening' : 'writing'}
       />
     </div>
   )

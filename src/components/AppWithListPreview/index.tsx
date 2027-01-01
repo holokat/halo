@@ -59,7 +59,8 @@ export function AppWithListPreview() {
 
       // Parse the URL to extract list info
       // Expected format: /lists/{pubkey}:{d-tag}?preview=1
-      const pathname = window.location.pathname
+      // Cloudflare turns the colon into %3A on the way.
+      const pathname = window.location.pathname.replace(/%3A/i, ':')
       const listMatch = pathname.match(/\/lists\/([^:]+):(.+)/)
 
       if (!listMatch) return

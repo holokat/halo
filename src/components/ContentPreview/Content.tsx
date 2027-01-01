@@ -1,3 +1,4 @@
+import { ExtendedKind } from '@/constants'
 import {
   EmbeddedEmojiParser,
   EmbeddedEventParser,
@@ -5,41 +6,62 @@ import {
   EmbeddedUrlParser,
   parseContent
 } from '@/lib/content-parser'
+import { getImetaInfosFromEvent } from '@/lib/event'
+import { getMediaKind } from '@/lib/media-kind'
 import { cn } from '@/lib/utils'
-import { TEmoji } from '@/types'
+import { TEmoji, TImetaInfo } from '@/types'
+import { Event } from 'nostr-tools'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { EmbeddedMentionText } from '../Embedded'
 import Emoji from '../Emoji'
+import PreviewMedia from './PreviewMedia'
+
+const LINKS = new Set(['url', 'image', 'images', 'media', 'youtube'])
 
 export default function Content({
   content,
+  event,
   className,
   emojiInfos
 }: {
   content: string
+  /** The note the words are from, which knows more about its photos. */
+  event?: Event
   className?: string
   emojiInfos?: TEmoji[]
 }) {
   const { t } = useTranslation()
-  const nodes = useMemo(() => {
-    return parseContent(content, [
+  const { nodes, media } = useMemo(() => {
+    const known = new Map(
+      (event ? getImetaInfosFromEvent(event) : []).map((info) => [info.url, info])
+    )
+    const isVoice = event?.kind === ExtendedKind.VOICE || event?.kind === ExtendedKind.VOICE_COMMENT
+    const media: TImetaInfo[] = []
+    const nodes = parseContent(content, [
       EmbeddedUrlParser,
       EmbeddedEventParser,
       EmbeddedMentionParser,
       EmbeddedEmojiParser
-    ])
-  }, [content])
+    ]).map((node) => {
+      if (!LINKS.has(node.type)) return node
+      const found = [node.data].flat().map((url) => {
+        const info: TImetaInfo = known.get(url) ?? { url, pubkey: event?.pubkey }
+        // A voice note is always sound, whatever its address ends with.
+        return isVoice ? { ...info, mimeType: 'audio/mp4' } : info
+      })
+      // An ordinary link stays among the words.
+      if (!found.every(getMediaKind)) return node
+      media.push(...found)
+      return { type: 'text' as const, data: ' ' }
+    })
+    return { nodes, media }
+  }, [content, event])
+  const hasWords = nodes.some((node) => node.type !== 'text' || node.data.trim())
 
-  return (
+  const words = (
     <span className={cn('pointer-events-none', className)}>
       {nodes.map((node, index) => {
-        if (node.type === 'image' || node.type === 'images') {
-          return index > 0 ? ` [${t('Image')}]` : `[${t('Image')}]`
-        }
-        if (node.type === 'media') {
-          return index > 0 ? ` [${t('Media')}]` : `[${t('Media')}]`
-        }
         if (node.type === 'event') {
           return index > 0 ? ` [${t('Note')}]` : `[${t('Note')}]`
         }
@@ -55,5 +77,12 @@ export default function Content({
         return node.data
       })}
     </span>
+  )
+
+  return (
+    <>
+      {hasWords && words}
+      <PreviewMedia items={media} />
+    </>
   )
 }

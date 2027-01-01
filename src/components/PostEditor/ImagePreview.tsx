@@ -1,64 +1,81 @@
-import { ImageAttachment } from '@/services/post-editor-cache.service'
+import { getMediaKind, getYoutubePhoto } from '@/lib/media-kind'
+import type { ImageAttachment } from '@/services/post-editor-cache.service'
+import '@/styles/along.css'
+import { IconCrossSmall } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconCrossSmall'
+import { IconPlay } from '@central-icons-react/round-filled-radius-2-stroke-1.5/IconPlay'
+import { IconVolumeFull } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconVolumeFull'
+import { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
-// Helper function to detect if a URL is a video
-function isVideoUrl(url: string): boolean {
-  try {
-    const urlObj = new URL(url)
-    const extension = urlObj.pathname.split('.').pop()?.toLowerCase()
-    return ['mp4', 'webm', 'ogg', 'mov'].includes(extension || '')
-  } catch {
-    return false
-  }
-}
-
-// Helper function to detect if a URL is audio
-function isAudioUrl(url: string): boolean {
-  try {
-    const urlObj = new URL(url)
-    const extension = urlObj.pathname.split('.').pop()?.toLowerCase()
-    return ['mp3', 'wav', 'flac', 'aac', 'm4a', 'opus', 'wma'].includes(extension || '')
-  } catch {
-    return false
-  }
-}
-
+/** What goes along with a note, small enough to keep the words in view. */
 export default function ImagePreview({
   images,
   onRemove,
-  mode = 'default'
+  children
 }: {
   images: ImageAttachment[]
-  onRemove: (index: number) => void
-  mode?: 'default' | 'mobile'
+  onRemove?: (index: number) => void
+  /** More to show in the same row, such as the card of a link. */
+  children?: ReactNode
 }) {
-  const { t } = useTranslation()
-  if (images.length === 0) return null
+  if (images.length === 0 && !children) return null
 
   return (
-    <div className="q-attached" data-large={mode === 'mobile' || undefined}>
+    <div className="w-along">
       {images.map((image, index) => (
-        <figure key={`${image.url}-${index}`}>
-          {(image.mimeType?.startsWith('video/') ?? isVideoUrl(image.url)) ? (
-            <video
-              src={image.url}
-              poster={image.previewUrl}
-              muted
-              loop={image.gifLoop}
-              autoPlay={image.gifLoop}
-              playsInline
-              preload="metadata"
-            />
-          ) : (image.mimeType?.startsWith('audio/') ?? isAudioUrl(image.url)) ? (
-            <div>{t('Audio')}</div>
-          ) : (
-            <img src={image.url} alt={image.alt || t('Uploaded image')} loading="lazy" />
-          )}
-          <button type="button" className="q-w" onClick={() => onRemove(index)}>
-            {t('Remove')}
-          </button>
-        </figure>
+        <AlongFigure
+          key={`${image.url}-${index}`}
+          image={image}
+          onRemove={onRemove && (() => onRemove(index))}
+        />
       ))}
+      {children}
     </div>
+  )
+}
+
+export function AlongFigure({
+  image,
+  onRemove
+}: {
+  image: ImageAttachment
+  onRemove?: () => void
+}) {
+  const { t } = useTranslation()
+  const kind = getMediaKind(image)
+
+  return (
+    <figure>
+      {kind === 'audio' ? (
+        <div>
+          <IconVolumeFull />
+        </div>
+      ) : kind === 'video' ? (
+        <>
+          <video
+            src={image.url}
+            poster={image.previewUrl}
+            muted
+            loop={image.gifLoop}
+            autoPlay={image.gifLoop}
+            playsInline
+            preload="metadata"
+          />
+          {!image.gifLoop && <IconPlay className="w-along-play" />}
+        </>
+      ) : kind === 'youtube' ? (
+        <>
+          <img src={getYoutubePhoto(image.url)} alt={t('Video', { defaultValue: 'Video' })} />
+          <IconPlay className="w-along-play" />
+        </>
+      ) : (
+        <img src={image.url} alt={image.alt || t('Uploaded image')} loading="lazy" />
+      )}
+      {onRemove && (
+        <button type="button" onClick={onRemove} aria-label={t('Remove')} title={t('Remove')}>
+          <IconCrossSmall />
+        </button>
+      )}
+    </figure>
   )
 }

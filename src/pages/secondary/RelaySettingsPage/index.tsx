@@ -1,7 +1,21 @@
+import { IconBookmark } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconBookmark'
+import { IconFeather } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconFeather'
+import { IconGlobe } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconGlobe'
+import { IconMailbox } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconMailbox'
+import { IconRssFeed } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconRssFeed'
+import { IconServer } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconServer'
+import { IconWifiFull } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconWifiFull'
 import MailboxSetting, { TMailboxSettingSaveState } from '@/components/MailboxSetting'
 import FavoriteRelaysSetting from '@/components/FavoriteRelaysSetting'
 import { Button } from '@/components/ui/button'
-import { SettingRow, SettingsLayout, SettingsSection } from '@/components/Settings'
+import {
+  SettingAction,
+  SettingRow,
+  SettingsEmpty,
+  SettingsLayout,
+  SettingsSection
+} from '@/components/Settings'
+import RelayIcon from '@/components/RelayIcon'
 import Tabs from '@/components/Tabs'
 import { toRelay } from '@/lib/link'
 import { simplifyUrl } from '@/lib/url'
@@ -98,12 +112,18 @@ const RelaySettingsPage = forwardRef(({ index }: { index?: number }, ref) => {
   return (
     <SettingsLayout ref={ref} index={index} page="network" title={t('Network')}>
       {!pubkey ? (
-        <div className="q-end">
-          {t('Sign in to manage your network settings')}.{' '}
-          <button type="button" className="q-word" onClick={() => checkLogin()}>
-            {t('Login')}
-          </button>
-        </div>
+        <SettingsSection>
+          <SettingsEmpty
+            icon={IconGlobe}
+            action={
+              <SettingAction kind="main" onClick={() => checkLogin()}>
+                {t('Login')}
+              </SettingAction>
+            }
+          >
+            {t('Sign in to manage your network settings')}
+          </SettingsEmpty>
+        </SettingsSection>
       ) : !relayList ? (
         <div className="q-end" role="status">
           {t('Loading network settings...')}
@@ -123,30 +143,32 @@ const RelaySettingsPage = forwardRef(({ index }: { index?: number }, ref) => {
 
           {part === 'overview' && (
             <SettingsSection>
-              <p className="qr mb-5">
+              <p className="s-intro">
                 {t(
                   'Halo automatically picks relay connections for feeds, posting, and discovery while you use the app.'
                 )}
               </p>
-              <SettingRow label={t('Connected')}>
+              <SettingRow icon={IconWifiFull} label={t('Connected')}>
                 {t('{{count}} relays', { count: connectedCount })}
               </SettingRow>
-              <SettingRow label={t('Feeds')}>
+              <SettingRow icon={IconRssFeed} label={t('Feeds')}>
                 {t('{{count}} relays', {
                   count: relayList.originalRelays.filter(({ scope }) => scope !== 'write').length
                 })}
               </SettingRow>
-              <SettingRow label={t('Posting')}>
+              <SettingRow icon={IconFeather} label={t('Posting')}>
                 {t('{{count}} relays', {
                   count: relayList.originalRelays.filter(({ scope }) => scope !== 'read').length
                 })}
               </SettingRow>
-              <SettingRow label={t('Message delivery')}>
+              <SettingRow icon={IconMailbox} label={t('Message delivery')}>
                 {inboxRelayUrls.length > 0
                   ? t('{{count}} relays', { count: inboxRelayUrls.length })
                   : t('Optional setup')}
               </SettingRow>
-              <SettingRow label={t('Saved sources')}>{favoriteRelays.length}</SettingRow>
+              <SettingRow icon={IconBookmark} label={t('Saved sources')}>
+                {favoriteRelays.length}
+              </SettingRow>
             </SettingsSection>
           )}
 
@@ -167,22 +189,23 @@ const RelaySettingsPage = forwardRef(({ index }: { index?: number }, ref) => {
 
           {part === 'advanced' && (
             <SettingsSection>
-              <p className="mb-4 text-muted-foreground">
+              <p className="s-intro">
                 {t(
                   'For troubleshooting and power users. These relay connections change as you move around the app.'
                 )}
               </p>
               {trackedRelays.length === 0 && (
-                <div className="q-end">
+                <SettingsEmpty icon={IconServer}>
                   {t('Open a feed or relay view and active relay connections will show up here.')}
-                </div>
+                </SettingsEmpty>
               )}
               {trackedRelays.map((relay) => (
                 <div key={relay.url} className="q-line">
-                  <SecondaryPageLink to={toRelay(relay.url)} className="hover:underline">
-                    {simplifyUrl(relay.url)}
+                  <SecondaryPageLink to={toRelay(relay.url)} className="s-relay">
+                    <RelayIcon url={relay.url} className="size-8" />
+                    <span>{simplifyUrl(relay.url)}</span>
                   </SecondaryPageLink>
-                  <span className="shrink-0 text-muted-foreground">
+                  <span className="s-live" data-on={relay.connected}>
                     {[
                       relay.connected
                         ? t('Connected')

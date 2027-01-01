@@ -1,3 +1,7 @@
+import { IconDotGrid1x3Horizontal } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconDotGrid1x3Horizontal'
+import { IconTrashCan } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconTrashCan'
+import { IconChainLink1 } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconChainLink1'
+import { IconTextEdit } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconTextEdit'
 import { IconDotGrid2x3 as GripVertical } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconDotGrid2x3'
 import { Drawer, DrawerContent, DrawerTrigger } from '@/components/ui/drawer'
 import {
@@ -33,7 +37,7 @@ export default function RelaySet({ relaySet }: { relaySet: TRelaySet }) {
   }
 
   return (
-    <div ref={setNodeRef} style={style} className="bg-background">
+    <div ref={setNodeRef} style={style}>
       <div className="q-line">
         <span className="flex min-w-0 items-center gap-2">
           <button
@@ -129,8 +133,8 @@ function RelaySetOptions({ relaySet }: { relaySet: TRelaySet }) {
   const [copied, setCopied] = useState(false)
 
   const trigger = (
-    <button type="button" className="q-w">
-      {t('More')}
+    <button type="button" className="s-remove" aria-label={t('More')} title={t('More')}>
+      <IconDotGrid1x3Horizontal />
     </button>
   )
 
@@ -153,9 +157,16 @@ function RelaySetOptions({ relaySet }: { relaySet: TRelaySet }) {
         <DrawerTrigger asChild>{trigger}</DrawerTrigger>
         <DrawerContent label={t('More')}>
           <div className="py-2">
-            <DrawerMenuItem onClick={rename}>{t('Rename')}</DrawerMenuItem>
-            <DrawerMenuItem onClick={copyShareLink}>{t('Copy share link')}</DrawerMenuItem>
+            <DrawerMenuItem onClick={rename}>
+              <IconTextEdit />
+              {t('Rename')}
+            </DrawerMenuItem>
+            <DrawerMenuItem onClick={copyShareLink}>
+              <IconChainLink1 />
+              {t('Copy share link')}
+            </DrawerMenuItem>
             <DrawerMenuItem onClick={() => deleteRelaySet(relaySet.id)}>
+              <IconTrashCan />
               {t('Delete')}
             </DrawerMenuItem>
           </div>
@@ -168,9 +179,16 @@ function RelaySetOptions({ relaySet }: { relaySet: TRelaySet }) {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
       <DropdownMenuContent>
-        <DropdownMenuItem onClick={rename}>{t('Rename')}</DropdownMenuItem>
-        <DropdownMenuItem onClick={copyShareLink}>{t('Copy share link')}</DropdownMenuItem>
+        <DropdownMenuItem onClick={rename}>
+          <IconTextEdit />
+          {t('Rename')}
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={copyShareLink}>
+          <IconChainLink1 />
+          {t('Copy share link')}
+        </DropdownMenuItem>
         <DropdownMenuItem onClick={() => deleteRelaySet(relaySet.id)}>
+          <IconTrashCan />
           {t('Delete')}
         </DropdownMenuItem>
       </DropdownMenuContent>

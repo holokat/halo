@@ -1,3 +1,5 @@
+import BackArrow from '@/components/BackArrow'
+import PageTitle from '@/components/PageTitle'
 import DayLine from '@/components/Shell/DayLine'
 import { useScrolledAway } from '@/hooks/useScrolledAway'
 import { cn } from '@/lib/utils'
@@ -15,6 +17,7 @@ const SecondaryPageLayout = forwardRef(
       title,
       controls,
       left,
+      right,
       hideBackButton = false,
       onClose
     }: {
@@ -23,6 +26,7 @@ const SecondaryPageLayout = forwardRef(
       title?: React.ReactNode
       controls?: React.ReactNode
       left?: React.ReactNode
+      right?: React.ReactNode
       hideBackButton?: boolean
       onClose?: () => void
     },
@@ -52,15 +56,11 @@ const SecondaryPageLayout = forwardRef(
       }
     }, [])
 
-    const back = !hideBackButton && (
-      <button type="button" className="q-w q-back" onClick={() => (onClose ? onClose() : pop())}>
-        {t('Back', { defaultValue: 'Back' })}
-      </button>
-    )
+    const back = !hideBackButton && <BackArrow onClick={() => (onClose ? onClose() : pop())} />
 
     const head = (title || controls) && (
       <div className="q-pagehead">
-        {title && <h1 className="q-title">{title}</h1>}
+        {title && (typeof title === 'string' ? <PageTitle>{title}</PageTitle> : title)}
         {controls && <div className={cn('q-row', !title && 'mt-0')}>{controls}</div>}
       </div>
     )
@@ -92,6 +92,7 @@ const SecondaryPageLayout = forwardRef(
             </aside>
             {head}
             <main>{children}</main>
+            {right && <aside className="q-right">{right}</aside>}
           </div>
         </div>
       </DeepBrowsingProvider>

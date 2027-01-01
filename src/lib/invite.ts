@@ -1,4 +1,4 @@
-import { isValidPubkey, pubkeyToNpub } from '@/lib/pubkey'
+import { isValidPubkey, pubkeyToNpub } from './pubkey'
 import { nip19 } from 'nostr-tools'
 
 export function buildInviteUrl(pubkey: string, origin: string): string | null {

@@ -68,8 +68,8 @@ const DrawerContent = React.forwardRef<
 
     const contentStyle = React.useMemo(() => {
       const baseStyle = {
-        borderTopLeftRadius: 'var(--card-radius, 8px)',
-        borderTopRightRadius: 'var(--card-radius, 8px)',
+        borderTopLeftRadius: 'var(--window-radius)',
+        borderTopRightRadius: 'var(--window-radius)',
         ...style
       }
 
@@ -88,7 +88,7 @@ const DrawerContent = React.forwardRef<
 
     const contentClassName = cn(
       'fixed inset-x-0 bottom-0 z-50 flex flex-col bg-popover',
-      fullHeight ? 'top-0 mt-0 rounded-none' : 'mt-24 h-auto rounded-t-[10px]',
+      fullHeight ? 'top-0 mt-0 rounded-none' : 'mt-24 h-auto',
       className
     )
 

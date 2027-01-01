@@ -1,0 +1,202 @@
+/* ------------------------------------------------------------------ small moments of delight */
+.j-ring {
+  position: fixed;
+  z-index: 120;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+/* The logo: its halo can be pulled off, and comes back. */
+.q-home {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.q-home svg {
+  overflow: visible;
+}
+.logo-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: stroke 0.2s;
+  cursor: grab;
+}
+.q-home:active .logo-ring {
+  cursor: grabbing;
+}
+.q-home[data-ready] .logo-ring {
+  stroke: var(--pencil);
+}
+
+/* A small halo over the place you are in. */
+.q-head,
+.q-bar,
+.q-feeds {
+  --here: 9px;
+}
+.q-feeds {
+  position: relative;
+}
+.q-here {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--here);
+  height: var(--here);
+  border: 2px solid var(--pencil);
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+.q-here[data-on='true'] {
+  opacity: 1;
+}
+
+/* A page's name rises into place each time the page opens. */
+.q-rise {
+  display: inline-block;
+  overflow: clip;
+  overflow-clip-margin: 0.05em;
+  padding-bottom: 0.16em;
+  margin-bottom: -0.16em;
+  white-space: nowrap;
+}
+.q-rise > span {
+  display: inline-block;
+  animation: q-letter 0.7s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--i) * 20ms) backwards;
+}
+@keyframes q-letter {
+  from {
+    transform: translateY(1.2em) rotate(7deg);
+  }
+}
+.q-pages {
+  position: relative;
+}
+/* Most pages open at once. Only a slow one needs to show that it is loading. */
+.q-late {
+  animation: q-late 0.3s 0.5s backwards;
+}
+@keyframes q-late {
+  from {
+    opacity: 0;
+  }
+}
+.q-pages > [data-leaving] {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+[data-leaving] .q-rise > span {
+  animation: none;
+}
+
+/* Every action answers in its own way when you point at it. */
+@media (hover: hover) {
+  .qa button:hover svg {
+    transition-duration: 0.4s;
+    transition-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .qa [data-act='reply']:hover svg {
+    transform: rotate(-12deg) scale(1.1);
+  }
+  .qa [data-act='like']:not([aria-pressed='true']):hover svg {
+    animation: j-beat 0.9s ease-in-out infinite;
+  }
+  .qa [data-act='repost']:hover svg {
+    transform: rotate(180deg);
+  }
+  .qa [data-act='share']:hover svg {
+    transform: translate(2px, -3px);
+  }
+  .qa [data-act='save']:hover svg {
+    transform: translateY(-3px) scale(1.06);
+  }
+  .q-i:hover svg {
+    transform: translateY(-2px);
+  }
+  .q-i[data-place='notifications']:hover svg {
+    transform-origin: 50% 10%;
+    animation: j-ring-bell 0.7s ease-out;
+  }
+  .q-i[data-place='write']:hover svg {
+    transform: translate(2px, -3px) rotate(8deg);
+  }
+  .q-i[data-place='trending']:hover svg {
+    transform-origin: 50% 90%;
+    animation: j-flicker 0.7s ease-in-out;
+  }
+}
+/* Holding the heart winds it up. */
+.qa [data-charging='true'] svg {
+  animation: j-beat 0.28s ease-in-out infinite;
+}
+@keyframes j-beat {
+  30% {
+    transform: scale(1.18);
+  }
+  55% {
+    transform: scale(0.97);
+  }
+}
+@keyframes j-ring-bell {
+  20% {
+    transform: rotate(14deg);
+  }
+  45% {
+    transform: rotate(-11deg);
+  }
+  70% {
+    transform: rotate(6deg);
+  }
+}
+@keyframes j-flicker {
+  30% {
+    transform: scale(0.94, 1.14);
+  }
+  60% {
+    transform: scale(1.06, 0.95);
+  }
+}
+
+/* On a phone a note can be pushed aside: right to save it, left to answer it. */
+@media (max-width: 768px) {
+  .qn-main {
+    touch-action: pan-y pinch-zoom;
+  }
+}
+.q-swipe {
+  position: absolute;
+  z-index: -1;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-top: -24px;
+  border: 3px solid hsl(var(--secondary));
+  border-radius: 50%;
+  color: var(--soft);
+  pointer-events: none;
+  transition:
+    border-color 0.15s,
+    color 0.15s;
+}
+.q-swipe[data-ready='true'] {
+  border-color: var(--pencil);
+  color: var(--pencil);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .j-ring {
+    display: none;
+  }
+  .q-rise > span,
+  .q-i:hover svg,
+  .qa button:hover svg,
+  .qa [data-charging='true'] svg {
+    animation: none !important;
+    transform: none !important;
+  }
+}

@@ -45,7 +45,7 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
     root.classList.add(theme)
     root.style.colorScheme = theme
     document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => {
-      meta.setAttribute('content', theme === 'dark' ? '#0b0b0c' : '#fbfbfa')
+      meta.setAttribute('content', theme === 'dark' ? '#191919' : '#fbfbfa')
     })
   }, [theme])
 

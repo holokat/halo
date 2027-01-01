@@ -1,3 +1,6 @@
+import { IconArrowRotateClockwise } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconArrowRotateClockwise'
+import { IconSquareBehindSquare1 } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconSquareBehindSquare1'
+import BackArrow from '@/components/BackArrow'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useNostr } from '@/providers/NostrProvider'
@@ -25,16 +28,16 @@ export default function GenerateNewAccount({
 
   return (
     <form
-      className="space-y-6"
       onSubmit={(e) => {
         e.preventDefault()
         handleLogin()
       }}
     >
-      <h2 className="q-title-sm">
+      <BackArrow onClick={back} />
+      <h2 className="l-title">
         {t('Your new private key', { defaultValue: 'Your new private key' })}
       </h2>
-      <p className="qr">
+      <p className="mt-3">
         {t(
           'This is a private key. Do not share it with anyone. Keep it safe and secure. You will not be able to recover it if you lose it.'
         )}{' '}
@@ -42,28 +45,32 @@ export default function GenerateNewAccount({
           defaultValue: 'To log in again later, add it to a browser extension or signer app.'
         })}
       </p>
-      <div className="grid gap-2">
-        <Label htmlFor="new-nsec">nsec</Label>
+      <div className="mt-7 grid gap-2">
+        <Label htmlFor="new-nsec">{t('Private key', { defaultValue: 'Private key' })}</Label>
         <Input id="new-nsec" value={nsec} readOnly />
-        <div className="q-row mt-0">
+        <div className="l-new">
           <button
             type="button"
-            className="q-word"
+            className="l-small"
             onClick={() => {
               navigator.clipboard.writeText(nsec)
               setCopied(true)
               setTimeout(() => setCopied(false), 2000)
             }}
           >
+            <IconSquareBehindSquare1 size={19} />
             {copied ? t('Copied!') : t('Copy')}
           </button>
-          <button type="button" className="q-w" onClick={() => setNsec(generateNsec())}>
+          <button type="button" className="l-small" onClick={() => setNsec(generateNsec())}>
+            <IconArrowRotateClockwise size={19} />
             {t('Make another', { defaultValue: 'Make another' })}
           </button>
         </div>
       </div>
-      <div className="grid gap-2">
-        <Label htmlFor="password-input">{t('password')}</Label>
+      <div className="mt-5 grid gap-2">
+        <Label htmlFor="password-input" className="block first-letter:uppercase">
+          {t('password')}
+        </Label>
         <Input
           id="password-input"
           type="password"
@@ -72,12 +79,9 @@ export default function GenerateNewAccount({
           onChange={(e) => setPassword(e.target.value)}
         />
       </div>
-      <div className="q-row">
-        <button type="submit" className="q-act">
+      <div className="l-new mt-7">
+        <button type="submit" className="l-go">
           {t('Start with this key', { defaultValue: 'Start with this key' })}
-        </button>
-        <button type="button" className="q-w" onClick={back}>
-          {t('Back')}
         </button>
       </div>
     </form>

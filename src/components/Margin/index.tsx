@@ -73,6 +73,8 @@ export default function Margin({
         if (!page) e.stopPropagation()
       }}
     >
+      {/* Above the replies, so it is in sight however many there are. */}
+      {writing && <MarginWrite event={event} quote={quote} onDone={() => setWriting(false)} />}
       {page ? (
         <NoteInteractions event={event} pageIndex={pageIndex} />
       ) : open && replies.length > 0 ? (
@@ -88,9 +90,7 @@ export default function Margin({
           </div>
         )
       )}
-      {writing ? (
-        <MarginWrite event={event} quote={quote} onDone={() => setWriting(false)} />
-      ) : (
+      {!writing && (
         <button
           type="button"
           className="qm-pen"

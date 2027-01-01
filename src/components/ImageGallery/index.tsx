@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils'
 import { useContentPolicy } from '@/providers/ContentPolicyProvider'
 import { TImetaInfo } from '@/types'
 import { Event } from 'nostr-tools'
-import { useState } from 'react'
+import { CSSProperties, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import Image from '../Image'
 import ObscuredImagePreview from './ObscuredImagePreview'
@@ -102,12 +102,13 @@ export default function ImageGallery({
       <div className="qs" data-shape={shape}>
         {photos.map((image, i) => {
           const ratio = Math.min(9, Math.max(0.42, ratioOf(image) ?? (shape === 'wide' ? 1.5 : 1)))
+          const style = { aspectRatio: ratio, '--ratio': ratio } as CSSProperties
           return isShown(image) ? (
             <button
               key={`${image.url}-${i}`}
               type="button"
               className="qs-shot"
-              style={{ aspectRatio: ratio }}
+              style={style}
               aria-label={image.alt || label(i)}
               onClick={(e) => open(e, i)}
             >
@@ -123,7 +124,7 @@ export default function ImageGallery({
               />
             </button>
           ) : (
-            <div key={`${image.url}-${i}`} className="qs-shot" style={{ aspectRatio: ratio }}>
+            <div key={`${image.url}-${i}`} className="qs-shot" style={style}>
               <ObscuredImagePreview
                 image={image}
                 label={t('Show photo', { defaultValue: 'Show photo' })}

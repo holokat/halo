@@ -1,4 +1,4 @@
-import { fetchAvatar, fetchHaloLogo } from './assets'
+import { fetchAvatar } from './assets'
 import { CARD_HEIGHT, CARD_WIDTH, renderNoteCard } from './card'
 import { createNoteCard, escapeHtml, parseNoteReference } from './note'
 import { NOTE_PREVIEW_VERSION, notePreviewPath } from '../../src/lib/note-preview'
@@ -11,6 +11,7 @@ import {
 } from './metadata'
 
 const IMAGE_CACHE_SECONDS = 86400
+const MAX_PHOTO_BYTES = 3 * 1024 * 1024
 
 export async function handleNoteImage(
   request: Request,
@@ -39,22 +40,25 @@ export async function handleNoteImage(
     const event = await fetchNote(reference)
     if (!event)
       return failure(404, 'Public note not found on preview relays', { 'Retry-After': '60' })
-    const [profile, logo] = await Promise.all([
-      fetchProfile(event.pubkey),
-      fetchHaloLogo(request, env.ASSETS)
+    const card = createNoteCard(event, await fetchProfile(event.pubkey))
+    const [avatar, photo] = await Promise.all([
+      fetchAvatar(card.avatar),
+      fetchAvatar(card.photo, MAX_PHOTO_BYTES, 4000)
     ])
-    const card = createNoteCard(event, profile)
-    const avatar = await fetchAvatar(card.avatar)
-    const screenshot = await env.BROWSER.quickAction('screenshot', {
-      html: renderNoteCard(card, logo, avatar),
-      viewport: { width: CARD_WIDTH, height: CARD_HEIGHT, deviceScaleFactor: 1 },
-      screenshotOptions: { type: 'png', fullPage: false },
-      gotoOptions: { waitUntil: 'load', timeout: 10000 },
-      // Only our trusted layout script runs. Note text is escaped and there
-      // are no external requests in the screenshot document.
-      rejectResourceTypes: ['media', 'font', 'xhr', 'fetch', 'websocket'],
-      cacheTTL: 0
-    })
+    const takePicture = (photo: string) =>
+      env.BROWSER.quickAction('screenshot', {
+        html: renderNoteCard(card, avatar, photo),
+        viewport: { width: CARD_WIDTH, height: CARD_HEIGHT, deviceScaleFactor: 1 },
+        screenshotOptions: { type: 'png', fullPage: false },
+        gotoOptions: { waitUntil: 'load', timeout: 10000 },
+        // Only our trusted layout script runs. Note text is escaped and there
+        // are no external requests in the screenshot document.
+        rejectResourceTypes: ['media', 'font', 'xhr', 'fetch', 'websocket'],
+        cacheTTL: 0
+      })
+    let screenshot = await takePicture(photo)
+    // A photo may be too much for the browser. The words are still worth showing.
+    if (photo && !screenshot.ok) screenshot = await takePicture('')
     if (!screenshot.ok || !screenshot.headers.get('Content-Type')?.startsWith('image/png')) {
       console.error(
         JSON.stringify({ event: 'note_preview_render_failed', status: screenshot.status })
@@ -115,7 +119,7 @@ export function noteMetadata(
     'og:image:type': 'image/png',
     'og:image:width': String(CARD_WIDTH),
     'og:image:height': String(CARD_HEIGHT),
-    'og:image:alt': 'A note on Halo with its author and text against a colorful gradient'
+    'og:image:alt': 'A note on Halo, with its words and its author in their halo'
   }
   const names: Record<string, string> = {
     description: properties['og:description'],

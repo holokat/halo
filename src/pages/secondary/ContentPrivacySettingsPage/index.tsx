@@ -1,10 +1,27 @@
+import { IconAt } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconAt'
+import { IconBell } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconBell'
+import { IconBellOff } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconBellOff'
+import { IconBubble3 } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconBubble3'
+import { IconEyeOpen } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconEyeOpen'
+import { IconEyeSlash } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconEyeSlash'
+import { IconGlobe } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconGlobe'
+import { IconHashtag } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconHashtag'
+import { IconImages1 } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconImages1'
+import { IconLock } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconLock'
+import { IconMute } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconMute'
+import { IconPlay } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconPlay'
+import { IconShieldCheck } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconShieldCheck'
 import {
-  SettingChoice,
+  SettingChip,
+  SettingsEmpty,
+  RemoveButton,
+  type TSettingIcon,
   SettingRow,
   SettingsLayout,
   SettingsSection,
   SettingSwitch
 } from '@/components/Settings'
+import TrustRings from '@/components/Settings/TrustRings'
 import Tabs from '@/components/Tabs'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -87,27 +104,11 @@ const ContentPrivacySettingsPage = forwardRef(({ index }: { index?: number }, re
       {activeTab === 'content' && (
         <>
           <SettingsSection title={t('Who can appear in your feed?')}>
-            <SettingChoice
-              label={
-                [
-                  t('Show notes from everyone on Nostr'),
-                  t('Show notes from people you follow and people they follow'),
-                  t('Show notes only from people you directly follow'),
-                  t('Show only your own notes')
-                ][trustLevel]
-              }
-              value={String(trustLevel)}
-              onChange={(value) => updateTrustLevel(Number(value))}
-              options={[
-                { value: '0', label: t('Everyone') },
-                { value: '1', label: t('Network') },
-                { value: '2', label: t('Follows') },
-                { value: '3', label: t('You') }
-              ]}
-            />
+            <TrustRings level={trustLevel} onChange={updateTrustLevel} />
             {trustLevel > 0 && (
               <SettingSwitch
                 id="hide-untrusted-notifications"
+                icon={IconBell}
                 label={t('Also filter notifications')}
                 about={t('Hide notifications from people outside your network')}
                 checked={hideUntrustedNotifications}
@@ -119,12 +120,14 @@ const ContentPrivacySettingsPage = forwardRef(({ index }: { index?: number }, re
           <SettingsSection title={t('Muted Users')}>
             <SettingSwitch
               id="hide-content-mentioning-muted-users"
+              icon={IconAt}
               label={t('Hide content mentioning muted users')}
               checked={!!hideContentMentioningMutedUsers}
               onChange={(hide) => setHideContentMentioningMutedUsers?.(hide)}
             />
             <SettingSwitch
               id="always-hide-muted-notes"
+              icon={IconEyeSlash}
               label={t('Always hide muted notes')}
               about={t('Completely hide notes from muted users, even in reposts')}
               checked={!!alwaysHideMutedNotes}
@@ -132,18 +135,21 @@ const ContentPrivacySettingsPage = forwardRef(({ index }: { index?: number }, re
             />
             <SettingSwitch
               id="hide-notifications-from-muted-users"
+              icon={IconBellOff}
               label={t('Hide notifications from muted users')}
               checked={!!hideNotificationsFromMutedUsers}
               onChange={(hide) => setHideNotificationsFromMutedUsers?.(hide)}
             />
-            <SecondaryPageLink to={toMuteList()} className="q-word">
-              {t('See everyone you muted', { defaultValue: 'See everyone you muted' })}
+            <SecondaryPageLink to={toMuteList()} className="s-act">
+              <IconMute />
+              <span>{t('See everyone you muted', { defaultValue: 'See everyone you muted' })}</span>
             </SecondaryPageLink>
           </SettingsSection>
 
           <SettingsSection title={t('Spam Filters', { defaultValue: 'Spam filters' })}>
             <SettingSwitch
               id="hide-likely-spam-replies"
+              icon={IconShieldCheck}
               label={t('Hide likely spam', { defaultValue: 'Hide likely spam' })}
               about={t('SpamFilterScope', {
                 defaultValue:
@@ -171,7 +177,7 @@ const ContentPrivacySettingsPage = forwardRef(({ index }: { index?: number }, re
                       <button
                         id={actionId}
                         type="button"
-                        className="q-w"
+                        className="s-act"
                         onClick={() => markNotSpam(markedPubkey)}
                         aria-labelledby={`${actionId} ${usernameId}`}
                       >
@@ -184,6 +190,7 @@ const ContentPrivacySettingsPage = forwardRef(({ index }: { index?: number }, re
             )}
             <Threshold
               id="max-hashtags"
+              icon={IconHashtag}
               label={t('Hide hashtag spam')}
               about={
                 maxHashtags === 0
@@ -195,6 +202,7 @@ const ContentPrivacySettingsPage = forwardRef(({ index }: { index?: number }, re
             />
             <Threshold
               id="max-mentions"
+              icon={IconAt}
               label={t('Hide mention spam')}
               about={
                 maxMentions === 0
@@ -209,6 +217,7 @@ const ContentPrivacySettingsPage = forwardRef(({ index }: { index?: number }, re
           <SettingsSection title={t('Media & Content')}>
             <SettingRow
               id="media-auto-load-policy"
+              icon={IconImages1}
               label={t('Auto-load media from')}
               about={
                 {
@@ -257,6 +266,7 @@ const ContentPrivacySettingsPage = forwardRef(({ index }: { index?: number }, re
             </SettingRow>
             <SettingSwitch
               id="autoplay"
+              icon={IconPlay}
               label={t('Autoplay')}
               about={t('Enable video autoplay on this device')}
               checked={autoplay}
@@ -264,6 +274,7 @@ const ContentPrivacySettingsPage = forwardRef(({ index }: { index?: number }, re
             />
             <SettingSwitch
               id="show-nsfw"
+              icon={IconEyeOpen}
               label={t('Show NSFW content by default')}
               checked={defaultShowNsfw}
               onChange={setDefaultShowNsfw}
@@ -283,30 +294,37 @@ export default ContentPrivacySettingsPage
 
 function Threshold({
   id,
+  icon,
   label,
   about,
   value,
   onChange
 }: {
   id: string
+  icon: TSettingIcon
   label: string
   about: string
   value: number
   onChange: (value: number) => void
 }) {
+  const { t } = useTranslation()
+
   return (
-    <SettingRow id={id} label={label} about={about} stack>
-      <Slider
-        id={id}
-        aria-label={label}
-        aria-valuetext={about}
-        className="max-w-sm py-3"
-        min={0}
-        max={10}
-        step={1}
-        value={[value]}
-        onValueChange={([next]) => onChange(next)}
-      />
+    <SettingRow id={id} icon={icon} label={label} about={about} stack>
+      <div className="s-slide">
+        <Slider
+          id={id}
+          aria-label={label}
+          aria-valuetext={about}
+          className="py-3"
+          min={0}
+          max={10}
+          step={1}
+          value={[value]}
+          onValueChange={([next]) => onChange(next)}
+        />
+        <b aria-hidden>{value || t('Off', { defaultValue: 'Off' })}</b>
+      </div>
     </SettingRow>
   )
 }
@@ -315,12 +333,14 @@ function Threshold({
 function MutedList({
   intro,
   placeholder,
+  icon,
   empty,
   onAdd,
   children
 }: {
   intro?: string
   placeholder: string
+  icon: TSettingIcon
   empty?: string | false
   onAdd: (value: string) => void
   children: ReactNode
@@ -336,8 +356,8 @@ function MutedList({
   }
 
   return (
-    <div className="q-set">
-      {intro && <p className="mb-4 text-muted-foreground">{intro}</p>}
+    <SettingsSection>
+      {intro && <p className="s-intro">{intro}</p>}
       <form className="flex gap-3" onSubmit={submit}>
         <Input
           value={value}
@@ -349,44 +369,47 @@ function MutedList({
           {t('Mute')}
         </Button>
       </form>
-      <div className="mt-3">
-        {children}
-        {empty && <div className="q-end">{empty}</div>}
-      </div>
-    </div>
+      {empty ? <SettingsEmpty icon={icon}>{empty}</SettingsEmpty> : children}
+    </SettingsSection>
   )
 }
 
-function MutedLine({
-  children,
+/** A muted word or hashtag. The globe says whether other apps can see that you muted it. */
+function MutedChip({
+  name,
   isPublic,
   onMakePublic,
   onRemove
 }: {
-  children: ReactNode
-  isPublic?: boolean
-  onMakePublic?: () => void
+  name: string
+  isPublic: boolean
+  onMakePublic: () => void
   onRemove: () => void
 }) {
   const { t } = useTranslation()
+  const label = isPublic ? t('Public', { defaultValue: 'Public' }) : t('Make public')
 
   return (
-    <div className="q-line">
-      <span>{children}</span>
-      <div className="q-row">
-        {onMakePublic &&
-          (isPublic ? (
-            <span className="text-muted-foreground">{t('Public', { defaultValue: 'Public' })}</span>
-          ) : (
-            <button type="button" className="q-w" onClick={onMakePublic}>
-              {t('Make public')}
-            </button>
-          ))}
-        <button type="button" className="q-w" onClick={onRemove}>
-          {t('Remove')}
+    <SettingChip
+      name={name}
+      onRemove={onRemove}
+      extra={
+        <button
+          type="button"
+          className="s-remove"
+          data-on={isPublic}
+          aria-pressed={isPublic}
+          aria-label={`${label}: ${name}`}
+          title={label}
+          disabled={isPublic}
+          onClick={onMakePublic}
+        >
+          {isPublic ? <IconGlobe /> : <IconLock />}
         </button>
-      </div>
-    </div>
+      }
+    >
+      {name}
+    </SettingChip>
   )
 }
 
@@ -400,19 +423,21 @@ function MutedWordsTab() {
     <MutedList
       intro={t('Muted words are private on Halo by default.')}
       placeholder={t('Add muted word...')}
+      icon={IconMute}
       empty={mutedWords.length === 0 && t('No muted words')}
       onAdd={addMutedWord}
     >
-      {mutedWords.map((word) => (
-        <MutedLine
-          key={word}
-          isPublic={isMutedWordPublic(word)}
-          onMakePublic={() => makeMutedWordPublic(word)}
-          onRemove={() => removeMutedWord(word)}
-        >
-          {word}
-        </MutedLine>
-      ))}
+      <div className="s-chips">
+        {mutedWords.map((word) => (
+          <MutedChip
+            key={word}
+            name={word}
+            isPublic={isMutedWordPublic(word)}
+            onMakePublic={() => makeMutedWordPublic(word)}
+            onRemove={() => removeMutedWord(word)}
+          />
+        ))}
+      </div>
     </MutedList>
   )
 }
@@ -427,19 +452,21 @@ function MutedHashtagsTab() {
     <MutedList
       intro={t('Muted hashtags are private on Halo by default.')}
       placeholder={t('Add a hashtag', { defaultValue: 'Add a hashtag' })}
+      icon={IconHashtag}
       empty={mutedTags.length === 0 && t('No muted hashtags')}
       onAdd={addMutedTag}
     >
-      {mutedTags.map((tag) => (
-        <MutedLine
-          key={tag}
-          isPublic={isMutedTagPublic(tag)}
-          onMakePublic={() => makeMutedTagPublic(tag)}
-          onRemove={() => removeMutedTag(tag)}
-        >
-          #{tag}
-        </MutedLine>
-      ))}
+      <div className="s-chips">
+        {mutedTags.map((tag) => (
+          <MutedChip
+            key={tag}
+            name={`#${tag}`}
+            isPublic={isMutedTagPublic(tag)}
+            onMakePublic={() => makeMutedTagPublic(tag)}
+            onRemove={() => removeMutedTag(tag)}
+          />
+        ))}
+      </div>
     </MutedList>
   )
 }
@@ -452,6 +479,7 @@ function MutedThreadsTab() {
   return (
     <MutedList
       placeholder={t('Add muted thread (event ID or note...)...')}
+      icon={IconBubble3}
       empty={mutedThreads.length === 0 && t('No muted threads')}
       onAdd={addMutedThread}
     >
@@ -466,10 +494,11 @@ function MutedThreadItem({ eventId, onRemove }: { eventId: string; onRemove: () 
   const { event } = useFetchEvent(eventId)
 
   return (
-    <MutedLine onRemove={onRemove}>
+    <div className="q-line">
       <span className="line-clamp-2">
         {event?.content ? event.content.replace(/\n/g, ' ').trim() : eventId}
       </span>
-    </MutedLine>
+      <RemoveButton onClick={onRemove} />
+    </div>
   )
 }

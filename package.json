@@ -12,7 +12,7 @@
   },
   "homepage": "https://github.com/karnagebitcoin/halo",
   "scripts": {
-    "favicons:generate": "tsx ./scripts/generate-favicons.ts",
+    "brand:generate": "tsx ./scripts/generate-brand.ts",
     "icons:generate": "node ./scripts/generate-central-icon-assets.mjs",
     "predev": "npm run icons:generate",
     "prebuild": "npm run icons:generate",
@@ -97,6 +97,7 @@
     "path-to-regexp": "^8.2.0",
     "qr-code-styling": "^1.9.2",
     "qr-scanner": "^1.4.2",
+    "qrcode-generator": "^1.4.4",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-i18next": "^15.2.0",

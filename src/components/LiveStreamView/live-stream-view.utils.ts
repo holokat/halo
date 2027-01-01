@@ -2,8 +2,16 @@ import { BIG_RELAY_URLS } from '@/constants'
 import { normalizeUrl } from '@/lib/url'
 import { Event as NostrEvent, nip19 } from 'nostr-tools'
 
-export const DEFAULT_LIVE_RELAYS = ['wss://relay.damus.io/', 'wss://nos.lol/', 'wss://relay.nostr.band/']
-export const FAST_LIVE_RELAYS = ['wss://relay.snort.social/', 'wss://relay.primal.net/', 'wss://nostr.wine/']
+export const DEFAULT_LIVE_RELAYS = [
+  'wss://relay.damus.io/',
+  'wss://nos.lol/',
+  'wss://relay.ditto.pub/'
+]
+export const FAST_LIVE_RELAYS = [
+  'wss://relay.snort.social/',
+  'wss://relay.primal.net/',
+  'wss://nostr.wine/'
+]
 export const LIVE_STREAM_LOADING_TIMEOUT = 15_000
 
 export type DecodedLiveAddress = {
@@ -58,7 +66,10 @@ export function getStreamRelays(decoded: DecodedLiveAddress): string[] {
   return Array.from(new Set(normalized))
 }
 
-export function getPrimaryStreamRelays(decoded: DecodedLiveAddress, initialEvent?: NostrEvent): string[] {
+export function getPrimaryStreamRelays(
+  decoded: DecodedLiveAddress,
+  initialEvent?: NostrEvent
+): string[] {
   const eventRelayHints = initialEvent?.tags.find((tag) => tag[0] === 'relays')?.slice(1) ?? []
   const relayCandidates = [
     ...eventRelayHints,

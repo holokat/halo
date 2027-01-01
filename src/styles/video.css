@@ -1,0 +1,401 @@
+/* A video and its controls. Everything on top of the picture is flat, and leaves while you watch. */
+.v {
+  --v-dark: rgb(18 18 18 / 0.86);
+  --v-ink: #f5f5f4;
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #0e0e0e;
+  color: var(--v-ink);
+  container-type: inline-size;
+  isolation: isolate;
+  outline: none;
+}
+/* Measuring a container needs a width that does not come from what is inside it. */
+.v:not([data-small='true']) {
+  width: 100%;
+}
+.v > video {
+  display: block;
+  width: 100%;
+  border: 0;
+  object-fit: contain;
+}
+.v[data-small='true'] {
+  border-radius: 12px;
+}
+.v[data-full='true'] {
+  display: grid;
+  border-radius: 0;
+  background: #000;
+}
+.v[data-full='true'] > video {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+}
+.v[data-playing='true'][data-shown='false'] {
+  cursor: none;
+}
+.v button {
+  display: grid;
+  place-items: center;
+  color: inherit;
+}
+
+/* The whole picture is the play button. */
+.v-press {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  cursor: inherit;
+  touch-action: manipulation;
+}
+.v-halo {
+  display: grid;
+  place-items: center;
+  width: 92px;
+  height: 92px;
+  border: 11px solid var(--v-ink);
+  border-radius: 50%;
+  background: var(--v-dark);
+  transition:
+    transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1),
+    border-width 0.35s cubic-bezier(0.2, 0.75, 0.2, 1),
+    border-color 0.25s,
+    opacity 0.3s;
+}
+.v-halo svg {
+  width: 30px;
+  height: 30px;
+}
+.v-press:hover .v-halo {
+  border-color: var(--pencil);
+  border-width: 15px;
+  transform: scale(1.06);
+}
+.v-press:active .v-halo {
+  transform: scale(0.94);
+}
+/* Once it plays, the halo opens out of the way like a ring in water. */
+.v-halo[data-gone='true'],
+.v-press:hover .v-halo[data-gone='true'] {
+  opacity: 0;
+  border-width: 1px;
+  transform: scale(1.7);
+}
+.v[data-small='true'] .v-halo {
+  width: 38px;
+  height: 38px;
+  border-width: 5px;
+}
+.v[data-small='true'] .v-halo svg {
+  width: 13px;
+  height: 13px;
+}
+.v-wait {
+  width: 80px;
+  height: 80px;
+  animation: v-turn 0.9s linear infinite;
+}
+.v-wait circle {
+  fill: none;
+  stroke: var(--v-ink);
+  stroke-width: 11;
+  stroke-linecap: round;
+  stroke-dasharray: 62 208;
+}
+@keyframes v-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.v-skip {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  margin-top: -38px;
+  border-radius: 50%;
+  background: var(--v-dark);
+  font-size: 19px;
+  font-weight: 600;
+  pointer-events: none;
+  animation: v-skip 0.65s cubic-bezier(0.2, 0.75, 0.2, 1) both;
+}
+.v-skip[data-side='back'] {
+  left: 12%;
+}
+.v-skip[data-side='on'] {
+  right: 12%;
+}
+@keyframes v-skip {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  30% {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.1);
+  }
+}
+.v-length,
+.v-loud {
+  position: absolute;
+  z-index: 2;
+  right: 14px;
+  bottom: 14px;
+  border-radius: 12px;
+  background: var(--v-dark);
+}
+.v-length {
+  padding: 5px 11px;
+  font-size: 14px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.v .v-loud {
+  width: 44px;
+  height: 44px;
+  cursor: pointer;
+}
+.v-loud svg {
+  width: 21px;
+  height: 21px;
+}
+
+/* ------------------------------------------------------------------ the bar */
+.v-bar {
+  position: absolute;
+  inset: auto 12px 12px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 54px;
+  padding: 0 7px;
+  border-radius: 16px;
+  background: var(--v-dark);
+  direction: ltr;
+  cursor: default;
+  opacity: 0;
+  transform: translateY(14px);
+  transition:
+    opacity 0.22s,
+    transform 0.4s cubic-bezier(0.2, 0.75, 0.2, 1);
+  pointer-events: none;
+}
+.v[data-shown='true'] .v-bar {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+.v-bar button {
+  flex: none;
+  min-width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.v-bar button:is(:hover, :focus-visible) {
+  background: rgb(255 255 255 / 0.13);
+}
+.v-bar button:active {
+  transform: scale(0.88);
+}
+.v-bar svg {
+  width: 21px;
+  height: 21px;
+}
+.v-time,
+.v-speed {
+  font-size: 14px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.v-time {
+  padding-inline: 4px;
+}
+.v-total {
+  color: rgb(245 245 244 / 0.66);
+}
+.v-track-wrap {
+  flex: 1;
+  min-width: 40px;
+  padding-inline: 8px;
+}
+.v-track {
+  position: relative;
+  height: 40px;
+  cursor: pointer;
+  outline: none;
+  touch-action: none;
+}
+/* What is left, what is ready, and what you have seen. */
+.v-track::before,
+.v-track::after,
+.v-track > i::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  height: 6px;
+  margin-top: -3px;
+  border-radius: 3px;
+  transition:
+    height 0.2s,
+    margin 0.2s;
+}
+.v-track::before {
+  width: 100%;
+  background: rgb(255 255 255 / 0.2);
+}
+.v-track > i::before {
+  width: calc(var(--loaded) * 100%);
+  background: rgb(255 255 255 / 0.2);
+}
+.v-track::after {
+  width: calc(var(--to) * 100%);
+  background: var(--pencil);
+}
+.v-sound .v-track::after {
+  background: var(--v-ink);
+}
+.v-track-wrap .v-track:not([data-drag='true'])::after {
+  width: calc(var(--at, var(--to)) * 100%);
+}
+.v-track:is(:hover, [data-drag='true'], :focus-visible)::before,
+.v-track:is(:hover, [data-drag='true'], :focus-visible)::after,
+.v-track:is(:hover, [data-drag='true'], :focus-visible) > i::before {
+  height: 10px;
+  margin-top: -5px;
+  border-radius: 5px;
+}
+/* The handle is the logo's ring. */
+.v-track > i::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: calc(var(--to) * 100%);
+  z-index: 1;
+  width: 20px;
+  height: 20px;
+  margin: -10px 0 0 -10px;
+  border: 5px solid var(--v-ink);
+  border-radius: 50%;
+  background: #121212;
+  transform: scale(0);
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.v-track-wrap .v-track:not([data-drag='true']) > i::after {
+  left: calc(var(--at, var(--to)) * 100%);
+}
+.v-track:is(:hover, :focus-visible) > i::after {
+  transform: none;
+}
+.v-track[data-drag='true'] > i::after {
+  transform: scale(1.25);
+}
+.v-track > span {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: calc(var(--hover) * 100%);
+  padding: 4px 10px;
+  border-radius: 10px;
+  background: var(--v-ink);
+  color: #121212;
+  font-size: 13.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.v-sound {
+  display: flex;
+  align-items: center;
+}
+.v-sound > div {
+  width: 0;
+  opacity: 0;
+  overflow: clip;
+  overflow-clip-margin: 12px;
+  transition:
+    width 0.3s cubic-bezier(0.2, 0.75, 0.2, 1),
+    margin 0.3s,
+    opacity 0.2s;
+}
+.v-sound:is(:hover, :focus-within) > div {
+  width: 76px;
+  margin-inline: 8px 14px;
+  opacity: 1;
+}
+.v-thread {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 2;
+  height: 4px;
+  background: var(--pencil);
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+/* A narrow picture keeps the controls that matter. */
+@container (max-width: 480px) {
+  .v-bar {
+    inset: auto 8px 8px;
+  }
+  .v-speed.v-speed,
+  .v-float.v-float {
+    display: none;
+  }
+}
+@container (max-width: 420px) {
+  .v-total,
+  .v-sound > div {
+    display: none;
+  }
+  .v-halo {
+    width: 76px;
+    height: 76px;
+    border-width: 9px;
+  }
+}
+@container (max-width: 250px) {
+  .v-time,
+  .v-track-wrap {
+    display: none;
+  }
+  .v-bar {
+    justify-content: space-between;
+  }
+}
+@media (hover: none) {
+  .v-sound > div {
+    display: none;
+  }
+  .v-track > i::after {
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .v *,
+  .v *::before,
+  .v *::after {
+    animation-duration: 1.5s !important;
+    transition: none !important;
+  }
+}

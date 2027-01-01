@@ -1,3 +1,4 @@
+import { onAskedForLatest } from '@/lib/joy'
 import NoteCard, { NoteCardLoadingSkeleton } from '@/components/NoteCard'
 import { BIG_RELAY_URLS } from '@/constants'
 import { useTrendingSpamCheck } from '@/hooks/useTrendingSpamCheck'
@@ -134,6 +135,16 @@ export default function TrendingNotes({ showHeader = true }: { showHeader?: bool
       window.clearTimeout(retryTimer)
     }
   }, [attempt])
+
+  useEffect(
+    () =>
+      onAskedForLatest(() => {
+        if (!listRef.current?.getClientRects().length) return
+        ;(listRef.current.closest('.q-scroll') ?? window).scrollTo({ top: 0, behavior: 'smooth' })
+        setAttempt((count) => count + 1)
+      }),
+    []
+  )
 
   // Keep the original ranked cache so changing the filter also works offline.
   useEffect(() => {

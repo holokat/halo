@@ -7,24 +7,34 @@ const DEFAULT_CONNECTION_TIMEOUT = 5_000
 const CLEANUP_THRESHOLD = 15
 const CLEANUP_INTERVAL = 30_000
 const IDLE_TIMEOUT = 10_000
+/** A relay that can't be reached is left alone this long, then twice as long each time. */
+const FIRST_REST = 15_000
+const LONGEST_REST = 5 * 60_000
 
 export class SmartPool extends SimplePool {
   private relayIdleTracker = new Map<string, number>()
+  private resting = new Map<string, { until: number; failures: number }>()
 
   constructor() {
     super({ enablePing: true })
     this.verifyEvent = verifyEvent
     void loadFastVerify()
+    globalThis.addEventListener?.('online', () => this.resting.clear())
 
     // Keep relay count bounded on long sessions.
     const cleanupInterval = setInterval(() => this.cleanIdleRelays(), CLEANUP_INTERVAL)
     cleanupInterval.unref?.()
   }
 
-  ensureRelay(url: string): Promise<AbstractRelay> {
+  async ensureRelay(url: string): Promise<AbstractRelay> {
     const connectionUrl = normalizeRelayConnectionUrl(url)
     if (!connectionUrl) {
-      return Promise.reject(new Error('Invalid relay URL'))
+      throw new Error('Invalid relay URL')
+    }
+
+    const startedAt = Date.now()
+    if (startedAt < (this.resting.get(connectionUrl)?.until ?? 0)) {
+      throw new Error('This relay can’t be reached right now')
     }
 
     if (
@@ -34,7 +44,31 @@ export class SmartPool extends SimplePool {
       this.cleanIdleRelays()
     }
     this.relayIdleTracker.set(connectionUrl, Date.now())
-    return super.ensureRelay(connectionUrl, { connectionTimeout: DEFAULT_CONNECTION_TIMEOUT })
+    try {
+      const relay = await super.ensureRelay(connectionUrl, {
+        connectionTimeout: DEFAULT_CONNECTION_TIMEOUT
+      })
+      this.resting.delete(connectionUrl)
+      return relay
+    } catch (error) {
+      const last = this.resting.get(connectionUrl)
+      // Everybody who waited for the same attempt fails together, and that counts once.
+      if (!last || last.until <= startedAt) {
+        const failures = (last?.failures ?? 0) + 1
+        const rest = Math.min(FIRST_REST * 2 ** (failures - 1), LONGEST_REST)
+        this.resting.set(connectionUrl, { until: Date.now() + rest, failures })
+      }
+      throw error
+    }
+  }
+
+  /** Tries these relays again right away, when somebody is waiting for exactly them. */
+  wake(urls: string[]) {
+    for (const url of urls) {
+      const connectionUrl = normalizeRelayConnectionUrl(url)
+      const rest = connectionUrl && this.resting.get(connectionUrl)
+      if (rest) rest.until = 0
+    }
   }
 
   close(relayUrls: string[]) {

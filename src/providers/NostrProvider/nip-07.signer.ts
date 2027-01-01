@@ -1,12 +1,16 @@
+import i18n from '@/i18n'
 import { ISigner, TDraftEvent, TNip07 } from '@/types'
 
 export class Nip07Signer implements ISigner {
   private signer: TNip07 | undefined
   private pubkey: string | null = null
 
-  async init() {
+  /** `owner` is the account Halo shows. The extension may have moved to another one since. */
+  constructor(private owner?: string) {}
+
+  async init(waitMs = 5000) {
     const checkInterval = 100
-    const maxAttempts = 50
+    const maxAttempts = Math.ceil(waitMs / checkInterval)
 
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
       if (window.nostr) {
@@ -35,7 +39,17 @@ export class Nip07Signer implements ISigner {
     if (!this.signer) {
       throw new Error('Should call init() first')
     }
-    return await this.signer.signEvent(draftEvent)
+    const event = await this.signer.signEvent(draftEvent)
+    // Publishing it would show a note under the wrong name, and that two accounts belong together.
+    const owner = this.owner ?? this.pubkey
+    if (owner && event.pubkey !== owner) {
+      throw new Error(
+        i18n.t('Your extension is on another account', {
+          defaultValue: 'Your extension is on another account'
+        })
+      )
+    }
+    return event
   }
 
   supportsNip44() {

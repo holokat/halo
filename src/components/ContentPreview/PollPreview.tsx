@@ -11,8 +11,7 @@ export default function PollPreview({ event, className }: { event: Event; classN
 
   return (
     <div className={cn('pointer-events-none', className)}>
-      [{t('Poll')}]{' '}
-      <Content content={event.content} emojiInfos={emojiInfos} className="italic pe-0.5" />
+      [{t('Poll')}] <Content content={event.content} event={event} emojiInfos={emojiInfos} />
     </div>
   )
 }

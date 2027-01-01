@@ -1,3 +1,6 @@
+import '@/styles/video.css'
+import { IconPlay } from '@central-icons-react/round-filled-radius-2-stroke-1.5/IconPlay'
+import { getYoutubeId } from '@/lib/media-kind'
 import { cn } from '@/lib/utils'
 import { MEDIA_STYLE } from '@/constants'
 import { useContentPolicy } from '@/providers/ContentPolicyProvider'
@@ -196,7 +199,7 @@ export default function YoutubeEmbeddedPlayer({
       ) : (
         <button
           type="button"
-          className="q-video-start"
+          className="q-video-start v-press"
           aria-label={t('Play YouTube video', { defaultValue: 'Play YouTube video' })}
           onPointerEnter={warmUpPlayer}
           onClick={(e) => {
@@ -210,7 +213,9 @@ export default function YoutubeEmbeddedPlayer({
             loading="lazy"
             decoding="async"
           />
-          <span>{t('Play', { defaultValue: 'Play' })}</span>
+          <span className="v-halo">
+            <IconPlay />
+          </span>
         </button>
       )}
     </div>
@@ -228,22 +233,5 @@ function warmUpPlayer() {
 }
 
 function parseYoutubeUrl(url: string) {
-  const patterns = [
-    /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([^&\n?#]+)/,
-    /youtube\.com\/watch\?.*v=([^&\n?#]+)/,
-    /youtube\.com\/shorts\/([^&\n?#]+)/,
-    /youtube\.com\/live\/([^&\n?#]+)/
-  ]
-
-  let videoId: string | null = null
-  let isShort = false
-  for (const [index, pattern] of patterns.entries()) {
-    const match = url.match(pattern)
-    if (match) {
-      videoId = match[1].trim()
-      isShort = index === 2 // Check if it's a short video
-      break
-    }
-  }
-  return { videoId, isShort }
+  return { videoId: getYoutubeId(url), isShort: /youtube\.com\/shorts\//.test(url) }
 }

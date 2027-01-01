@@ -82,6 +82,10 @@ export function getImetaInfoFromImetaTag(tag: string[], pubkey?: string): TImeta
       imeta.dim = { width, height }
     }
   }
+  const poster = tag.find((item) => /^(image|thumb) https?:/.test(item))?.replace(/^\w+ /, '')
+  if (poster) {
+    imeta.poster = poster
+  }
   const gifLoopItem = tag.find((item) => {
     const value = item.trim().toLowerCase()
     return (

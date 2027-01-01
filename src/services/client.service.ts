@@ -1,4 +1,9 @@
-import { DEFAULT_READ_RELAY_URLS, BIG_RELAY_URLS, ExtendedKind } from '@/constants'
+import {
+  ARCHIVE_RELAY_URLS,
+  DEFAULT_READ_RELAY_URLS,
+  BIG_RELAY_URLS,
+  ExtendedKind
+} from '@/constants'
 import { filterExpiredEvents, isEventExpired } from '@/lib/event-expiration'
 import {
   compareEvents,
@@ -319,6 +324,7 @@ class ClientService extends EventTarget {
   ) {
     const startedAt = getNowMs()
     const uniqueRelayUrls = Array.from(new Set(relayUrls))
+    this.pool.wake(uniqueRelayUrls)
     const requiredSuccessCount = Math.min(
       uniqueRelayUrls.length,
       Math.max(1, options.minSuccessCount ?? Math.ceil(uniqueRelayUrls.length / 3))
@@ -346,6 +352,12 @@ class ClientService extends EventTarget {
             return
           }
           isSettled = true
+          // Relays that are down can't be counted on. What the others took is out in the world.
+          if (successCount >= Math.max(1, options.minSuccessCount ?? 1)) {
+            this.emitNewEvent(event)
+            resolve()
+            return
+          }
           console.warn('[PostPublish]', 'publish failed', {
             eventId: event.id,
             relayCount: uniqueRelayUrls.length,
@@ -2000,17 +2012,26 @@ class ClientService extends EventTarget {
   /** =========== Replaceable event =========== */
 
   /** The newest copy of one of the reader's own lists, for changing and publishing again. */
-  async findOwnList(pubkey: string, kind: number, known: NEvent | null = null) {
+  async findOwnList(
+    pubkey: string,
+    kind: number,
+    known: NEvent | null = null,
+    { isRetry = false }: { isRetry?: boolean } = {}
+  ) {
     const stored = (await indexedDb.getReplaceableEvent(pubkey, kind)) ?? null
     const own = [stored, known].filter((event): event is NEvent => event?.pubkey === pubkey)
     const newestKnown = own.sort((a, b) => compareEvents(b, a))[0] ?? null
     const relayList = await this.fetchRelayList(pubkey).catch(() => null)
+    const home = this.normalizeRelayUrls(relayList?.write.slice(0, 8) ?? [])
+    const urls = Array.from(new Set([...home, ...BIG_RELAY_URLS, ...ARCHIVE_RELAY_URLS]))
+    if (isRetry) this.pool.wake(urls)
 
     const result = await findNewestList(
       this.pool,
-      (relayList?.write.slice(0, 8) ?? []).concat(BIG_RELAY_URLS),
+      urls,
       { authors: [pubkey], kinds: [kind], limit: 5 },
-      newestKnown
+      newestKnown,
+      home
     )
     if (result.event && result.event.id !== stored?.id) {
       await indexedDb.putReplaceableEvent(result.event)

@@ -32,9 +32,7 @@ export default function FavoriteRelaysSetting({
   return (
     <RelaySetsSettingComponentProvider>
       {!hideAutoSaveNotice && (
-        <p className="mt-6 text-muted-foreground">
-          {t('Changes in this section save automatically.')}
-        </p>
+        <p className="s-intro">{t('Changes in this section save automatically.')}</p>
       )}
 
       {!hideRelayList && (
@@ -46,9 +44,7 @@ export default function FavoriteRelaysSetting({
 
       {!hideRelaySets && (
         <SettingsSection title={t('Source groups')}>
-          <p className="mb-2 text-muted-foreground">
-            {t('Create reusable relay groups for different views.')}
-          </p>
+          <p className="s-intro">{t('Create reusable relay groups for different views.')}</p>
           <RelaySetList hideTitle />
           {!hideManualAdd && <AddNewRelaySet />}
         </SettingsSection>

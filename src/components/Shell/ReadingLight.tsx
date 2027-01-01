@@ -45,8 +45,11 @@ export default function ReadingLight({ onWrite }: { onWrite: () => void }) {
     const handleKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return
       if (isTyping(event.target) || document.querySelector('[role="dialog"]')) return
+      // In Notifications it is the row under the pointer, or the one the keyboard is on.
+      const row =
+        document.querySelector('.q-news:focus-within') ?? document.querySelector('.q-news:hover')
       const act = (name: string) =>
-        litNote()?.querySelector<HTMLButtonElement>(`[data-act="${name}"]`)?.click()
+        (row ?? litNote())?.querySelector<HTMLButtonElement>(`[data-act="${name}"]`)?.click()
 
       switch (event.key) {
         case 'j':

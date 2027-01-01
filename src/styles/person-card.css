@@ -1,0 +1,140 @@
+/* Somebody's card: their own colour, rising rings, and a halo that is theirs once you follow. */
+.pc {
+  width: 100%;
+  overflow: hidden;
+  border-radius: inherit;
+}
+.pc-art {
+  --x: 0;
+  --y: 0;
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 196px;
+  overflow: hidden;
+  background: #121212;
+  touch-action: none;
+}
+.pc-art > * {
+  grid-area: 1 / 1;
+}
+.pc-ring {
+  width: 134px;
+  height: 134px;
+  border: 22px solid color-mix(in srgb, var(--them) calc(58% - var(--i) * 15%), #121212);
+  border-radius: 50%;
+  transform: translate(
+      calc(var(--x) * (4 - var(--i)) * 11px),
+      calc((var(--i) + 1) * 26px + var(--y) * (4 - var(--i)) * 7px)
+    )
+    scale(calc(1.04 + var(--i) * 0.1));
+  transition: transform calc(0.35s + var(--i) * 0.12s) cubic-bezier(0.2, 0.7, 0.2, 1);
+  animation: pc-rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+@keyframes pc-rise {
+  from {
+    transform: translateY(150px);
+  }
+}
+.pc-photo {
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  background: #121212;
+  transform: translate(calc(var(--x) * 52px), calc(var(--y) * 32px));
+  transition: transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
+  animation: pc-photo 0.55s cubic-bezier(0.2, 1.2, 0.4, 1) backwards;
+}
+@keyframes pc-photo {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+}
+.pc-halo {
+  display: block;
+  width: 134px;
+  height: 134px;
+  border-radius: 50%;
+  cursor: grab;
+  translate: calc(var(--x) * 52px) calc(var(--y) * 32px);
+  transition:
+    transform 0.55s cubic-bezier(0.3, 1.45, 0.5, 1),
+    translate 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.pc-halo > i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 15px solid #f1f1ef;
+  border-radius: 50%;
+  transition:
+    border-color 0.3s,
+    border-width 0.3s;
+}
+.pc-halo[data-wears='false'] > i {
+  border-width: 24px;
+  animation: pc-float 2.4s ease-in-out infinite;
+}
+.pc-halo:hover > i {
+  border-color: var(--them);
+}
+.pc-halo[data-held='true'] {
+  cursor: grabbing;
+  transition: none;
+}
+.pc-halo[data-held='true'] > i {
+  border-color: var(--them);
+  animation: none;
+}
+.pc-halo[data-wears='true'] {
+  cursor: default;
+}
+.pc-halo[data-wears='true'] > i {
+  border-color: var(--them);
+}
+@keyframes pc-float {
+  50% {
+    transform: translateY(-16px);
+  }
+}
+/* Pointing at Follow shows what it will do. */
+.pc:has(.pc-words .q-act[aria-pressed='false']:hover) .pc-halo[data-wears='false'] > i {
+  border-color: var(--them);
+  transform: translate(-46px, 34px);
+  transition: transform 0.4s cubic-bezier(0.3, 1.45, 0.5, 1);
+  animation: none;
+}
+.pc-words {
+  padding: 18px 20px 20px;
+}
+.pc-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.pc-name {
+  min-width: 0;
+  font: 600 20px/1.25 var(--font-read);
+  letter-spacing: -0.015em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pc-about {
+  margin-top: 10px;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--soft);
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pc * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
