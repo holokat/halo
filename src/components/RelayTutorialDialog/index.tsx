@@ -1,20 +1,7 @@
-import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogTrigger
-} from '@/components/ui/dialog'
-import {
-  Drawer,
-  DrawerContent,
-  DrawerTrigger
-} from '@/components/ui/drawer'
-import { cn } from '@/lib/utils'
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { Drawer, DrawerContent, DrawerTitle, DrawerTrigger } from '@/components/ui/drawer'
 import { useNostr } from '@/providers/NostrProvider'
 import { useScreenSize } from '@/providers/ScreenSizeProvider'
-import { IconArrowLeft as ArrowLeft } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconArrowLeft'
-import { IconArrowRight as ArrowRight } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconArrowRight'
-import { IconCircleCheck as CheckCircle2 } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconCircleCheck'
 import { useState, type ReactNode } from 'react'
 
 type TRelayTutorialSlide = {
@@ -23,7 +10,6 @@ type TRelayTutorialSlide = {
   bullets: string[]
   imageSrc: string
   imageAlt: string
-  accentClassName: string
 }
 
 const RELAY_TUTORIAL_SLIDES: TRelayTutorialSlide[] = [
@@ -37,8 +23,7 @@ const RELAY_TUTORIAL_SLIDES: TRelayTutorialSlide[] = [
       'Different relays can feel very different because they carry different slices of the network.'
     ],
     imageSrc: '/tutorial/relays/relay-basics.webp',
-    imageAlt: 'Independent relay servers passing notes between users',
-    accentClassName: 'from-orange-500/20 via-orange-500/10 to-transparent'
+    imageAlt: 'Independent relay servers passing notes between users'
   },
   {
     title: 'Read relays shape what you see',
@@ -50,8 +35,7 @@ const RELAY_TUTORIAL_SLIDES: TRelayTutorialSlide[] = [
       'Too many read relays create extra connections and usually make the app slower.'
     ],
     imageSrc: '/tutorial/relays/read-relays.webp',
-    imageAlt: 'Client reading notes from two strong relays into a fast feed',
-    accentClassName: 'from-sky-500/20 via-cyan-500/10 to-transparent'
+    imageAlt: 'Client reading notes from two strong relays into a fast feed'
   },
   {
     title: 'Write relays are where you publish',
@@ -63,8 +47,7 @@ const RELAY_TUTORIAL_SLIDES: TRelayTutorialSlide[] = [
       'Adding write relays can help your notes spread farther without slowing the app as much.'
     ],
     imageSrc: '/tutorial/relays/publish-relays.webp',
-    imageAlt: 'Publishing one note outward to multiple relay servers',
-    accentClassName: 'from-violet-500/20 via-fuchsia-500/10 to-transparent'
+    imageAlt: 'Publishing one note outward to multiple relay servers'
   },
   {
     title: 'A fast Halo setup is simple',
@@ -76,8 +59,7 @@ const RELAY_TUTORIAL_SLIDES: TRelayTutorialSlide[] = [
       'Simple mode is the right default for most people. Advanced mode is there when you want to tune things yourself.'
     ],
     imageSrc: '/tutorial/relays/fast-setup.webp',
-    imageAlt: 'Fast relay setup with two read relays and several publish relays',
-    accentClassName: 'from-emerald-500/20 via-emerald-500/10 to-transparent'
+    imageAlt: 'Fast relay setup with two read relays and several publish relays'
   }
 ]
 
@@ -91,83 +73,29 @@ function RelayTutorialStep({
   publishRelayCount: number
 }) {
   const showRelaySummary = slide.title === 'A fast Halo setup is simple'
-  const isReadHealthy = readRelayCount > 0 && readRelayCount <= 2
-  const isPublishHealthy = publishRelayCount > 0 && publishRelayCount <= 3
-  const readStatus = readRelayCount === 0 ? 'Add 1 or 2' : isReadHealthy ? 'Good shape' : 'Needs trimming'
-  const publishStatus = publishRelayCount === 0 ? 'Add 1 or 2' : isPublishHealthy ? 'Good shape' : 'Could trim'
 
   return (
-    <div className="space-y-4">
-      <div className="grid gap-4 lg:grid-cols-[1.05fr_0.95fr] lg:items-center">
-        <div className="flex h-full flex-col justify-center space-y-3 lg:pr-2">
-          <div className="space-y-1.5">
-            <h3 className="text-lg font-semibold leading-tight text-foreground sm:text-xl">{slide.title}</h3>
-            <p className="text-sm leading-5 text-zinc-200/90">{slide.description}</p>
-          </div>
-          <div className="space-y-2.5">
-            {slide.bullets.map((bullet) => (
-              <div key={bullet} className="flex items-start gap-3 text-sm leading-5 text-zinc-300">
-                <div className="mt-1.5 size-1.5 shrink-0 rounded-full bg-primary" />
-                <span>{bullet}</span>
-              </div>
-            ))}
-          </div>
-          {showRelaySummary ? (
-            <div className="grid grid-cols-2 gap-2 pt-1">
-              <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-3 py-2.5">
-                <div className="text-[11px] uppercase tracking-[0.16em] text-zinc-400">Read</div>
-                <div className="mt-1 flex items-baseline gap-2">
-                  <span className="text-lg font-semibold text-foreground">{readRelayCount}</span>
-                  <span
-                    className={cn(
-                      'inline-flex items-center gap-1 text-xs',
-                      isReadHealthy ? 'text-emerald-300' : 'text-zinc-300'
-                    )}
-                  >
-                    {isReadHealthy ? <CheckCircle2 className="size-3.5" /> : null}
-                    {readStatus}
-                  </span>
-                </div>
-              </div>
-              <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-3 py-2.5">
-                <div className="text-[11px] uppercase tracking-[0.16em] text-zinc-400">Publish</div>
-                <div className="mt-1 flex items-baseline gap-2">
-                  <span className="text-lg font-semibold text-foreground">{publishRelayCount}</span>
-                  <span
-                    className={cn(
-                      'inline-flex items-center gap-1 text-xs',
-                      isPublishHealthy ? 'text-emerald-300' : 'text-zinc-300'
-                    )}
-                  >
-                    {isPublishHealthy ? <CheckCircle2 className="size-3.5" /> : null}
-                    {publishStatus}
-                  </span>
-                </div>
-              </div>
-            </div>
-          ) : null}
-        </div>
-
-        <div
-          className={cn(
-            'relative overflow-hidden rounded-[1.5rem] border border-white/10 bg-black/40 p-4',
-            'min-h-[200px] lg:min-h-[240px]',
-            'bg-[linear-gradient(180deg,rgba(255,255,255,0.03),transparent_45%)]'
-          )}
-        >
-          <div className={cn('absolute inset-0 bg-gradient-to-br', slide.accentClassName)} />
-          <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:24px_24px] opacity-30" />
-          <div className="relative h-full overflow-hidden rounded-[1.1rem] border border-white/10">
-            <img
-              src={slide.imageSrc}
-              alt={slide.imageAlt}
-              className="h-full min-h-[200px] w-full object-cover"
-              loading="lazy"
-              decoding="async"
-            />
-          </div>
-        </div>
-      </div>
+    <div>
+      <img
+        src={slide.imageSrc}
+        alt={slide.imageAlt}
+        className="aspect-[2/1] w-full rounded-lg object-cover"
+        loading="lazy"
+        decoding="async"
+      />
+      <h2 className="q-title-sm mt-6">{slide.title}</h2>
+      <p className="qr mt-2">{slide.description}</p>
+      <ul className="mt-4 grid list-disc gap-2 ps-5 text-muted-foreground">
+        {slide.bullets.map((bullet) => (
+          <li key={bullet}>{bullet}</li>
+        ))}
+      </ul>
+      {showRelaySummary && (
+        <p className="mt-4">
+          You read from {readRelayCount} and post to {publishRelayCount}.
+          {readRelayCount > 2 && ' Reading from one or two would be faster.'}
+        </p>
+      )}
     </div>
   )
 }
@@ -191,48 +119,26 @@ function RelayTutorialDialogContent({ onClose }: { onClose: () => void }) {
   )
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-8">
       {stepContent}
 
-      <div className="flex items-center justify-center gap-1.5">
-        {Array.from({ length: slides.length }, (_, stepIndex) => (
-          <div
-            key={stepIndex}
-            className={cn(
-              'h-1.5 rounded-full transition-all',
-              stepIndex === step ? 'w-7 bg-primary' : 'w-1.5 bg-white/15'
-            )}
-          />
-        ))}
-      </div>
-
-      <div className="flex items-center justify-between gap-3 border-t border-white/10 pt-3">
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => setStep((current) => Math.max(0, current - 1))}
-          disabled={isFirstStep}
-          className="rounded-full"
-        >
-          <ArrowLeft />
-          Back
-        </Button>
-
-        <div className="flex items-center gap-2">
-          {!isLastStep ? (
-            <Button
-              type="button"
-              onClick={() => setStep((current) => Math.min(slides.length - 1, current + 1))}
-              className="rounded-full"
-            >
-              Next
-              <ArrowRight />
-            </Button>
-          ) : (
-            <Button type="button" onClick={onClose} className="rounded-full">
-              Done
-            </Button>
+      <div className="flex items-center justify-between gap-6">
+        <span className="text-muted-foreground">
+          {step + 1} of {slides.length}
+        </span>
+        <div className="q-row mt-0">
+          {!isFirstStep && (
+            <button type="button" className="q-w" onClick={() => setStep(step - 1)}>
+              Back
+            </button>
           )}
+          <button
+            type="button"
+            className="q-act"
+            onClick={() => (isLastStep ? onClose() : setStep(step + 1))}
+          >
+            {isLastStep ? 'Done' : 'Next'}
+          </button>
         </div>
       </div>
     </div>
@@ -247,7 +153,8 @@ export default function RelayTutorialDialog({ children }: { children: ReactNode 
     return (
       <Drawer open={open} onOpenChange={setOpen}>
         <DrawerTrigger asChild>{children}</DrawerTrigger>
-        <DrawerContent className="max-h-[92vh] bg-zinc-950 px-0 pb-0">
+        <DrawerContent className="max-h-[92vh] px-0 pb-0">
+          <DrawerTitle className="sr-only">About relays</DrawerTitle>
           <div className="overflow-y-auto px-5 py-4">
             <RelayTutorialDialogContent onClose={() => setOpen(false)} />
           </div>
@@ -259,7 +166,8 @@ export default function RelayTutorialDialog({ children }: { children: ReactNode 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{children}</DialogTrigger>
-      <DialogContent className="max-w-4xl border-white/10 bg-zinc-950 p-0 text-foreground">
+      <DialogContent className="max-h-[90vh] max-w-2xl overflow-auto p-0">
+        <DialogTitle className="sr-only">About relays</DialogTitle>
         <div className="px-6 py-5">
           <RelayTutorialDialogContent onClose={() => setOpen(false)} />
         </div>

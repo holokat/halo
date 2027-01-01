@@ -2,7 +2,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
 import { useFetchProfile } from '@/hooks'
 import { toProfile } from '@/lib/link'
-import { generateImageByPubkey, isValidPubkey, userIdToPubkey } from '@/lib/pubkey'
+import { formatPubkey, generateImageByPubkey, isValidPubkey, userIdToPubkey } from '@/lib/pubkey'
 import { cn } from '@/lib/utils'
 import { SecondaryPageLink } from '@/PageManager'
 import { useMemo } from 'react'
@@ -73,9 +73,9 @@ export default function UserAvatar({
 
   const avatarElement = (
     <Avatar className={cn('shrink-0', UserAvatarSizeCnMap[size], className)}>
-      <AvatarImage src={effectiveAvatar} className="object-cover object-center" />
+      <AvatarImage src={effectiveAvatar} alt="" className="object-cover object-center" />
       <AvatarFallback>
-        <img src={defaultAvatar} alt={pubkey} />
+        <img src={defaultAvatar} alt="" />
       </AvatarFallback>
     </Avatar>
   )
@@ -104,7 +104,13 @@ export default function UserAvatar({
   return (
     <HoverCard>
       <HoverCardTrigger>
-        <SecondaryPageLink to={toProfile(pubkey)} onClick={(e) => e.stopPropagation()}>
+        <SecondaryPageLink
+          to={toProfile(pubkey)}
+          // The name beside it is the same link, so the keyboard needs only one of them.
+          tabIndex={-1}
+          aria-label={profile?.username ?? formatPubkey(pubkey)}
+          onClick={(e) => e.stopPropagation()}
+        >
           {avatarElement}
         </SecondaryPageLink>
       </HoverCardTrigger>
@@ -143,9 +149,9 @@ export function SimpleUserAvatar({
 
   return (
     <Avatar className={cn('shrink-0', UserAvatarSizeCnMap[size], className)} onClick={onClick}>
-      <AvatarImage src={effectiveAvatar} className="object-cover object-center" />
+      <AvatarImage src={effectiveAvatar} alt="" className="object-cover object-center" />
       <AvatarFallback>
-        <img src={defaultAvatar} alt={pubkey} />
+        <img src={defaultAvatar} alt="" />
       </AvatarFallback>
     </Avatar>
   )

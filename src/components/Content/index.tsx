@@ -16,7 +16,7 @@ import { cn } from '@/lib/utils'
 import mediaUpload from '@/services/media-upload.service'
 import { TImetaInfo } from '@/types'
 import { Event } from 'nostr-tools'
-import { useMemo, useState } from 'react'
+import { Fragment, ReactNode, useMemo, useState } from 'react'
 import {
   EmbeddedHashtag,
   EmbeddedMention,
@@ -31,23 +31,51 @@ import MediaPlayer from '../MediaPlayer'
 import RelayPreview from '../RelayPreview'
 import WebPreview from '../WebPreview'
 import YoutubeEmbeddedPlayer from '../YoutubeEmbeddedPlayer'
+import { useCollapseLongNotes } from '@/providers/CollapseLongNotesProvider'
 import { useTextOnlyMode } from '@/providers/TextOnlyModeProvider'
 import { useTranslation } from 'react-i18next'
+
+const LONG = 460
+const FIRST_PART = 320
+/** Names, tags and emoji take room too, and a new line takes most of one. */
+const INLINE_LENGTH = 10
+const LINE_LENGTH = 45
+const roomTaken = (text: string) => text.length + (text.split('\n').length - 1) * LINE_LENGTH
+const BLOCKS = new Set(['image', 'images', 'media', 'event', 'youtube'])
+
+/** Cuts a long text at a word, for notes that continue. */
+function firstPart(text: string, length: number) {
+  if (roomTaken(text) <= length) return text
+  let end = 0
+  for (let taken = 0; end < text.length && taken < length; end++) {
+    taken += text[end] === '\n' ? LINE_LENGTH + 1 : 1
+  }
+  const cut = text.slice(0, end)
+  return `${cut.slice(0, Math.max(cut.search(/\s\S*$/), cut.length * 0.7)).trimEnd()}…`
+}
 
 export default function Content({
   event,
   content,
   className,
   mustLoadMedia,
-  compactMedia = false
+  compactMedia = false,
+  clip = false,
+  stroke
 }: {
   event?: Event
   content?: string
   className?: string
   mustLoadMedia?: boolean
   compactMedia?: boolean
+  /** Show only the beginning of a long note, with a way to carry on. */
+  clip?: boolean
+  /** The pencil line drawn beside the words of a note you like. */
+  stroke?: ReactNode
 }) {
   const { textOnlyMode } = useTextOnlyMode()
+  const { collapseLongNotes } = useCollapseLongNotes()
+  const [full, setFull] = useState(false)
   const [loadedMedia, setLoadedMedia] = useState<Set<string>>(new Set())
   const { t } = useTranslation()
 
@@ -168,183 +196,258 @@ export default function Content({
   }
 
   let imageIndex = 0
-  return (
-    <div
-      className={cn(
-        'min-w-0 max-w-full whitespace-pre-wrap break-words [overflow-wrap:anywhere] [word-break:break-word]',
-        className
-      )}
-    >
-      {nodes.map((node, index) => {
-        if (node.type === 'text') {
-          return node.data
-        }
-        if (node.type === 'image' || node.type === 'images') {
-          const start = imageIndex
-          const end = imageIndex + (Array.isArray(node.data) ? node.data.length : 1)
-          imageIndex = end
+  const renderNode = (node: (typeof nodes)[number], index: number): ReactNode => {
+    if (node.type === 'image' || node.type === 'images') {
+      const start = imageIndex
+      const end = imageIndex + (Array.isArray(node.data) ? node.data.length : 1)
+      imageIndex = end
 
-          if (textOnlyMode) {
-            const urls = Array.isArray(node.data) ? node.data : [node.data]
-            return urls.map((url, i) => {
-              const isLoaded = loadedMedia.has(url)
-              if (isLoaded) {
-                const singleImageIndex = allImages.findIndex((img) => img.url === url)
-                if (singleImageIndex >= 0) {
-                  return (
-                    <ImageGallery
-                      className="mt-2"
-                      key={`${index}-${i}`}
-                      images={[allImages[singleImageIndex]]}
-                      start={0}
-                      end={1}
-                      mustLoad
-                      compactMedia={compactMedia}
-                      isSingleMedia={totalMediaCount <= 2}
-                    />
-                  )
-                }
-              }
+      if (textOnlyMode) {
+        const urls = Array.isArray(node.data) ? node.data : [node.data]
+        return urls.map((url, i) => {
+          const isLoaded = loadedMedia.has(url)
+          if (isLoaded) {
+            const singleImageIndex = allImages.findIndex((img) => img.url === url)
+            if (singleImageIndex >= 0) {
               return (
-                <HiddenMediaChip
+                <ImageGallery
                   key={`${index}-${i}`}
-                  label="Image hidden"
-                  showLabel={t('Show', { defaultValue: 'Show' })}
-                  onShow={() => handleLoadMedia(url)}
-                />
-              )
-            })
-          }
-
-          return (
-            <ImageGallery
-              className="mt-2"
-              key={index}
-              images={allImages}
-              start={start}
-              end={end}
-              mustLoad={mustLoadMedia}
-              compactMedia={compactMedia}
-              isSingleMedia={totalMediaCount <= 2}
-            />
-          )
-        }
-        if (node.type === 'media') {
-          const localImetaTag = mediaUpload.getImetaTagByUrl(node.data)
-          const mediaInfo =
-            mediaInfoByUrl.get(node.data) ??
-            (localImetaTag ? getImetaInfoFromImetaTag(localImetaTag, event?.pubkey) : undefined)
-          if (textOnlyMode) {
-            const isLoaded = loadedMedia.has(node.data)
-            if (isLoaded) {
-              return (
-                <MediaPlayer
-                  className="mt-2"
-                  key={index}
-                  src={node.data}
-                  pubkey={event?.pubkey}
+                  images={[allImages[singleImageIndex]]}
+                  start={0}
+                  end={1}
                   mustLoad
                   compactMedia={compactMedia}
-                  isSingleMedia={totalMediaCount <= 2}
-                  isGifLike={!!mediaInfo?.gifLoop}
+                  event={event}
                 />
               )
             }
-            return (
-              <HiddenMediaChip
-                key={index}
-                label="Video hidden"
-                showLabel={t('Show', { defaultValue: 'Show' })}
-                onShow={() => handleLoadMedia(node.data)}
-              />
-            )
           }
           return (
+            <HiddenMediaChip
+              key={`${index}-${i}`}
+              label="Image hidden"
+              showLabel={t('Show', { defaultValue: 'Show' })}
+              onShow={() => handleLoadMedia(url)}
+            />
+          )
+        })
+      }
+
+      return (
+        <ImageGallery
+          key={index}
+          images={allImages}
+          start={start}
+          end={end}
+          mustLoad={mustLoadMedia}
+          compactMedia={compactMedia}
+          event={event}
+        />
+      )
+    }
+    if (node.type === 'media') {
+      const localImetaTag = mediaUpload.getImetaTagByUrl(node.data)
+      const mediaInfo =
+        mediaInfoByUrl.get(node.data) ??
+        (localImetaTag ? getImetaInfoFromImetaTag(localImetaTag, event?.pubkey) : undefined)
+      if (textOnlyMode) {
+        const isLoaded = loadedMedia.has(node.data)
+        if (isLoaded) {
+          return (
             <MediaPlayer
-              className="mt-2"
+              className="mt-4"
               key={index}
               src={node.data}
               pubkey={event?.pubkey}
-              mustLoad={mustLoadMedia}
+              mustLoad
               compactMedia={compactMedia}
               isSingleMedia={totalMediaCount <= 2}
               isGifLike={!!mediaInfo?.gifLoop}
             />
           )
         }
-        if (node.type === 'url') {
-          return <EmbeddedNormalUrl url={node.data} key={index} />
-        }
-        if (node.type === 'websocket-url') {
-          return <EmbeddedWebsocketUrl url={node.data} key={index} />
-        }
-        if (node.type === 'event') {
-          const id = node.data.split(':')[1]
-          return <EmbeddedNote key={index} noteId={id} className="mt-2" />
-        }
-        if (node.type === 'mention') {
-          return <EmbeddedMention key={index} userId={node.data.split(':')[1]} />
-        }
-        if (node.type === 'hashtag') {
-          return <EmbeddedHashtag hashtag={node.data} key={index} />
-        }
-        if (node.type === 'stock-symbol') {
-          return <EmbeddedStockSymbol key={index} symbol={node.data} />
-        }
-        if (node.type === 'emoji') {
-          const shortcode = node.data.split(':')[1]
-          const emoji = emojiInfos.find((e) => e.shortcode === shortcode)
-          if (!emoji) return node.data
-          return <Emoji classNames={{ img: 'mb-1' }} emoji={emoji} key={index} />
-        }
-        if (node.type === 'youtube') {
-          if (textOnlyMode) {
-            const isLoaded = loadedMedia.has(node.data)
-            if (isLoaded) {
-              return (
-                <YoutubeEmbeddedPlayer
-                  key={index}
-                  url={node.data}
-                  pubkey={event?.pubkey}
-                  className="mt-2"
-                  mustLoad
-                  isSingleMedia={totalMediaCount <= 2}
-                />
-              )
-            }
-            return (
-              <HiddenMediaChip
-                key={index}
-                label="Video hidden"
-                showLabel={t('Show', { defaultValue: 'Show' })}
-                onShow={() => handleLoadMedia(node.data)}
-              />
-            )
-          }
+        return (
+          <HiddenMediaChip
+            key={index}
+            label="Video hidden"
+            showLabel={t('Show', { defaultValue: 'Show' })}
+            onShow={() => handleLoadMedia(node.data)}
+          />
+        )
+      }
+      return (
+        <MediaPlayer
+          className="mt-4"
+          key={index}
+          src={node.data}
+          pubkey={event?.pubkey}
+          mustLoad={mustLoadMedia}
+          compactMedia={compactMedia}
+          isSingleMedia={totalMediaCount <= 2}
+          isGifLike={!!mediaInfo?.gifLoop}
+        />
+      )
+    }
+    if (node.type === 'url') {
+      return <EmbeddedNormalUrl url={node.data} key={index} />
+    }
+    if (node.type === 'websocket-url') {
+      return <EmbeddedWebsocketUrl url={node.data} key={index} />
+    }
+    if (node.type === 'event') {
+      const id = node.data.split(':')[1]
+      return <EmbeddedNote key={index} noteId={id} />
+    }
+    if (node.type === 'mention') {
+      return <EmbeddedMention key={index} userId={node.data.split(':')[1]} />
+    }
+    if (node.type === 'hashtag') {
+      return <EmbeddedHashtag hashtag={node.data} key={index} />
+    }
+    if (node.type === 'stock-symbol') {
+      return <EmbeddedStockSymbol key={index} symbol={node.data} />
+    }
+    if (node.type === 'emoji') {
+      const shortcode = node.data.split(':')[1]
+      const emoji = emojiInfos.find((e) => e.shortcode === shortcode)
+      if (!emoji) return node.data
+      return <Emoji classNames={{ img: 'mb-1' }} emoji={emoji} key={index} />
+    }
+    if (node.type === 'youtube') {
+      if (textOnlyMode) {
+        const isLoaded = loadedMedia.has(node.data)
+        if (isLoaded) {
           return (
             <YoutubeEmbeddedPlayer
               key={index}
               url={node.data}
               pubkey={event?.pubkey}
-              className="mt-2"
-              mustLoad={mustLoadMedia}
+              className="mt-4"
+              mustLoad
               isSingleMedia={totalMediaCount <= 2}
             />
           )
         }
-        return null
-      })}
-      {fallbackQuotes?.map((quoteId, index) => (
-        <EmbeddedNote
-          key={`fallback-quote-${quoteId}-${index}`}
-          noteId={quoteId}
-          className="mt-2"
+        return (
+          <HiddenMediaChip
+            key={index}
+            label="Video hidden"
+            showLabel={t('Show', { defaultValue: 'Show' })}
+            onShow={() => handleLoadMedia(node.data)}
+          />
+        )
+      }
+      return (
+        <YoutubeEmbeddedPlayer
+          key={index}
+          url={node.data}
+          pubkey={event?.pubkey}
+          className="mt-4"
+          mustLoad={mustLoadMedia}
+          isSingleMedia={totalMediaCount <= 2}
         />
-      ))}
-      {!textOnlyMode && lastNormalUrl && (
-        <WebPreview className="mt-2" url={lastNormalUrl} pubkey={event?.pubkey} />
+      )
+    }
+    return null
+  }
+
+  const textLength = nodes.reduce(
+    (length, node) => length + (node.type === 'text' ? node.data.length : 0),
+    0
+  )
+  const roomNeeded = nodes.reduce(
+    (room, node) =>
+      room +
+      (node.type === 'text' ? roomTaken(node.data) : BLOCKS.has(node.type) ? 0 : INLINE_LENGTH),
+    0
+  )
+  const isClipped = clip && collapseLongNotes && !full && roomNeeded > LONG
+  const isShort = textLength <= 90 && nodes.filter((node) => !BLOCKS.has(node.type)).length <= 3
+  const firstText = nodes[0]?.type === 'text' ? nodes[0].data : ''
+  const isTall = !isClipped && textLength > LONG && /^\p{L}/u.test(firstText.trimStart())
+
+  // Words are set as text; photos, players and quoted notes stand between them on their own.
+  const parts: { words: boolean; items: ReactNode[] }[] = []
+  const place = (words: boolean, item: ReactNode) => {
+    const last = parts[parts.length - 1]
+    if (words && last?.words) last.items.push(item)
+    else parts.push({ words, items: [item] })
+  }
+
+  let room = isClipped ? FIRST_PART : Infinity
+  nodes.forEach((node, index) => {
+    if (node.type !== 'text') {
+      const isBlock = BLOCKS.has(node.type)
+      if (!isBlock && room <= 0) return
+      const item = renderNode(node, index)
+      if (item) place(!isBlock || textOnlyMode, item)
+      return
+    }
+    if (room <= 0) return
+    let text = node.data
+    const before = nodes[index - 1]
+    const after = nodes[index + 1]
+    if (!before || BLOCKS.has(before.type)) text = text.trimStart()
+    if (!after || BLOCKS.has(after.type)) text = text.trimEnd()
+    if (!text) return
+    if (index === 0) {
+      const quoted = text.match(/^(?:>[^\n]*(?:\n|$))+/)?.[0]
+      if (quoted) {
+        place(
+          false,
+          <blockquote key="quoted" className="qm-q">
+            {quoted.replace(/^> ?/gm, '').trim()}
+          </blockquote>
+        )
+        text = text.slice(quoted.length).trimStart()
+      }
+    }
+    place(true, <Fragment key={index}>{firstPart(text, room)}</Fragment>)
+    room -= text.length
+    if (room <= 0) {
+      place(
+        false,
+        <button
+          key="more"
+          type="button"
+          className="qn-more"
+          onClick={(e) => {
+            e.stopPropagation()
+            setFull(true)
+          }}
+        >
+          {t('Continue reading', { defaultValue: 'Continue reading' })}
+        </button>
+      )
+    }
+  })
+  const firstWords = parts.findIndex((part) => part.words)
+
+  return (
+    <div className={cn('min-w-0 max-w-full', className)}>
+      {parts.map((part, index) =>
+        part.words ? (
+          <div
+            key={index}
+            className="qr relative whitespace-pre-wrap"
+            data-short={isShort}
+            data-tall={isTall && index === 0}
+          >
+            {part.items}
+            {index === firstWords && stroke}
+          </div>
+        ) : (
+          <Fragment key={index}>{part.items}</Fragment>
+        )
       )}
-      {!textOnlyMode && !!relayUrls?.length && <RelayPreview className="mt-2" urls={relayUrls} />}
+      {firstWords < 0 && stroke}
+      {fallbackQuotes?.map((quoteId, index) => (
+        <EmbeddedNote key={`fallback-quote-${quoteId}-${index}`} noteId={quoteId} />
+      ))}
+      {!textOnlyMode && lastNormalUrl && !isClipped && (
+        <WebPreview className="mt-4" url={lastNormalUrl} pubkey={event?.pubkey} />
+      )}
+      {!textOnlyMode && !!relayUrls?.length && <RelayPreview className="mt-4" urls={relayUrls} />}
     </div>
   )
 }
@@ -359,14 +462,13 @@ function HiddenMediaChip({
   onShow?: () => void
 }) {
   return (
-    <span className="inline-flex items-center gap-1 rounded-full border border-border/60 text-muted-foreground text-xs px-2 py-0.5 mt-1">
+    <span className="my-1 flex items-center gap-2 font-sans text-[15px] text-muted-foreground">
       {label}
       {onShow ? (
         <>
-          <span className="opacity-60">·</span>
           <button
             type="button"
-            className="underline underline-offset-2 text-muted-foreground/90 hover:text-foreground"
+            className="text-foreground underline underline-offset-4"
             onClick={(event) => {
               event.preventDefault()
               event.stopPropagation()

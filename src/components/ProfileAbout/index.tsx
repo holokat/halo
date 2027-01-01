@@ -5,7 +5,10 @@ import {
   EmbeddedWebsocketUrlParser,
   parseContent
 } from '@/lib/content-parser'
-import { useMemo } from 'react'
+import { cn } from '@/lib/utils'
+import { useCollapseLongNotes } from '@/providers/CollapseLongNotesProvider'
+import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   EmbeddedHashtag,
   EmbeddedMention,
@@ -13,7 +16,23 @@ import {
   EmbeddedWebsocketUrl
 } from '../Embedded'
 
-export default function ProfileAbout({ about, className }: { about?: string; className?: string }) {
+const LONG_LINES = 7
+
+export default function ProfileAbout({
+  about,
+  className,
+  clip = false
+}: {
+  about?: string
+  className?: string
+  /** Show the start of a long text, with the rest one press away. */
+  clip?: boolean
+}) {
+  const { t } = useTranslation()
+  const { collapseLongNotes } = useCollapseLongNotes()
+  const [full, setFull] = useState(false)
+  const lines = (about ?? '').split('\n').reduce((sum, line) => sum + 1 + line.length / 60, 0)
+  const isClipped = clip && collapseLongNotes && !full && lines > LONG_LINES + 3
   const aboutNodes = useMemo(() => {
     if (!about) return null
 
@@ -42,7 +61,12 @@ export default function ProfileAbout({ about, className }: { about?: string; cla
 
   return (
     <div>
-      <div className={className}>{aboutNodes}</div>
+      <div className={cn(className, isClipped && 'line-clamp-[7]')}>{aboutNodes}</div>
+      {isClipped && (
+        <button type="button" className="qn-more" onClick={() => setFull(true)}>
+          {t('Continue reading', { defaultValue: 'Continue reading' })}
+        </button>
+      )}
     </div>
   )
 }

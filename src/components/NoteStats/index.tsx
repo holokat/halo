@@ -1,94 +1,72 @@
 import { cn } from '@/lib/utils'
+import { useLowBandwidthMode } from '@/providers/LowBandwidthModeProvider'
 import { useNostr } from '@/providers/NostrProvider'
 import { useScreenSize } from '@/providers/ScreenSizeProvider'
-import { useLowBandwidthMode } from '@/providers/LowBandwidthModeProvider'
 import noteStatsService from '@/services/note-stats.service'
 import { Event } from 'nostr-tools'
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import BookmarkButton from '../BookmarkButton'
 import BookmarkTagManager from '../BookmarkTagManager'
+import NoteOptions from '../NoteOptions'
 import LikeButton from './LikeButton'
 import Likes from './Likes'
 import ReplyButton from './ReplyButton'
 import RepostButton from './RepostButton'
 import ShareButton from './ShareButton'
 
+/** Everything you can do with a note. Counts come first; the rest wait until you look. */
 export default function NoteStats({
   event,
   className,
-  classNames,
   fetchIfNotExisting = false,
   displayTopLikes = false,
+  always = false,
+  small = false,
+  onReply,
+  repliesOpen,
   onTagsChange,
   bookmarkId
 }: {
   event: Event
   className?: string
-  classNames?: {
-    buttonBar?: string
-  }
   fetchIfNotExisting?: boolean
   displayTopLikes?: boolean
+  always?: boolean
+  small?: boolean
+  onReply?: (hasReplies: boolean) => void
+  repliesOpen?: boolean
   onTagsChange?: () => void
   bookmarkId?: string
 }) {
-  const { isSmallScreen } = useScreenSize()
   const { pubkey } = useNostr()
+  const { isSmallScreen } = useScreenSize()
   const { lowBandwidthMode } = useLowBandwidthMode()
-  const [loading, setLoading] = useState(false)
 
   useEffect(() => {
     if (!fetchIfNotExisting || lowBandwidthMode) return
-    setLoading(true)
-    noteStatsService.fetchNoteStats(event, pubkey).finally(() => setLoading(false))
+    void noteStatsService.fetchNoteStats(event, pubkey)
   }, [event, fetchIfNotExisting, lowBandwidthMode, pubkey])
 
-  if (isSmallScreen) {
-    return (
-      <div className={cn('select-none', className)}>
-        {!lowBandwidthMode && displayTopLikes && <Likes event={event} />}
-        <div
-          className={cn(
-            'flex justify-between items-center h-5 [&_svg]:size-5',
-            classNames?.buttonBar
-          )}
-        >
-          <div
-            className={cn('flex items-center', loading ? 'animate-pulse' : '')}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <ReplyButton event={event} />
-            <RepostButton event={event} />
-            <ShareButton event={event} />
-            {!lowBandwidthMode && <LikeButton event={event} />}
-          </div>
-          <div className="flex items-center" onClick={(e) => e.stopPropagation()}>
-            <BookmarkButton event={event} />
-            <BookmarkTagManager event={event} onTagsChange={onTagsChange} bookmarkId={bookmarkId} />
-          </div>
-        </div>
-      </div>
-    )
-  }
+  const hasShareButton = !small && (!isSmallScreen || always)
 
   return (
-    <div className={cn('select-none', className)}>
+    <>
       {!lowBandwidthMode && displayTopLikes && <Likes event={event} />}
-      <div className="flex justify-between h-5 [&_svg]:size-4">
-        <div
-          className={cn('flex items-center', loading ? 'animate-pulse' : '')}
-          onClick={(e) => e.stopPropagation()}
-        >
-          <ReplyButton event={event} />
-          <RepostButton event={event} />
-          <ShareButton event={event} />
-          {!lowBandwidthMode && <LikeButton event={event} />}
-        </div>
-        <div className="flex items-center" onClick={(e) => e.stopPropagation()}>
-          <BookmarkButton event={event} />
+      <div
+        className={cn('qa', className)}
+        data-always={always}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <ReplyButton event={event} onReply={onReply} expanded={repliesOpen} />
+        {!lowBandwidthMode && <LikeButton event={event} />}
+        <RepostButton event={event} />
+        {hasShareButton && <ShareButton event={event} />}
+        <BookmarkButton event={event} />
+        {!small && (
           <BookmarkTagManager event={event} onTagsChange={onTagsChange} bookmarkId={bookmarkId} />
-        </div>
+        )}
+        <NoteOptions event={event} withShare={!hasShareButton} />
       </div>
-    </div>
+    </>
   )
 }

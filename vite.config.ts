@@ -1,7 +1,8 @@
+import { existsSync, readFileSync } from 'fs'
 import react from '@vitejs/plugin-react'
 import { execSync } from 'child_process'
 import path from 'path'
-import { defineConfig } from 'vite'
+import { defineConfig, type ModuleNode, type Plugin } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import packageJson from './package.json'
 
@@ -23,6 +24,33 @@ const getAppVersion = () => {
   }
 }
 
+const createsContext = (file: string) =>
+  existsSync(file) && /\bcreateContext\s*[<(]/.test(readFileSync(file, 'utf8'))
+
+/**
+ * Development only. Swapping a file in place can load a second copy of a React context, and the
+ * open page then crashes with "must be used within a provider". When a change reaches a file that
+ * creates a context, reload the page instead.
+ */
+const reloadWhenContextsChange = (): Plugin => ({
+  name: 'reload-when-contexts-change',
+  apply: 'serve',
+  handleHotUpdate({ modules, server }) {
+    const seen = new Set<ModuleNode>()
+    const queue = [...modules]
+    for (let mod = queue.pop(); mod; mod = queue.pop()) {
+      if (seen.has(mod)) continue
+      seen.add(mod)
+      // Read from disk: Vite has already dropped the compiled code of everything affected.
+      if (mod.file && /\/src\/.*\.tsx?$/.test(mod.file) && createsContext(mod.file)) {
+        server.ws.send({ type: 'full-reload' })
+        return []
+      }
+      queue.push(...mod.importers)
+    }
+  }
+})
+
 // https://vite.dev/config/
 export default defineConfig({
   esbuild: {
@@ -43,39 +71,71 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks: {
-          // Core vendor chunks
+          // Only what every visit needs. The editor, emoji, QR and Markdown code is split by
+          // where it is imported; naming it here would pull it back into startup.
           'vendor-react': ['react', 'react-dom'],
-          'vendor-nostr': ['nostr-tools'],
-          'vendor-ui': [
-            '@radix-ui/react-dialog',
-            '@radix-ui/react-dropdown-menu',
-            '@radix-ui/react-popover',
-            '@radix-ui/react-tooltip',
-            '@radix-ui/react-tabs',
-            '@radix-ui/react-avatar',
-            '@radix-ui/react-scroll-area'
-          ],
-          // Heavy components that should be separate chunks
-          'emoji-picker': ['emoji-picker-react'],
-          lightbox: ['yet-another-react-lightbox'],
-          editor: ['@tiptap/react', '@tiptap/starter-kit'],
-          qr: ['qr-code-styling', 'qr-scanner'],
-          markdown: ['react-markdown', 'remark-gfm', 'rehype-raw', 'rehype-sanitize']
+          'vendor-nostr': ['nostr-tools']
         }
       }
     }
   },
   plugins: [
     react(),
+    reloadWhenContextsChange(),
     VitePWA({
       registerType: 'autoUpdate',
       workbox: {
         skipWaiting: true,
         clientsClaim: true,
-        globPatterns: ['**/*.{js,css,html,png,jpg,svg,npy,txt,json}'],
-        globDirectory: 'dist/',
-        maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
-        cleanupOutdatedCaches: true
+        // Keep the app itself ready offline. Languages, pictures for link previews and the 9 MB
+        // spam model are kept the first time they are used instead.
+        globPatterns: ['**/*.{js,css,html}', 'favicon*', 'halo-favicon.svg', 'pwa-192x192.png'],
+        globIgnores: [
+          '**/assets/{ar,de,es,fa,fr,hi,it,ja,ko,pl,pt-BR,pt-PT,ru,th,zh}-*.js',
+          'nspam/**',
+          'og/**',
+          'voice/**'
+        ],
+        cleanupOutdatedCaches: true,
+        runtimeCaching: [
+          {
+            urlPattern: /\/assets\/.*\.js$/,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'halo-scripts',
+              expiration: { maxEntries: 60, maxAgeSeconds: 60 * 60 * 24 * 30 },
+              plugins: [
+                {
+                  // After a release, an old file's address answers with the home page. Keeping that
+                  // as a script would break the app until the cache expired.
+                  cacheWillUpdate: async ({ response }) =>
+                    response.ok && /javascript/.test(response.headers.get('content-type') ?? '')
+                      ? response
+                      : null
+                }
+              ]
+            }
+          },
+          {
+            urlPattern: /\/nspam\/.*/,
+            handler: 'StaleWhileRevalidate',
+            options: { cacheName: 'halo-nspam' }
+          },
+          {
+            urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/,
+            handler: 'StaleWhileRevalidate',
+            options: { cacheName: 'halo-font-css' }
+          },
+          {
+            urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'halo-fonts',
+              cacheableResponse: { statuses: [0, 200] },
+              expiration: { maxEntries: 30, maxAgeSeconds: 60 * 60 * 24 * 365 }
+            }
+          }
+        ]
       },
       devOptions: {
         enabled: true
@@ -111,8 +171,8 @@ export default defineConfig({
         ],
         start_url: '/',
         display: 'standalone',
-        background_color: '#FFFFFF',
-        theme_color: '#FFFFFF',
+        background_color: '#0b0b0c',
+        theme_color: '#0b0b0c',
         description: packageJson.description
       }
     })

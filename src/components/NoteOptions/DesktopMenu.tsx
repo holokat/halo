@@ -33,14 +33,12 @@ export function DesktopMenu({ menuActions, trigger }: DesktopMenuProps) {
       <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
       <DropdownMenuContent className="max-h-[50vh] overflow-y-auto">
         {menuActions.map((action, index) => {
-          const Icon = action.icon
           return (
             <div key={index}>
               {action.separator && index > 0 && <DropdownMenuSeparator />}
               {action.subMenu ? (
                 <DropdownMenuSub>
                   <DropdownMenuSubTrigger className={action.className}>
-                    <Icon />
                     {action.label}
                   </DropdownMenuSubTrigger>
                   <DropdownMenuSubContent
@@ -71,7 +69,6 @@ export function DesktopMenu({ menuActions, trigger }: DesktopMenuProps) {
                   }}
                   className={action.className}
                 >
-                  <Icon />
                   {action.label}
                 </DropdownMenuItem>
               )}

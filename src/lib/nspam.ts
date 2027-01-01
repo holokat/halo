@@ -330,7 +330,7 @@ function hashWordNgrams(text: string, features: Float32Array): void {
   }
 }
 
-function structuralFeatures(note: NSpamNoteInput): number[] {
+export function structuralFeatures(note: NSpamNoteInput): number[] {
   const raw = note.content
   const urlMatches = [...raw.matchAll(URL_HOST)]
   const urlDomains = urlMatches.map((match) => (match[1] ?? '').toLowerCase())
@@ -597,6 +597,34 @@ export function parseNSpamLightGBMModel(
   source: string,
   config: NSpamModelConfig
 ): readonly NSpamLightGBMTree[] {
+  const steps = parseModelInSteps(source, config)
+  let step = steps.next()
+  while (!step.done) step = steps.next()
+  return step.value
+}
+
+const PARSE_SLICE_MS = 6
+
+/** The same, in short slices, so nine megabytes of model never make the page stutter. */
+async function parseModelWithoutBlocking(source: string, config: NSpamModelConfig) {
+  const steps = parseModelInSteps(source, config)
+  let sliceStart = performance.now()
+  let step = steps.next()
+  while (!step.done) {
+    if (performance.now() - sliceStart > PARSE_SLICE_MS) {
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      sliceStart = performance.now()
+    }
+    step = steps.next()
+  }
+  return step.value
+}
+
+/** Pauses after every tree. */
+function* parseModelInSteps(
+  source: string,
+  config: NSpamModelConfig
+): Generator<void, readonly NSpamLightGBMTree[]> {
   const expectedFeatureCount =
     config.n_features_char +
     config.n_features_word +
@@ -622,10 +650,15 @@ export function parseNSpamLightGBMModel(
     fields = undefined
   }
 
-  for (const line of source.split(/\r?\n/u)) {
+  for (let start = 0; start < source.length; ) {
+    let end = source.indexOf('\n', start)
+    if (end < 0) end = source.length
+    const line = source.slice(start, source[end - 1] === '\r' ? end - 1 : end)
+    start = end + 1
     if (!line) continue
     if (/^Tree=\d+$/u.test(line)) {
       finishTree()
+      yield
       fields = new Map()
       continue
     }
@@ -755,7 +788,7 @@ export async function loadNSpamModel(
   const config = parseNSpamModelConfig(configSource)
   return {
     config,
-    trees: parseNSpamLightGBMModel(modelSource, config),
+    trees: await parseModelWithoutBlocking(modelSource, config),
     calibX: calibX.values,
     calibY: calibY.values
   }

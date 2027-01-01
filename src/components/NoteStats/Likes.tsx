@@ -1,26 +1,23 @@
-import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area'
 import { useNoteStatsById } from '@/hooks/useNoteStatsById'
 import { summarizeReactions } from '@/lib/reaction'
 import { cn } from '@/lib/utils'
 import { useNostr } from '@/providers/NostrProvider'
 import { useUserTrust } from '@/providers/UserTrustProvider'
 import { TEmoji } from '@/types'
-import { IconLoadingCircle as Loader } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconLoadingCircle'
 import { Event } from 'nostr-tools'
 import { useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Emoji from '../Emoji'
 import { beginOptimisticReaction } from './reaction'
 import { formatCount } from './utils'
 
 export default function Likes({ event }: { event: Event }) {
+  const { t } = useTranslation()
   const { pubkey, checkLogin, signEvent } = useNostr()
   const { hideUntrustedInteractions, isUserTrustedForInteractions } = useUserTrust()
   const noteStats = useNoteStatsById(event.id)
   const [liking, setLiking] = useState<string | null>(null)
-  const longPressTimerRef = useRef<NodeJS.Timeout | null>(null)
   const publishInFlightRef = useRef(false)
-  const [isLongPressing, setIsLongPressing] = useState<string | null>(null)
-  const [isCompleted, setIsCompleted] = useState<string | null>(null)
 
   const likes = useMemo(() => {
     const trustedLikes = hideUntrustedInteractions
@@ -59,111 +56,30 @@ export default function Likes({ event }: { event: Event }) {
     })
   }
 
-  const handleMouseDown = (key: string) => {
-    if (pubkey && likes.find((l) => l.key === key)?.pubkeys.has(pubkey)) {
-      return
-    }
-
-    setIsLongPressing(key)
-    longPressTimerRef.current = setTimeout(() => {
-      setIsCompleted(key)
-      setIsLongPressing(null)
-    }, 800)
-  }
-
-  const handleMouseUp = () => {
-    if (longPressTimerRef.current) {
-      clearTimeout(longPressTimerRef.current)
-      longPressTimerRef.current = null
-    }
-
-    if (isCompleted) {
-      const completedKey = isCompleted
-      const completedEmoji = likes.find((l) => l.key === completedKey)?.emoji
-      if (completedEmoji) {
-        like(completedKey, completedEmoji)
-      }
-    }
-
-    setIsLongPressing(null)
-    setIsCompleted(null)
-  }
-
-  const handleMouseLeave = () => {
-    if (longPressTimerRef.current) {
-      clearTimeout(longPressTimerRef.current)
-      longPressTimerRef.current = null
-    }
-    setIsLongPressing(null)
-    setIsCompleted(null)
-  }
-
-  const handleTouchMove = (e: React.TouchEvent) => {
-    const touch = e.touches[0]
-    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
-    const isInside =
-      touch.clientX >= rect.left &&
-      touch.clientX <= rect.right &&
-      touch.clientY >= rect.top &&
-      touch.clientY <= rect.bottom
-
-    if (!isInside) {
-      handleMouseLeave()
-    }
-  }
-
   return (
-    <ScrollArea className="pb-2 mb-1">
-      <div className="flex gap-1">
-        {likes.map(({ key, emoji, pubkeys, weight }) => (
-          <div
+    <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[14.5px] text-muted-foreground">
+      {likes.map(({ key, emoji, pubkeys, weight }) => {
+        const mine = !!pubkey && pubkeys.has(pubkey)
+        return (
+          <button
             key={key}
+            type="button"
             className={cn(
-              'flex h-7 w-fit gap-2 px-2 rounded-full items-center border shrink-0 select-none relative overflow-hidden transition-all duration-200',
-              pubkey && pubkeys.has(pubkey)
-                ? 'border-primary bg-primary/20 text-foreground cursor-not-allowed'
-                : 'bg-muted/80 text-muted-foreground cursor-pointer hover:bg-primary/40 hover:border-primary hover:text-foreground',
-              (isLongPressing === key || isCompleted === key) && 'border-primary bg-primary/20'
+              'flex min-h-8 items-center gap-2 tabular-nums',
+              mine ? 'text-primary' : 'enabled:hover:text-foreground'
             )}
-            onClick={(e) => e.stopPropagation()}
-            onMouseDown={() => handleMouseDown(key)}
-            onMouseUp={handleMouseUp}
-            onMouseLeave={handleMouseLeave}
-            onTouchStart={() => handleMouseDown(key)}
-            onTouchMove={handleTouchMove}
-            onTouchEnd={handleMouseUp}
-            onTouchCancel={handleMouseLeave}
+            disabled={mine || liking === key}
+            title={t('React')}
+            onClick={(e) => {
+              e.stopPropagation()
+              void like(key, emoji)
+            }}
           >
-            {(isLongPressing === key || isCompleted === key) && (
-              <div className="absolute inset-0 rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-gradient-to-r from-primary/40 via-primary/60 to-primary/80"
-                  style={{
-                    width: isCompleted === key ? '100%' : '0%',
-                    animation:
-                      isLongPressing === key ? 'progressFill 1000ms ease-out forwards' : 'none'
-                  }}
-                />
-              </div>
-            )}
-            <div className="relative z-10 flex items-center gap-2">
-              {liking === key ? (
-                <Loader className="animate-spin size-4" />
-              ) : (
-                <div
-                  style={{
-                    animation: isCompleted === key ? 'shake 0.5s ease-in-out infinite' : undefined
-                  }}
-                >
-                  <Emoji emoji={emoji} classNames={{ img: 'size-4', text: 'text-base' }} />
-                </div>
-              )}
-              <div className="text-sm ml-1">{formatCount(weight)}</div>
-            </div>
-          </div>
-        ))}
-      </div>
-      <ScrollBar orientation="horizontal" />
-    </ScrollArea>
+            <Emoji emoji={emoji} classNames={{ img: 'size-4', text: 'text-base' }} />
+            {formatCount(weight)}
+          </button>
+        )
+      })}
+    </div>
   )
 }

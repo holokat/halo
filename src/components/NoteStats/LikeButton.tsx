@@ -1,4 +1,3 @@
-import { IconHeart as FilledHeart } from '@central-icons-react/round-filled-radius-2-stroke-1.5/IconHeart'
 import { Drawer, DrawerContent, DrawerOverlay } from '@/components/ui/drawer'
 import {
   DropdownMenu,
@@ -7,26 +6,20 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useNoteStatsById } from '@/hooks/useNoteStatsById'
-import {
-  getReactionBoostVisualProgress,
-  getWeightedReactionCount,
-  isStandardLikeEmoji
-} from '@/lib/reaction'
+import { getWeightedReactionCount, isStandardLikeEmoji } from '@/lib/reaction'
 import { cn } from '@/lib/utils'
 import { useNostr } from '@/providers/NostrProvider'
 import { useDefaultReactionEmojis } from '@/providers/DefaultReactionEmojisProvider'
 import { useScreenSize } from '@/providers/ScreenSizeProvider'
 import { useUserTrust } from '@/providers/UserTrustProvider'
 import { TEmoji, TNoteReaction } from '@/types'
-import { IconHeart as Heart } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconHeart'
-import { IconLoadingCircle as Loader } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconLoadingCircle'
+import { IconHeart as IconHeartFilled } from '@central-icons-react/round-filled-radius-2-stroke-1.5/IconHeart'
+import { IconHeart } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconHeart'
 import { Event } from 'nostr-tools'
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import Emoji from '../Emoji'
 import SuggestedEmojis from '../SuggestedEmojis'
-import ReactionBoostTrail from './ReactionBoostTrail'
-import ReactionBurst from './ReactionBurst'
 import {
   beginOptimisticReaction,
   beginOptimisticReactionRemoval,
@@ -79,8 +72,6 @@ export default function LikeButton({ event }: { event: Event }) {
   const [liking, setLiking] = useState(false)
   const [isEmojiReactionsOpen, setIsEmojiReactionsOpen] = useState(false)
   const [isPickerOpen, setIsPickerOpen] = useState(false)
-  const [burstVersion, setBurstVersion] = useState(0)
-  const [burstIntensity, setBurstIntensity] = useState(0)
   const [isBoostActive, setIsBoostActive] = useState(false)
   const [boostBonusCount, setBoostBonusCount] = useState(0)
   const [releasedBonusCount, setReleasedBonusCount] = useState(0)
@@ -186,8 +177,6 @@ export default function LikeButton({ event }: { event: Event }) {
         const { publishTask } = beginOptimisticReaction(event, emoji, pubkey, signEvent, {
           bonusCount
         })
-        setBurstIntensity(getReactionBoostVisualProgress(bonusCount))
-        setBurstVersion((version) => version + 1)
         setLiking(false)
 
         void publishTask
@@ -341,34 +330,22 @@ export default function LikeButton({ event }: { event: Event }) {
   }
 
   const displayBonusCount = isBoostActive ? boostBonusCount : releasedBonusCount
-  const boostVisualProgress = getReactionBoostVisualProgress(boostBonusCount)
-  const releasedBonusVisualProgress = getReactionBoostVisualProgress(releasedBonusCount)
-  const heartBeatStyle = isBoostActive
-    ? ({
-        '--reaction-charge-beat-min-scale': `${1.02 + boostVisualProgress * 0.08}`,
-        '--reaction-charge-beat-max-scale': `${1.14 + boostVisualProgress * 0.26}`,
-        '--reaction-charge-beat-duration': `${Math.round(760 - boostVisualProgress * 220)}ms`
-      } as CSSProperties)
-    : undefined
-  const bonusIndicatorStyle = displayBonusCount > 0
-    ? ({
-        transform: isBoostActive
-          ? `translateY(${-2 - boostVisualProgress * 2}px) scale(${1.02 + boostVisualProgress * 0.18})`
-          : `translateY(${-4 - releasedBonusVisualProgress * (isReleasedBonusFading ? 3 : 1.5)}px) scale(${1 + releasedBonusVisualProgress * 0.08})`
-      } as CSSProperties)
-    : undefined
-  const showStandardLikeState = isBoostActive || isStandardLikeEmoji(myLastReaction?.emoji)
+  const showStandardLike = isBoostActive || isStandardLikeEmoji(myLastReaction?.emoji)
+  const isLiked = !!myLastReaction || isBoostActive
+  const label = likeCount
+    ? `${likeCount} ${
+        likeCount === 1
+          ? t('like', { defaultValue: 'like' })
+          : t('likes', { defaultValue: 'likes' })
+      }`
+    : t('Like')
   const trigger = (
     <button
       type="button"
-      className={cn(
-        'relative flex items-center gap-1 px-3 h-full transition-colors',
-        myLastReaction || isBoostActive
-          ? 'text-primary'
-          : 'text-muted-foreground enabled:hover:text-primary',
-        isBoostActive && 'drop-shadow-[0_0_10px_rgba(244,63,94,0.3)]'
-      )}
+      className="relative"
+      data-act="like"
       title={t('Like')}
+      aria-label={label}
       disabled={liking}
       onPointerDownCapture={(e) => {
         if (reactionOptionsEnabled && !isSmallScreen) {
@@ -390,77 +367,25 @@ export default function LikeButton({ event }: { event: Event }) {
           e.preventDefault()
         }
       }}
-      aria-label={myLastReaction ? `${t('React')}, ${t('you reacted')}` : t('React')}
-      aria-pressed={!!myLastReaction || isBoostActive}
+      aria-pressed={isLiked}
     >
-      {burstVersion > 0 && <ReactionBurst key={burstVersion} intensity={burstIntensity} />}
-      {isBoostActive && <ReactionBoostTrail intensity={boostVisualProgress} />}
-
-      {liking ? (
-        <Loader className="animate-spin" aria-hidden="true" />
-      ) : showStandardLikeState ? (
-        <span
-          className={cn(
-            'inline-flex items-center justify-center motion-reduce:animate-none',
-            isBoostActive && 'animate-reaction-charge-beat'
-          )}
-          style={heartBeatStyle}
-        >
-          <span
-            key={`liked-${burstVersion}`}
-            className={cn(
-              'inline-flex motion-reduce:animate-none transition-transform duration-150',
-              burstVersion > 0 && 'animate-reaction-burst-pop',
-              isBoostActive && 'scale-110'
-            )}
-            style={
-              isBoostActive
-                ? ({
-                    '--reaction-burst-pop-start-scale': `${0.9 + boostVisualProgress * 0.04}`,
-                    '--reaction-burst-pop-peak-scale': `${1.18 + boostVisualProgress * 0.18}`
-                  } as CSSProperties)
-                : undefined
-            }
-          >
-            <FilledHeart aria-hidden="true" />
-          </span>
-        </span>
-      ) : myLastReaction ? (
-        <span
-          key={`liked-${burstVersion}`}
-          className={cn(
-            'inline-flex motion-reduce:animate-none',
-            burstVersion > 0 && 'animate-reaction-burst-pop'
-          )}
-        >
-          <Emoji emoji={myLastReaction.emoji} classNames={{ img: 'size-4', text: 'text-base' }} />
-        </span>
+      {myLastReaction && !showStandardLike ? (
+        <Emoji emoji={myLastReaction.emoji} classNames={{ img: 'size-5', text: 'text-lg/5' }} />
+      ) : isLiked ? (
+        <IconHeartFilled />
       ) : (
-        <Heart aria-hidden="true" />
+        <IconHeart />
       )}
-
+      {!!likeCount && formatCount(likeCount)}
       {displayBonusCount > 0 && (
         <span
           className={cn(
-            'text-xs font-semibold transition-all duration-300',
-            'text-primary',
-            isBoostActive && 'opacity-100',
-            !isBoostActive && !isReleasedBonusFading && 'opacity-100',
+            'absolute start-full ms-1.5 text-primary transition-opacity duration-300',
             !isBoostActive && isReleasedBonusFading && 'opacity-0'
           )}
-          style={bonusIndicatorStyle}
         >
           +{displayBonusCount}
         </span>
-      )}
-
-      {!!likeCount && (
-        <div
-          className="text-sm ml-1"
-          aria-label={`${likeCount} ${likeCount === 1 ? t('reaction') : t('reactions')}`}
-        >
-          {formatCount(likeCount)}
-        </div>
       )}
     </button>
   )
@@ -475,7 +400,7 @@ export default function LikeButton({ event }: { event: Event }) {
         {trigger}
         <Drawer open={isEmojiReactionsOpen} onOpenChange={setIsEmojiReactionsOpen}>
           <DrawerOverlay onClick={() => setIsEmojiReactionsOpen(false)} />
-          <DrawerContent hideOverlay>
+          <DrawerContent label={t('Like')} hideOverlay>
             <Suspense fallback={<EmojiPickerFallback />}>
               <EmojiPicker
                 showFavorites

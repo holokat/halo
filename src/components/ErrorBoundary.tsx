@@ -1,7 +1,3 @@
-import { Button } from '@/components/ui/button'
-import { IconArrowRotateClockwise as RotateCw } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconArrowRotateClockwise'
-import { IconSquareBehindSquare1 as Copy } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconSquareBehindSquare1'
-import { IconCheckmark1 as Check } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconCheckmark1'
 import React, { Component, ReactNode } from 'react'
 import i18next from 'i18next'
 
@@ -52,61 +48,38 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
       const t = i18next.t
 
       return (
-        <div className="w-screen h-screen flex flex-col items-center justify-center p-4 gap-4">
-          <h1 className="text-2xl font-bold">{t('Oops, something went wrong.')}</h1>
-          <p className="text-lg text-center max-w-md">
-            {t('Sorry for the inconvenience. If you don\'t mind helping, you can')}{' '}
+        <div className="mx-auto flex min-h-screen w-full max-w-2xl flex-col justify-center p-6">
+          <h1 className="q-title">{t('Oops, something went wrong.')}</h1>
+          <p className="qr mt-5">
+            {t('Reloading usually fixes it. If it keeps happening,', {
+              defaultValue: 'Reloading usually fixes it. If it keeps happening,'
+            })}{' '}
             <a
-              href="https://github.com/CodyTseng/jumble/issues/new"
+              href="https://github.com/karnagebitcoin/halo/issues/new"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-primary underline"
+              className="q-word"
             >
-              {t('submit an issue on GitHub')}
-            </a>{' '}
-            {t('with the error details, or')}{' '}
-            <a
-              href="https://jumble.social/npub1syjmjy0dp62dhccq3g97fr87tngvpvzey08llyt6ul58m2zqpzps9wf6wl"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-primary underline"
-            >
-              {t('mention me')}
+              {t('tell us on GitHub', { defaultValue: 'tell us on GitHub' })}
             </a>
-            . {t('Thank you for your support!')}
+            .
           </p>
+          <div className="q-row mt-8">
+            <button type="button" className="q-act" onClick={() => window.location.reload()}>
+              {t('Reload Page')}
+            </button>
+            {error?.message && (
+              <button type="button" className="q-w" onClick={this.copyErrorToClipboard}>
+                {copied ? t('Copied!') : t('Copy Error Details')}
+              </button>
+            )}
+          </div>
           {error?.message && (
-            <>
-              <Button
-                onClick={this.copyErrorToClipboard}
-                variant="secondary"
-              >
-                {copied ? (
-                  <>
-                    <Check className="w-4 h-4 mr-2" />
-                    {t('Copied!')}
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-4 h-4 mr-2" />
-                    {t('Copy Error Details')}
-                  </>
-                )}
-              </Button>
-              <pre className="bg-destructive/10 text-destructive p-2 rounded text-wrap break-words whitespace-pre-wrap max-w-2xl max-h-64 overflow-auto">
-                {t('Error')}: {error.message}
-                {error.stack && (
-                  <>
-                    {'\n\n'}{t('Stack')}: {error.stack}
-                  </>
-                )}
-              </pre>
-            </>
+            <pre className="mt-10 max-h-64 overflow-auto whitespace-pre-wrap break-words text-[13px] leading-relaxed text-muted-foreground">
+              {error.message}
+              {error.stack && `\n\n${error.stack}`}
+            </pre>
           )}
-          <Button onClick={() => window.location.reload()} className="mt-2">
-            <RotateCw className="w-4 h-4 mr-2" />
-            {t('Reload Page')}
-          </Button>
         </div>
       )
     }

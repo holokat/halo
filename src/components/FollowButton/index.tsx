@@ -9,20 +9,17 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger
 } from '@/components/ui/alert-dialog'
-import { Button } from '@/components/ui/button'
 import { useFollowList } from '@/providers/FollowListProvider'
 import { useNostr } from '@/providers/NostrProvider'
-import { IconLoadingCircle as Loader } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconLoadingCircle'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
-export default function FollowButton({ pubkey, size = 'default' }: { pubkey: string; size?: 'default' | 'sm' }) {
+export default function FollowButton({ pubkey }: { pubkey: string }) {
   const { t } = useTranslation()
   const { pubkey: accountPubkey, checkLogin } = useNostr()
   const { followings, follow, unfollow } = useFollowList()
   const [updating, setUpdating] = useState(false)
-  const [hover, setHover] = useState(false)
   const isFollowing = useMemo(() => followings.includes(pubkey), [followings, pubkey])
 
   if (!accountPubkey || (pubkey && pubkey === accountPubkey)) return null
@@ -59,30 +56,19 @@ export default function FollowButton({ pubkey, size = 'default' }: { pubkey: str
     })
   }
 
-  const buttonClass = size === 'sm' ? 'rounded-full min-w-20 h-8 text-xs px-3' : 'rounded-full min-w-28'
-  const buttonSize = size === 'sm' ? 'sm' : 'default'
-
   return isFollowing ? (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button
-          className={buttonClass}
-          size={buttonSize}
-          variant={hover ? 'destructive' : 'secondary'}
+        <button
+          type="button"
+          className="q-act"
+          data-on="true"
           disabled={updating}
-          onMouseEnter={() => setHover(true)}
-          onMouseLeave={() => setHover(false)}
-          aria-label={hover ? t('Unfollow') : t('Following')}
+          onClick={(e) => e.stopPropagation()}
           aria-pressed="true"
         >
-          {updating ? (
-            <Loader className="animate-spin" aria-hidden="true" />
-          ) : hover ? (
-            t('Unfollow')
-          ) : (
-            t('Following')
-          )}
-        </Button>
+          {t('Following')}
+        </button>
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
@@ -100,15 +86,14 @@ export default function FollowButton({ pubkey, size = 'default' }: { pubkey: str
       </AlertDialogContent>
     </AlertDialog>
   ) : (
-    <Button
-      className={buttonClass}
-      size={buttonSize}
+    <button
+      type="button"
+      className="q-act"
       onClick={handleFollow}
       disabled={updating}
-      aria-label={t('Follow')}
       aria-pressed="false"
     >
-      {updating ? <Loader className="animate-spin" aria-hidden="true" /> : t('Follow')}
-    </Button>
+      {t('Follow')}
+    </button>
   )
 }

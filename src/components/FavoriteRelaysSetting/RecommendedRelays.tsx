@@ -1,11 +1,7 @@
-import { Button } from '@/components/ui/button'
+import SuggestedRelay from '@/components/SuggestedRelay'
 import { useFavoriteRelays } from '@/providers/FavoriteRelaysProvider'
 import { useTranslation } from 'react-i18next'
 import { useEffect, useState } from 'react'
-import RelayIcon from '../RelayIcon'
-import { IconCompassRound as Compass } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconCompassRound'
-import { IconTranslate as Languages } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconTranslate'
-import { IconPlusLarge as Plus } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconPlusLarge'
 
 // Map browser language codes to lang.relays.land relays
 const LANGUAGE_RELAY_MAP: Record<string, string> = {
@@ -180,7 +176,7 @@ const REGIONAL_RELAY_MAP: Record<string, Array<{ url: string; label: string }>> 
 
 function getBrowserLanguages(): string[] {
   const languages: string[] = []
-  
+
   // Get browser languages (navigator.languages returns an array like ['en-US', 'en', 'fr'])
   if (navigator.languages && navigator.languages.length) {
     for (const lang of navigator.languages) {
@@ -195,7 +191,7 @@ function getBrowserLanguages(): string[] {
     const baseCode = navigator.language.split('-')[0].toLowerCase()
     languages.push(baseCode)
   }
-  
+
   return languages
 }
 
@@ -247,76 +243,23 @@ export default function RecommendedRelays() {
   }
 
   return (
-    <div className="space-y-3">
-      {languageRecommendations.length > 0 && (
-        <div className="space-y-2">
-          <div className="flex items-center gap-2 text-muted-foreground font-semibold select-none">
-            <Languages className="size-4" />
-            <span>{t('Language-based')}</span>
-          </div>
-          <div className="grid gap-2">
-            {languageRecommendations.map(({ url, langCode }) => (
-              <div
-                key={url}
-                className="flex gap-2 border rounded-lg p-2 pr-2.5 items-center justify-between bg-muted/30"
-              >
-                <div className="flex items-center gap-2 flex-1 min-w-0">
-                  <RelayIcon url={url} />
-                  <div className="flex-1 min-w-0">
-                    <div className="font-semibold truncate">{url}</div>
-                    <div className="text-sm text-muted-foreground truncate">
-                      {LANGUAGE_NAMES[langCode] || langCode}
-                    </div>
-                  </div>
-                </div>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => handleAddRelay(url)}
-                  className="shrink-0"
-                >
-                  <Plus className="size-4 mr-1" />
-                  {t('Add')}
-                </Button>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {regionRecommendations.length > 0 && (
-        <div className="space-y-2">
-          <div className="flex items-center gap-2 text-muted-foreground font-semibold select-none">
-            <Compass className="size-4" />
-            <span>{t('Region-based')}</span>
-          </div>
-          <div className="grid gap-2">
-            {regionRecommendations.map(({ url, label }) => (
-              <div
-                key={url}
-                className="flex gap-2 border rounded-lg p-2 pr-2.5 items-center justify-between bg-muted/30"
-              >
-                <div className="flex items-center gap-2 flex-1 min-w-0">
-                  <RelayIcon url={url} />
-                  <div className="flex-1 min-w-0">
-                    <div className="font-semibold truncate">{url}</div>
-                    <div className="text-sm text-muted-foreground truncate">{t(label)}</div>
-                  </div>
-                </div>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => handleAddRelay(url)}
-                  className="shrink-0"
-                >
-                  <Plus className="size-4 mr-1" />
-                  {t('Add')}
-                </Button>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-    </div>
+    <>
+      {languageRecommendations.map(({ url, langCode }) => (
+        <SuggestedRelay
+          key={url}
+          url={url}
+          why={LANGUAGE_NAMES[langCode] || langCode}
+          onAdd={() => handleAddRelay(url)}
+        />
+      ))}
+      {regionRecommendations.map(({ url }) => (
+        <SuggestedRelay
+          key={url}
+          url={url}
+          why={t('Near you', { defaultValue: 'Near you' })}
+          onAdd={() => handleAddRelay(url)}
+        />
+      ))}
+    </>
   )
 }

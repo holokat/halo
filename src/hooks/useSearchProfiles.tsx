@@ -1,5 +1,6 @@
 import { SEARCHABLE_RELAY_URLS } from '@/constants'
 import { useFeed } from '@/providers/FeedProvider'
+import { isValidPubkey, userIdToPubkey } from '@/lib/pubkey'
 import client from '@/services/client.service'
 import discoveryService from '@/services/discovery.service'
 import { TProfile } from '@/types'
@@ -51,6 +52,14 @@ export function useSearchProfiles(search: string, limit: number) {
       }
 
       try {
+        // A pasted public key is one exact person, which a search by name would not find.
+        const pastedPubkey = userIdToPubkey(search.trim().replace(/^nostr:/, ''))
+        if (isValidPubkey(pastedPubkey)) {
+          const profile = await client.fetchProfile(pastedPubkey)
+          if (active) setProfiles(profile ? [profile] : [])
+          return
+        }
+
         const localProfiles = await client.searchProfilesFromLocal(search, limit)
         let discoveryProfiles: TProfile[] = []
 

@@ -1,4 +1,3 @@
-import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -14,10 +13,6 @@ import {
   DrawerDescription
 } from '@/components/ui/drawer'
 import { useScreenSize } from '@/providers/ScreenSizeProvider'
-import { IconCode as Code } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconCode'
-import { IconSquareBehindSquare1 as Copy } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconSquareBehindSquare1'
-import { IconChainLink1 as Link } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconChainLink1'
-import { IconDotGrid1x3Vertical as MoreVertical } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconDotGrid1x3Vertical'
 import { Event, nip19 } from 'nostr-tools'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -86,41 +81,25 @@ export default function ArticleOptions({ event }: ArticleOptionsProps) {
   if (isSmallScreen) {
     return (
       <>
-        <Button
-          variant="ghost"
-          size="titlebar-icon"
-          onClick={() => setIsDrawerOpen(true)}
-        >
-          <MoreVertical />
-        </Button>
+        <button type="button" className="q-w" onClick={() => setIsDrawerOpen(true)}>
+          {t('More', { defaultValue: 'More' })}
+        </button>
 
         <Drawer open={isDrawerOpen} onOpenChange={setIsDrawerOpen}>
           <DrawerContent>
-            <DrawerHeader>
+            <DrawerHeader className="sr-only">
               <DrawerTitle>{t('Article options')}</DrawerTitle>
               <DrawerDescription className="hidden" />
             </DrawerHeader>
-            <div className="p-4 space-y-1">
-              <button
-                onClick={handleCopyUrl}
-                className="flex items-center gap-3 w-full p-3 text-left hover:bg-accent rounded-lg"
-              >
-                <Link className="w-5 h-5" />
-                <span>{t('Copy URL')}</span>
+            <div className="px-6 pb-8">
+              <button onClick={handleCopyUrl} className="q-item">
+                {t('Copy link')}
               </button>
-              <button
-                onClick={handleCopyEventId}
-                className="flex items-center gap-3 w-full p-3 text-left hover:bg-accent rounded-lg"
-              >
-                <Copy className="w-5 h-5" />
-                <span>{t('Copy Event ID')}</span>
+              <button onClick={handleCopyEventId} className="q-item">
+                {t('Copy Event ID')}
               </button>
-              <button
-                onClick={handleViewRawSource}
-                className="flex items-center gap-3 w-full p-3 text-left hover:bg-accent rounded-lg"
-              >
-                <Code className="w-5 h-5" />
-                <span>{t('View Raw Source')}</span>
+              <button onClick={handleViewRawSource} className="q-item">
+                {t('View Raw Source')}
               </button>
             </div>
           </DrawerContent>
@@ -139,9 +118,9 @@ export default function ArticleOptions({ event }: ArticleOptionsProps) {
     <>
       <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="titlebar-icon">
-            <MoreVertical />
-          </Button>
+          <button type="button" className="q-w">
+            {t('More', { defaultValue: 'More' })}
+          </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem
@@ -150,8 +129,7 @@ export default function ArticleOptions({ event }: ArticleOptionsProps) {
               runMenuAction(handleCopyUrl)
             }}
           >
-            <Link className="w-4 h-4 mr-2" />
-            {t('Copy URL')}
+            {t('Copy link')}
           </DropdownMenuItem>
           <DropdownMenuItem
             onSelect={(event) => {
@@ -159,7 +137,6 @@ export default function ArticleOptions({ event }: ArticleOptionsProps) {
               runMenuAction(handleCopyEventId)
             }}
           >
-            <Copy className="w-4 h-4 mr-2" />
             {t('Copy Event ID')}
           </DropdownMenuItem>
           <DropdownMenuItem
@@ -168,7 +145,6 @@ export default function ArticleOptions({ event }: ArticleOptionsProps) {
               runMenuAction(handleViewRawSource)
             }}
           >
-            <Code className="w-4 h-4 mr-2" />
             {t('View Raw Source')}
           </DropdownMenuItem>
         </DropdownMenuContent>

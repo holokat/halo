@@ -7,6 +7,7 @@ import {
 } from './visibility'
 
 type TUseVisibleNoteEventsParams = Omit<TNoteListVisibilityOptions, 'pinnedEventHexIdSet'> & {
+  hideSpam: (event: Event) => boolean
   events: Event[]
   ignoreHashtagLimit: boolean
   mediaOnly: boolean
@@ -16,6 +17,7 @@ type TUseVisibleNoteEventsParams = Omit<TNoteListVisibilityOptions, 'pinnedEvent
 
 export function useVisibleNoteEvents({
   events,
+  hideSpam,
   ignoreHashtagLimit,
   mediaOnly,
   newEvents,
@@ -52,34 +54,47 @@ export function useVisibleNoteEvents({
     ]
   )
 
-  const visibleEvents = useMemo(
+  const cacheableEvents = useMemo(
     () => filterVisibleNoteEvents(events, baseVisibilityOptions),
     [baseVisibilityOptions, events]
   )
 
+  const visibleEvents = useMemo(
+    () => cacheableEvents.filter((event) => !hideSpam(event)),
+    [cacheableEvents, hideSpam]
+  )
+
   const visibleEventsIgnoringMediaOnly = useMemo(
-    () => filterVisibleNoteEvents(events, baseVisibilityOptions, { ignoreMediaOnly: true }),
-    [baseVisibilityOptions, events]
+    () =>
+      !visibleEvents.length &&
+      mediaOnly &&
+      filterVisibleNoteEvents(events, baseVisibilityOptions, { ignoreMediaOnly: true }).some(
+        (event) => !hideSpam(event)
+      ),
+    [baseVisibilityOptions, events, hideSpam, visibleEvents, mediaOnly]
   )
 
   const visibleEventsIgnoringHashtagLimit = useMemo(
-    () => filterVisibleNoteEvents(events, baseVisibilityOptions, { ignoreHashtagLimit: true }),
-    [baseVisibilityOptions, events]
+    () =>
+      !visibleEvents.length &&
+      !ignoreHashtagLimit &&
+      filterVisibleNoteEvents(events, baseVisibilityOptions, { ignoreHashtagLimit: true }).some(
+        (event) => !hideSpam(event)
+      ),
+    [baseVisibilityOptions, events, hideSpam, visibleEvents, ignoreHashtagLimit]
   )
 
   const filteredNewEvents = useMemo(
-    () => filterVisibleNoteEvents(newEvents, baseVisibilityOptions),
-    [baseVisibilityOptions, newEvents]
+    () =>
+      filterVisibleNoteEvents(newEvents, baseVisibilityOptions).filter((event) => !hideSpam(event)),
+    [baseVisibilityOptions, newEvents, hideSpam]
   )
 
   return {
+    cacheableEvents,
     filteredNewEvents,
-    hashtagLimitFilteredOutAll:
-      !ignoreHashtagLimit &&
-      visibleEvents.length === 0 &&
-      visibleEventsIgnoringHashtagLimit.length > 0,
-    mediaOnlyFilteredOutAll:
-      mediaOnly && visibleEvents.length === 0 && visibleEventsIgnoringMediaOnly.length > 0,
+    hashtagLimitFilteredOutAll: visibleEventsIgnoringHashtagLimit,
+    mediaOnlyFilteredOutAll: visibleEventsIgnoringMediaOnly,
     visibleEvents
   }
 }

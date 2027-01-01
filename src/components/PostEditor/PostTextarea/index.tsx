@@ -2,6 +2,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { parseEditorJsonToText } from '@/lib/tiptap'
 import { getComposerFocusPosition, normalizeComposerQuotes } from '@/lib/composer-quotes'
 import { cn } from '@/lib/utils'
+import type { TSpoken } from '@/services/voice/words'
 import customEmojiService from '@/services/custom-emoji.service'
 import postEditorCache, { type ImageAttachment } from '@/services/post-editor-cache.service'
 import { TEmoji, TLocalPostDraft } from '@/types'
@@ -25,7 +26,8 @@ import {
   useState
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ClipboardAndDropHandler } from './ClipboardAndDropHandler'
+import { PasteFiles } from './PasteFiles'
+import { showOpenWords, SpokenWords, typeSpokenWords } from './SpokenWords'
 import Emoji from './Emoji'
 import emojiSuggestion from './Emoji/suggestion'
 import Mention from './Mention'
@@ -43,10 +45,11 @@ export type TPostTextareaHandle = {
   insertEmoji: (emoji: string | TEmoji) => void
   insertMention: (userId: string, position?: 'start' | 'end') => void
   replaceContent: (content: Content) => void
+  /** Types settled speech where the cursor is. */
+  typeSpokenWords: (spoken: TSpoken) => void
+  /** Shows speech that may still change. */
+  showOpenWords: (spoken: TSpoken) => void
 }
-
-const composerTabClassName =
-  'h-10 rounded-full px-4 py-2 text-sm font-medium text-muted-foreground shadow-none ring-offset-transparent transition-colors duration-150 hover:bg-foreground/[0.05] hover:text-foreground data-[state=active]:bg-foreground/[0.10] data-[state=active]:text-foreground data-[state=active]:shadow-none'
 
 const PostTextarea = forwardRef<
   TPostTextareaHandle,
@@ -60,10 +63,7 @@ const PostTextarea = forwardRef<
     className?: string
     isMobileComposer?: boolean
     placeholder?: string
-    onUploadStart?: (file: File, cancel: () => void) => void
-    onUploadProgress?: (file: File, progress: number) => void
-    onUploadEnd?: (file: File) => void
-    onImageUploadSuccess?: (url: string) => void
+    onFiles?: (files: File[]) => void
     images?: ImageAttachment[]
     onRemoveImage?: (index: number) => void
     localDrafts?: TLocalPostDraft[]
@@ -83,10 +83,7 @@ const PostTextarea = forwardRef<
       className,
       isMobileComposer = false,
       placeholder,
-      onUploadStart,
-      onUploadProgress,
-      onUploadEnd,
-      onImageUploadSuccess,
+      onFiles,
       images = [],
       onRemoveImage,
       localDrafts = [],
@@ -102,7 +99,7 @@ const PostTextarea = forwardRef<
     const editorClassName = cn(
       isMobileComposer
         ? 'rounded-none border-0 bg-transparent p-0 text-[16px] leading-6 focus-visible:outline-none focus-visible:ring-0'
-        : 'rounded-2xl border-0 bg-transparent p-3 focus-visible:outline-none focus-visible:ring-0',
+        : 'border-0 bg-transparent py-3 focus-visible:outline-none focus-visible:ring-0',
       className,
       '[&>p:first-child]:min-h-12'
     )
@@ -126,14 +123,8 @@ const PostTextarea = forwardRef<
         Gif.configure({
           suggestion: gifSuggestion
         }),
-        ClipboardAndDropHandler.configure({
-          onUploadStart: (file, cancel) => {
-            onUploadStart?.(file, cancel)
-          },
-          onUploadEnd: (file) => onUploadEnd?.(file),
-          onUploadProgress: (file, p) => onUploadProgress?.(file, p),
-          onImageUploadSuccess: (url) => onImageUploadSuccess?.(url)
-        })
+        SpokenWords,
+        PasteFiles.configure({ onFiles: (files) => onFiles?.(files) })
       ],
       editorProps: {
         attributes: {
@@ -214,6 +205,12 @@ const PostTextarea = forwardRef<
           chain.createMention(userId).run()
         }
       },
+      typeSpokenWords: (spoken) => {
+        if (editor && !editor.isDestroyed) typeSpokenWords(editor.view, spoken)
+      },
+      showOpenWords: (spoken) => {
+        if (editor && !editor.isDestroyed) showOpenWords(editor.view, spoken)
+      },
       replaceContent: (content: Content) => {
         if (!editor) return
         editor.commands.setContent(normalizeComposerQuotes(content) ?? '', true)
@@ -279,25 +276,15 @@ const PostTextarea = forwardRef<
     return (
       <div className="space-y-2">
         <Tabs defaultValue="edit" value={tabValue} onValueChange={(v) => setTabValue(v)}>
-          <TabsList
-            className={cn(
-              'h-10 gap-1 rounded-full bg-transparent p-0',
-              isMobileComposer &&
-                `grid h-auto w-full ${showDraftTab ? 'grid-cols-3' : 'grid-cols-2'}`
-            )}
-          >
-            <TabsTrigger value="edit" className={composerTabClassName}>
-              {t('Edit')}
-            </TabsTrigger>
-            <TabsTrigger value="preview" className={composerTabClassName}>
-              {t('Preview')}
-            </TabsTrigger>
+          <TabsList>
+            <TabsTrigger value="edit">{t('Edit')}</TabsTrigger>
+            <TabsTrigger value="preview">{t('Preview')}</TabsTrigger>
             {showDraftTab ? (
-              <TabsTrigger value="drafts" className={cn(composerTabClassName, 'gap-2')}>
+              <TabsTrigger value="drafts" className="gap-2">
                 <span>{draftTriggerLabel}</span>
-                <span className="min-w-5 rounded-full bg-foreground/10 px-1.5 py-0.5 text-center text-[11px] leading-none tabular-nums">
-                  {localDrafts.length}
-                </span>
+                {localDrafts.length > 0 && (
+                  <span className="tabular-nums">{localDrafts.length}</span>
+                )}
               </TabsTrigger>
             ) : null}
           </TabsList>

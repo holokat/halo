@@ -4,6 +4,7 @@ import {
   type TSpamFilterContext,
   type TSpamFilterPersonalization
 } from '@/providers/SpamFilterContext'
+import nspamService from '@/services/nspam.service'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 export { useSpamFilter } from '@/providers/SpamFilterContext'
@@ -109,7 +110,7 @@ function buildPersonalization(
 
   return {
     signature,
-    label: `NSpam v1, ${markedPubkeys.length} marked, ${safelistedPubkeys.length} safelisted`
+    label: `Halo v1 + nspam v2.4, ${markedPubkeys.length} marked, ${safelistedPubkeys.length} safelisted`
   }
 }
 
@@ -155,6 +156,17 @@ export function SpamFilterProvider({ children }: { children: ReactNode }) {
     window.addEventListener('storage', handleStorage)
     return () => window.removeEventListener('storage', handleStorage)
   }, [scope])
+
+  // Most notes are checked by the small built-in model. The large one is for likes and reposts from
+  // strangers, so only people with notifications fetch it early. Others load it if it is needed.
+  const { enabled } = state
+  const isLoggedIn = !!pubkey
+  useEffect(() => {
+    const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } }
+    if (!enabled || !isLoggedIn || connection?.saveData) return
+    const timer = window.setTimeout(() => void nspamService.preload().catch(() => {}), 7000)
+    return () => window.clearTimeout(timer)
+  }, [enabled, isLoggedIn])
 
   const markSpam = useCallback(
     (pubkey: string) => {

@@ -30,7 +30,11 @@ const buildSensitiveFiles = new Set([
 ])
 
 const lintTargets = stagedFiles.filter((file) => {
-  if (file.startsWith('dist/') || file.startsWith('dev-dist/')) {
+  if (
+    file.startsWith('dist/') ||
+    file.startsWith('dev-dist/') ||
+    file === 'worker-configuration.d.ts'
+  ) {
     return false
   }
 
@@ -40,7 +44,7 @@ const lintTargets = stagedFiles.filter((file) => {
 const testTargets = stagedFiles.filter(
   (file) =>
     sourceExtensions.has(path.extname(file)) &&
-    (file.startsWith('src/') || file.startsWith('scripts/'))
+    (file.startsWith('src/') || file.startsWith('scripts/') || file.startsWith('workers/'))
 )
 
 const shouldBuild = stagedFiles.some((file) => buildSensitiveFiles.has(file))
@@ -74,6 +78,10 @@ if (testTargets.length) {
 }
 
 run(npmCommand, ['run', 'typecheck'], 'Typecheck app')
+
+if (stagedFiles.some((file) => file.startsWith('workers/') || file === 'wrangler.jsonc')) {
+  run(npmCommand, ['run', 'worker:typecheck'], 'Typecheck Worker')
+}
 
 if (shouldBuild) {
   run(npmCommand, ['run', 'build'], 'Build app (config-sensitive change detected)')

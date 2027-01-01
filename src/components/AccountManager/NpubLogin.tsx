@@ -1,7 +1,5 @@
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useNostr } from '@/providers/NostrProvider'
-import { IconLoadingCircle as Loader } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconLoadingCircle'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -40,17 +38,22 @@ export default function NpubLogin({
           placeholder="npub..."
           value={npubInput}
           onChange={handleInputChange}
-          className={errMsg ? 'border-destructive' : ''}
+          aria-invalid={!!errMsg}
         />
-        {errMsg && <div className="text-xs text-destructive pl-3">{errMsg}</div>}
+        {errMsg && (
+          <div className="text-destructive" role="alert">
+            {errMsg}
+          </div>
+        )}
       </div>
-      <Button onClick={handleLogin} disabled={pending}>
-        <Loader className={pending ? 'animate-spin' : 'hidden'} />
-        {t('Login')}
-      </Button>
-      <Button variant="secondary" onClick={back}>
-        {t('Back')}
-      </Button>
+      <div className="q-row">
+        <button type="button" className="q-act" onClick={handleLogin} disabled={pending}>
+          {t('Login')}
+        </button>
+        <button type="button" className="q-w" onClick={back}>
+          {t('Back')}
+        </button>
+      </div>
     </>
   )
 }

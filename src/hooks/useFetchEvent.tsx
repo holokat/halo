@@ -1,5 +1,5 @@
 import { useDeletedEvent } from '@/providers/DeletedEventProvider'
-import { useReply } from '@/providers/ReplyProvider'
+import { useReplyActions } from '@/providers/ReplyProvider'
 import client from '@/services/client.service'
 import { Event } from 'nostr-tools'
 import { useEffect, useState } from 'react'
@@ -8,7 +8,7 @@ export function useFetchEvent(eventId?: string) {
   const { isEventDeleted } = useDeletedEvent()
   const [isFetching, setIsFetching] = useState(true)
   const [isSlowLoading, setIsSlowLoading] = useState(false)
-  const { addReplies } = useReply()
+  const { addReplies } = useReplyActions()
   const [error, setError] = useState<Error | null>(null)
   const [event, setEvent] = useState<Event | undefined>(undefined)
   const [reloadIndex, setReloadIndex] = useState(0)

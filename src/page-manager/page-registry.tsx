@@ -1,15 +1,58 @@
 import { createRef } from 'react'
 import NoteListPage from '@/pages/primary/NoteListPage'
-import ExplorePage from '@/pages/primary/ExplorePage'
-import ListsPage from '@/pages/primary/ListsPage'
-import LiveStreamsPage from '@/pages/primary/LiveStreamsPage'
-import MePage from '@/pages/primary/MePage'
-import NotificationListPage from '@/pages/primary/NotificationListPage'
-import ProfilePage from '@/pages/primary/ProfilePage'
-import ReadsPage from '@/pages/primary/ReadsPage'
-import RelayPage from '@/pages/primary/RelayPage'
-import SearchPage from '@/pages/primary/SearchPage'
+import { lazyPart } from '@/lib/lazy-part'
 import { type TPageRef } from '@/types'
+
+// Home ships with the app. Every other page is fetched in the background once home is up.
+const blank = <div className="min-h-screen" />
+const ExplorePage = lazyPart<object, TPageRef>(
+  () => import('@/pages/primary/ExplorePage') as any,
+  blank
+)
+const ListsPage = lazyPart<object, TPageRef>(
+  () => import('@/pages/primary/ListsPage') as any,
+  blank
+)
+const LiveStreamsPage = lazyPart<object, TPageRef>(
+  () => import('@/pages/primary/LiveStreamsPage') as any,
+  blank
+)
+const MePage = lazyPart<object, TPageRef>(() => import('@/pages/primary/MePage') as any, blank)
+const NotificationListPage = lazyPart<object, TPageRef>(
+  () => import('@/pages/primary/NotificationListPage') as any,
+  blank
+)
+const ProfilePage = lazyPart<object, TPageRef>(
+  () => import('@/pages/primary/ProfilePage') as any,
+  blank
+)
+const ReadsPage = lazyPart<object, TPageRef>(
+  () => import('@/pages/primary/ReadsPage') as any,
+  blank
+)
+const RelayPage = lazyPart<object, TPageRef>(
+  () => import('@/pages/primary/RelayPage') as any,
+  blank
+)
+const SearchPage = lazyPart<object, TPageRef>(
+  () => import('@/pages/primary/SearchPage') as any,
+  blank
+)
+
+export const preloadPrimaryPages = () =>
+  Promise.all(
+    [
+      NotificationListPage,
+      ProfilePage,
+      ExplorePage,
+      ReadsPage,
+      ListsPage,
+      LiveStreamsPage,
+      SearchPage,
+      RelayPage,
+      MePage
+    ].map((page) => page.preload())
+  )
 
 export const PRIMARY_PAGE_REF_MAP = {
   home: createRef<TPageRef>(),

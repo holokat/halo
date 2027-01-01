@@ -15,19 +15,19 @@ export default function NormalFeed({
   areAlgoRelays = false,
   isMainFeed = false,
   showRelayCloseReason = false,
-  isInDeckView = false,
   initialEoseThreshold,
   hideUntrustedNotes: hideUntrustedNotesProp,
-  ignoreHashtagLimit = false
+  ignoreHashtagLimit = false,
+  feedCacheKey
 }: {
   subRequests: TFeedSubRequest[]
   areAlgoRelays?: boolean
   isMainFeed?: boolean
   showRelayCloseReason?: boolean
-  isInDeckView?: boolean
   initialEoseThreshold?: number
   hideUntrustedNotes?: boolean
   ignoreHashtagLimit?: boolean
+  feedCacheKey?: string
 }) {
   const { hideUntrustedNotes: defaultHideUntrustedNotes } = useUserTrust()
   const { showKinds } = useKindFilter()
@@ -79,7 +79,6 @@ export default function NormalFeed({
             />
           </>
         }
-        isInDeckView={isInDeckView}
       />
       <NoteList
         ref={noteListRef}
@@ -94,6 +93,12 @@ export default function NormalFeed({
         areAlgoRelays={areAlgoRelays}
         showRelayCloseReason={showRelayCloseReason}
         initialEoseThreshold={initialEoseThreshold}
+        feedCacheKey={
+          feedCacheKey ??
+          (isMainFeed && !areAlgoRelays && subRequests.length
+            ? JSON.stringify(subRequests)
+            : undefined)
+        }
       />
     </>
   )

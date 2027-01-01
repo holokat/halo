@@ -1,6 +1,11 @@
 import type { JSONContent } from '@tiptap/react'
 import { Event, Filter, VerifiedEvent } from 'nostr-tools'
-import { DISTRACTION_FREE_MODE, MEDIA_AUTO_LOAD_POLICY, NOTIFICATION_LIST_STYLE, POLL_TYPE } from '../constants'
+import {
+  DISTRACTION_FREE_MODE,
+  MEDIA_AUTO_LOAD_POLICY,
+  NOTIFICATION_LIST_STYLE,
+  POLL_TYPE
+} from '../constants'
 
 export type TSubRequestFilter = Omit<Filter, 'since' | 'until'> & { limit: number }
 
@@ -128,9 +133,27 @@ export type TPageTheme = 'default' | 'pure-black' | 'white'
 
 export type TColorPalette = 'default' | 'slate' | 'gray' | 'zinc' | 'neutral' | 'stone'
 
-export type TPrimaryColor = 'RED' | 'ORANGE' | 'AMBER' | 'YELLOW' | 'LIME' | 'GREEN' | 'EMERALD' | 'TEAL' | 'CYAN' | 'SKY' | 'BLUE' | 'INDIGO' | 'VIOLET' | 'PURPLE' | 'FUCHSIA' | 'PINK' | 'ROSE'
+export type TPrimaryColor =
+  | 'PENCIL'
+  | 'RED'
+  | 'ORANGE'
+  | 'AMBER'
+  | 'YELLOW'
+  | 'LIME'
+  | 'GREEN'
+  | 'EMERALD'
+  | 'TEAL'
+  | 'CYAN'
+  | 'SKY'
+  | 'BLUE'
+  | 'INDIGO'
+  | 'VIOLET'
+  | 'PURPLE'
+  | 'FUCHSIA'
+  | 'PINK'
+  | 'ROSE'
 
-export type TFontFamily = 'DEFAULT' | 'SYSTEM' | 'IBM_PLEX_SANS' | 'LATO' | 'OUTFIT' | 'ROBOTO' | 'GEIST_MONO'
+export type TFontFamily = keyof typeof import('@/constants').FONT_FAMILIES
 
 export type TPostButtonStyle = 'filled' | 'outlined'
 
@@ -142,7 +165,19 @@ export type TDeckViewMode = 'standard' | 'multi-column'
 
 export type TMediaStyle = 'default' | 'full-width'
 
-export type TPinnedColumnType = 'explore' | 'notifications' | 'profile' | 'search' | 'relay' | 'relays' | 'custom' | 'bookmarks' | 'reads' | 'lists' | 'list' | 'livestreams'
+export type TPinnedColumnType =
+  | 'explore'
+  | 'notifications'
+  | 'profile'
+  | 'search'
+  | 'relay'
+  | 'relays'
+  | 'custom'
+  | 'bookmarks'
+  | 'reads'
+  | 'lists'
+  | 'list'
+  | 'livestreams'
 
 export type TPinnedColumn = {
   id: string

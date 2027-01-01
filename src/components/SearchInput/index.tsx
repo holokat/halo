@@ -1,55 +1,33 @@
 import { cn } from '@/lib/utils'
-import { IconMagnifyingGlass as SearchIcon } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconMagnifyingGlass'
-import { IconCrossLarge as X } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconCrossLarge'
-import { ComponentProps, forwardRef, useEffect, useState } from 'react'
+import { ComponentProps, forwardRef } from 'react'
+import { useTranslation } from 'react-i18next'
 
+/** The question is set as large as a title, because on a search page it is the title. */
 const SearchInput = forwardRef<HTMLInputElement, ComponentProps<'input'>>(
   ({ value, onChange, className, ...props }, ref) => {
-    const [displayClear, setDisplayClear] = useState(false)
-    const [inputRef, setInputRef] = useState<HTMLInputElement | null>(null)
-
-    useEffect(() => {
-      setDisplayClear(!!value)
-    }, [value])
-
-    function setRefs(el: HTMLInputElement) {
-      setInputRef(el)
-      if (typeof ref === 'function') {
-        ref(el)
-      } else if (ref) {
-        ;(ref as React.MutableRefObject<HTMLInputElement | null>).current = el
-      }
-    }
+    const { t } = useTranslation()
 
     return (
-      <div
-        tabIndex={0}
-        className={cn(
-          'flex h-9 w-full items-center rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-sm transition-colors md:text-sm [&:has(:focus-visible)]:ring-ring [&:has(:focus-visible)]:ring-1 [&:has(:focus-visible)]:outline-none',
-          className
-        )}
-        style={{ borderRadius: 'calc(var(--card-radius, 8px) * 0.75)' }}
-        role="search"
-      >
-        <SearchIcon className="size-4 shrink-0 opacity-50" onClick={() => inputRef?.focus()} aria-hidden="true" />
+      <div className={cn('q-search q-col max-w-full', className)} role="search">
         <input
           {...props}
           name="search-input"
-          ref={setRefs}
+          autoComplete="off"
+          autoCorrect="off"
+          spellCheck={false}
+          ref={ref}
           value={value}
           onChange={onChange}
-          className="size-full mx-2 border-none bg-transparent text-base md:text-sm focus:outline-none placeholder:text-muted-foreground"
-          aria-label="Search"
+          aria-label={t('Search')}
         />
-        {displayClear && (
+        {!!value && (
           <button
             type="button"
-            className="rounded-full bg-foreground/40 hover:bg-foreground transition-opacity size-5 shrink-0 flex flex-col items-center justify-center"
+            className="q-w"
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => onChange?.({ target: { value: '' } } as any)}
-            aria-label="Clear search"
           >
-            <X className="!size-3 shrink-0 text-background" aria-hidden="true" />
+            {t('Clear')}
           </button>
         )}
       </div>

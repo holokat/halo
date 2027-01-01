@@ -1,6 +1,6 @@
 import NoteList, { TNoteListRef } from '@/components/NoteList'
 import { RefreshButton } from '@/components/RefreshButton'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import Tabs from '@/components/Tabs'
 import { BIG_RELAY_URLS, POLL_KINDS, POLL_TYPE } from '@/constants'
 import { getPollMetadataFromEvent } from '@/lib/event-metadata'
 import { useFeed } from '@/providers/FeedProvider'
@@ -112,7 +112,11 @@ export default function PollsFeed() {
     if (!standardPollEntries.length) return
 
     const prefetchPollResults = async () => {
-      for (let index = 0; index < standardPollEntries.length; index += RESULTS_PREFETCH_BATCH_SIZE) {
+      for (
+        let index = 0;
+        index < standardPollEntries.length;
+        index += RESULTS_PREFETCH_BATCH_SIZE
+      ) {
         const batch = standardPollEntries.slice(index, index + RESULTS_PREFETCH_BATCH_SIZE)
         await Promise.allSettled(
           batch.map(async ({ event, poll }) => {
@@ -157,8 +161,8 @@ export default function PollsFeed() {
 
       const votedOptionIds = pubkey
         ? Object.entries(pollResultsService.getPollResults(event.id)?.results ?? {})
-              .filter(([, voters]) => voters.has(pubkey))
-              .map(([optionId]) => optionId)
+            .filter(([, voters]) => voters.has(pubkey))
+            .map(([optionId]) => optionId)
         : []
 
       map.set(event.id, {
@@ -229,28 +233,16 @@ export default function PollsFeed() {
 
   return (
     <div>
-      <div className="sticky top-12 z-30 border-b bg-card/80 px-4 py-2 backdrop-blur-xl">
-        <div className="flex items-center gap-2">
-          <Tabs value={activeTab} onValueChange={handleTabChange} className="min-w-0 flex-1">
-            <TabsList className="grid h-8 w-full grid-cols-3 rounded-full bg-muted/40 p-1">
-              <TabsTrigger value="active" className="gap-1 rounded-full px-2 text-[11px]">
-                <span>{t('Active', { defaultValue: 'Active' })}</span>
-                <span className="text-[10px] text-muted-foreground">{pollCounts.active}</span>
-              </TabsTrigger>
-              <TabsTrigger value="voted" className="gap-1 rounded-full px-2 text-[11px]">
-                <span>{t('Voted', { defaultValue: 'Voted' })}</span>
-                <span className="text-[10px] text-muted-foreground">{pollCounts.voted}</span>
-              </TabsTrigger>
-              <TabsTrigger value="ended" className="gap-1 rounded-full px-2 text-[11px]">
-                <span>{t('Ended', { defaultValue: 'Ended' })}</span>
-                <span className="text-[10px] text-muted-foreground">{pollCounts.ended}</span>
-              </TabsTrigger>
-            </TabsList>
-          </Tabs>
-          {!supportTouch && <RefreshButton onClick={handleRefresh} />}
-        </div>
-      </div>
-
+      <Tabs
+        value={activeTab}
+        tabs={[
+          { value: 'active', label: t('Open', { defaultValue: 'Open' }) + ` ${pollCounts.active}` },
+          { value: 'voted', label: t('Voted', { defaultValue: 'Voted' }) + ` ${pollCounts.voted}` },
+          { value: 'ended', label: t('Ended', { defaultValue: 'Ended' }) + ` ${pollCounts.ended}` }
+        ]}
+        onTabChange={handleTabChange}
+        options={!supportTouch && <RefreshButton onClick={handleRefresh} />}
+      />
       <NoteList
         ref={noteListRef}
         subRequests={subRequests}

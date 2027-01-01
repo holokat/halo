@@ -6,15 +6,13 @@ import { isSpamMarkedPubkey } from '@/lib/spam-filter'
 import { cn } from '@/lib/utils'
 import { useContentPolicy } from '@/providers/ContentPolicyProvider'
 import { useMuteList } from '@/providers/MuteListProvider'
-import { useScreenSize } from '@/providers/ScreenSizeProvider'
 import { useSpamFilter } from '@/providers/SpamFilterProvider'
 import { Event, kinds } from 'nostr-tools'
-import { useMemo, useState } from 'react'
+import { ReactNode, useMemo, useState } from 'react'
 import AudioPlayer from '../AudioPlayer'
 import ClientTag from '../ClientTag'
 import Content from '../Content'
 import { FormattedTimestamp } from '../FormattedTimestamp'
-import NoteOptions from '../NoteOptions'
 import ParentNotePreview from '../ParentNotePreview'
 import UserAvatar from '../UserAvatar'
 import Username from '../Username'
@@ -24,7 +22,6 @@ import CommunityDefinition from './CommunityDefinition'
 import GroupMetadata from './GroupMetadata'
 import IValue from './IValue'
 import LiveEvent from './LiveEvent'
-import LongFormArticle from './LongFormArticle'
 import LongFormArticlePreview from './LongFormArticlePreview'
 import MutedNote from './MutedNote'
 import NsfwNote from './NsfwNote'
@@ -34,6 +31,10 @@ import UnknownNote from './UnknownNote'
 import VideoNote from './VideoNote'
 import RelayReview from './RelayReview'
 import MusicTrack from './MusicTrack'
+import { lazyPart } from '@/lib/lazy-part'
+
+// Articles bring a whole Markdown reader with them, which ordinary notes never need.
+const LongFormArticle = lazyPart(() => import('./LongFormArticle'))
 
 export default function Note({
   event,
@@ -43,9 +44,11 @@ export default function Note({
   hideParentNotePreview = false,
   showFull = false,
   compactMedia = false,
-  metadataClassName,
   filterMutedNotes = true,
-  hideClientTag = false
+  hideClientTag = true,
+  clip = false,
+  aside,
+  stroke
 }: {
   event: Event
   originalNoteId?: string
@@ -54,12 +57,13 @@ export default function Note({
   hideParentNotePreview?: boolean
   showFull?: boolean
   compactMedia?: boolean
-  metadataClassName?: string
   filterMutedNotes?: boolean
   hideClientTag?: boolean
+  clip?: boolean
+  aside?: ReactNode
+  stroke?: ReactNode
 }) {
   const { push } = useSecondaryPage()
-  const { isSmallScreen } = useScreenSize()
   const parentEventId = useMemo(
     () => (hideParentNotePreview ? undefined : getParentBech32Id(event)),
     [event, hideParentNotePreview]
@@ -119,7 +123,7 @@ export default function Note({
   } else if (event.kind === ExtendedKind.POLL) {
     content = (
       <>
-        <Content className="mt-2" event={event} compactMedia={compactMedia} />
+        <Content event={event} compactMedia={compactMedia} stroke={stroke} />
         <Poll className="mt-2" event={event} />
       </>
     )
@@ -134,70 +138,43 @@ export default function Note({
   } else if (event.kind === ExtendedKind.MUSIC_TRACK) {
     content = <MusicTrack className="mt-2" event={event} />
   } else {
-    content = <Content className="mt-2" event={event} compactMedia={compactMedia} />
+    content = <Content event={event} compactMedia={compactMedia} clip={clip} stroke={stroke} />
   }
 
   // For music tracks when embedded (quoted), render only the player without header/metadata
   if (event.kind === ExtendedKind.MUSIC_TRACK && size === 'small') {
-    return (
-      <div className={cn('min-w-0 max-w-full overflow-x-hidden', className)}>
-        {content}
-      </div>
-    )
+    return <div className={cn('min-w-0 max-w-full', className)}>{content}</div>
   }
 
   return (
-    <div className={cn('min-w-0 max-w-full overflow-x-hidden', className)}>
-      <header className="flex justify-between items-start gap-2">
-        <div className="flex items-center space-x-2 flex-1">
-          <div className="flex items-center gap-2 shrink-0">
-            <div className="relative shrink-0">
-              <UserAvatar userId={event.pubkey} size={size === 'small' ? 'medium' : 'normal'} />
-              <LiveStreamPresenceBadge
-                pubkey={event.pubkey}
-                size={size === 'small' ? 'small' : 'default'}
-                className="absolute -right-1 -top-1 z-10"
-              />
-            </div>
-          </div>
-          <div className="flex-1 w-0">
-            <div className="flex gap-2 items-center">
-              <Username
-                userId={event.pubkey}
-                className={`font-semibold flex truncate ${size === 'small' ? 'text-sm' : ''}`}
-                skeletonClassName={size === 'small' ? 'h-3' : 'h-4'}
-                asHeading={true}
-                headingLevel={size === 'small' ? 4 : 3}
-              />
-              {!hideClientTag && <ClientTag event={event} />}
-            </div>
-            <div className={cn("flex items-center gap-1 text-sm", metadataClassName || "text-muted-foreground")}>
-              <FormattedTimestamp
-                timestamp={event.created_at}
-                className="shrink-0"
-                short={isSmallScreen}
-              />
-            </div>
-          </div>
-        </div>
-        <div className="flex items-center shrink-0">
-          {size === 'normal' && (
-            <NoteOptions event={event} className="py-1 shrink-0 [&_svg]:size-5" />
-          )}
-        </div>
+    <div className={cn('min-w-0 max-w-full', className)}>
+      <header className="qn-who">
+        {size === 'small' && (
+          <UserAvatar userId={event.pubkey} className="q-face q-colour size-6 self-center" />
+        )}
+        <Username
+          userId={event.pubkey}
+          className="qn-name"
+          skeletonClassName="h-4"
+          asHeading
+          headingLevel={size === 'small' ? 4 : 3}
+        />
+        <FormattedTimestamp timestamp={event.created_at} className="shrink-0" short />
+        <LiveStreamPresenceBadge pubkey={event.pubkey} />
+        {aside}
+        {!hideClientTag && <ClientTag event={event} />}
       </header>
       {parentEventId && (
         <ParentNotePreview
           eventId={parentEventId}
-          className="mt-2"
           onClick={(e) => {
             e.stopPropagation()
             push(toNote(parentEventId))
           }}
         />
       )}
-      <IValue event={event} className="mt-2" />
-      {content}
+      <IValue event={event} className="mt-1" />
+      <div className="qn-body">{content}</div>
     </div>
   )
 }

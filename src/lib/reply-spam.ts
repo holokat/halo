@@ -1,3 +1,4 @@
+import { canClassifySpam, coordinatedReplies, haloSpamDecision } from './halo-spam'
 import { Event } from 'nostr-tools'
 
 export const REPLY_SPAM_SCORE_THRESHOLD = 0.85
@@ -8,6 +9,7 @@ export type TReplySpamOptions = {
   safelistedPubkeys?: ReadonlySet<string>
   followedPubkeys?: ReadonlySet<string>
   isFollowed?: (pubkey: string) => boolean
+  checkContent?: boolean
   enabled: boolean
   signature: string
   cachedScore: (pubkey: string, signature: string) => number | undefined
@@ -59,6 +61,7 @@ export function partitionReplySpam(
     followedPubkeys,
     isFollowed,
     enabled,
+    checkContent,
     signature,
     cachedScore
   }: TReplySpamOptions
@@ -70,6 +73,7 @@ export function partitionReplySpam(
   const pendingPubkeySet = new Set<string>()
   const normalizedCurrentPubkey = currentPubkey ? normalizePubkey(currentPubkey) : undefined
 
+  const coordinated = enabled && checkContent ? coordinatedReplies(events) : undefined
   events.forEach((event) => {
     const pubkey = normalizePubkey(event.pubkey)
 
@@ -82,6 +86,20 @@ export function partitionReplySpam(
     if (setHasPubkey(markedPubkeys, pubkey)) {
       hidden.push(event)
       return
+    }
+
+    // A high-confidence pitch can come from a followed account. A borderline
+    // post needs corroboration from the original author model for strangers.
+    if (enabled && checkContent && canClassifySpam(event)) {
+      const decision = haloSpamDecision(event)
+      if (decision === 'hide' || coordinated?.has(event)) {
+        hidden.push(event)
+        return
+      }
+      if (decision !== 'review') {
+        visible.push(event)
+        return
+      }
     }
 
     if (setHasPubkey(followedPubkeys, pubkey) || isFollowed?.(pubkey)) {

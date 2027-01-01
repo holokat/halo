@@ -1,10 +1,7 @@
+import { SettingsLayout, SettingsSection } from '@/components/Settings'
 import FollowsRelayRecommendations from '@/components/MailboxSetting/FollowsRelayRecommendations'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import SecondaryPageLayout from '@/layouts/SecondaryPageLayout'
 import {
   createInterestsCustomFeed,
   getCustomFeedHashtags,
@@ -17,8 +14,6 @@ import { useFavoriteRelays } from '@/providers/FavoriteRelaysProvider'
 import { useFeed } from '@/providers/FeedProvider'
 import { useNostr } from '@/providers/NostrProvider'
 import { useNewsFeedSettings } from '@/providers/NewsFeedSettingsProvider'
-import { IconPlusLarge as Plus } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconPlusLarge'
-import { IconCrossLarge as X } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconCrossLarge'
 import { FormEvent, forwardRef, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -169,249 +164,184 @@ const FeedsSettingsPage = forwardRef(({ index }: { index?: number }, ref) => {
   }
 
   return (
-    <SecondaryPageLayout ref={ref} index={index} title={t('Feeds')}>
-      <div className="space-y-6 px-4 py-4">
-        <Card>
-          <CardHeader>
-            <CardTitle>{t('Interests', { defaultValue: 'Interests' })}</CardTitle>
-            <CardDescription>
-              {t('Configure hashtags for the optional Interests feed.', {
-                defaultValue: 'Configure hashtags for the optional Interests feed.'
-              })}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-3">
-              <Label htmlFor="interests-hashtag-input">
-                {t('Add hashtag', { defaultValue: 'Add hashtag' })}
-              </Label>
-              <form className="flex items-center gap-2" onSubmit={addHashtag}>
-                <Input
-                  id="interests-hashtag-input"
-                  value={newHashtag}
-                  onChange={(event) => {
-                    setNewHashtag(event.target.value)
-                    if (hashtagsError) {
-                      setHashtagsError(null)
-                    }
-                  }}
-                  placeholder="#technology"
-                  className="h-10"
-                />
-                <Button type="submit" size="icon" className="h-10 w-10 shrink-0 rounded-full">
-                  <Plus className="h-4 w-4" />
-                </Button>
-              </form>
-              {hashtagsError ? <p className="text-xs text-destructive">{hashtagsError}</p> : null}
-            </div>
+    <SettingsLayout
+      ref={ref}
+      index={index}
+      page="feeds"
+      title={t('Specialist feeds', { defaultValue: 'Specialist feeds' })}
+    >
+      <SettingsSection title={t('Interests', { defaultValue: 'Interests' })}>
+        <p className="mb-4 text-muted-foreground">
+          {t('Configure hashtags for the optional Interests feed.', {
+            defaultValue: 'Configure hashtags for the optional Interests feed.'
+          })}
+        </p>
+        <AddLine
+          value={newHashtag}
+          onChange={(value) => {
+            setNewHashtag(value)
+            setHashtagsError(null)
+          }}
+          placeholder="#technology"
+          label={t('Add hashtag', { defaultValue: 'Add hashtag' })}
+          error={hashtagsError}
+          onSubmit={addHashtag}
+        />
+        <Entries
+          items={draftHashtags.map((hashtag) => ({ key: hashtag, label: `#${hashtag}` }))}
+          onRemove={removeHashtag}
+          empty={t('No hashtags yet. Add a few to shape the feed.', {
+            defaultValue: 'No hashtags yet. Add a few to shape the feed.'
+          })}
+        />
+        {hasInterestChanges && draftHashtags.length > 0 && (
+          <Button className="mt-3" onClick={() => void handleSaveInterests()}>
+            {interestsFeed
+              ? t('Update interests', { defaultValue: 'Update interests' })
+              : t('Create interests', { defaultValue: 'Create interests' })}
+          </Button>
+        )}
+      </SettingsSection>
 
-            {draftHashtags.length > 0 ? (
-              <div className="flex flex-wrap gap-2">
-                {draftHashtags.map((hashtag) => (
-                  <Badge
-                    key={hashtag}
-                    variant="secondary"
-                    className="flex items-center gap-2 rounded-full px-3 py-1 text-sm"
-                  >
-                    <span>#{hashtag}</span>
-                    <button
-                      type="button"
-                      className="rounded-full text-muted-foreground transition-colors hover:text-foreground"
-                      onClick={() => removeHashtag(hashtag)}
-                      aria-label={t('Remove hashtag', {
-                        defaultValue: 'Remove hashtag'
-                      })}
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </button>
-                  </Badge>
-                ))}
-              </div>
-            ) : (
-              <div className="rounded-xl border border-dashed border-border/80 bg-muted/20 px-3 py-5 text-center text-sm text-muted-foreground">
-                {t('No hashtags yet. Add a few to shape the feed.', {
-                  defaultValue: 'No hashtags yet. Add a few to shape the feed.'
-                })}
-              </div>
-            )}
+      <SettingsSection title={t('News', { defaultValue: 'News' })}>
+        <p className="mb-4 text-muted-foreground">
+          {t('Choose relays for the optional News feed.', {
+            defaultValue: 'Choose relays for the optional News feed.'
+          })}
+        </p>
+        <AddLine
+          value={newNewsRelay}
+          onChange={(value) => {
+            setNewNewsRelay(value)
+            setNewsRelayError(null)
+          }}
+          placeholder="wss://news.utxo.one"
+          label={t('Add relay', { defaultValue: 'Add relay' })}
+          error={newsRelayError}
+          onSubmit={handleAddNewsRelay}
+        />
+        <Entries
+          items={newsRelays.map((relay) => ({ key: relay, label: simplifyUrl(relay) }))}
+          onRemove={handleRemoveNewsRelay}
+          empty={t('No news relays yet. Add one to turn on the feed.', {
+            defaultValue: 'No news relays yet. Add one to turn on the feed.'
+          })}
+        />
+      </SettingsSection>
 
-            <div className="flex justify-end">
-              <Button
-                onClick={() => void handleSaveInterests()}
-                disabled={!hasInterestChanges || draftHashtags.length === 0}
-              >
-                {interestsFeed
-                  ? t('Update interests', { defaultValue: 'Update interests' })
-                  : t('Create interests', { defaultValue: 'Create interests' })}
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>{t('News', { defaultValue: 'News' })}</CardTitle>
-            <CardDescription>
-              {t('Choose relays for the optional News feed.', {
-                defaultValue: 'Choose relays for the optional News feed.'
-              })}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-3">
-              <Label htmlFor="news-relay-input">
-                {t('Add relay', { defaultValue: 'Add relay' })}
-              </Label>
-              <form className="flex items-center gap-2" onSubmit={handleAddNewsRelay}>
-                <Input
-                  id="news-relay-input"
-                  value={newNewsRelay}
-                  onChange={(event) => {
-                    setNewNewsRelay(event.target.value)
-                    if (newsRelayError) {
-                      setNewsRelayError(null)
-                    }
-                  }}
-                  placeholder="wss://news.utxo.one"
-                  className="h-10"
-                />
-                <Button type="submit" size="icon" className="h-10 w-10 shrink-0 rounded-full">
-                  <Plus className="h-4 w-4" />
-                </Button>
-              </form>
-              {newsRelayError ? <p className="text-xs text-destructive">{newsRelayError}</p> : null}
-            </div>
-
-            {newsRelays.length > 0 ? (
-              <div className="flex flex-wrap gap-2">
-                {newsRelays.map((relay) => (
-                  <Badge
-                    key={relay}
-                    variant="secondary"
-                    className="flex items-center gap-2 rounded-full px-3 py-1 text-sm"
-                  >
-                    <span>{simplifyUrl(relay)}</span>
-                    <button
-                      type="button"
-                      className="rounded-full text-muted-foreground transition-colors hover:text-foreground"
-                      onClick={() => handleRemoveNewsRelay(relay)}
-                      aria-label={t('Remove relay', { defaultValue: 'Remove relay' })}
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </button>
-                  </Badge>
-                ))}
-              </div>
-            ) : (
-              <div className="rounded-xl border border-dashed border-border/80 bg-muted/20 px-3 py-5 text-center text-sm text-muted-foreground">
-                {t('No news relays yet. Add one to turn on the feed.', {
-                  defaultValue: 'No news relays yet. Add one to turn on the feed.'
-                })}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>{t('Bookmarked relays', { defaultValue: 'Bookmarked relays' })}</CardTitle>
-            <CardDescription>
-              {t('Manage your saved relay bookmarks.', {
-                defaultValue: 'Manage your saved relay bookmarks.'
-              })}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {pubkey ? (
-              <>
-                <div className="space-y-3">
-                  <Label htmlFor="bookmarked-relay-input">
-                    {t('Add relay', { defaultValue: 'Add relay' })}
-                  </Label>
-                  <form className="flex items-center gap-2" onSubmit={handleAddBookmarkedRelay}>
-                    <Input
-                      id="bookmarked-relay-input"
-                      value={newBookmarkedRelay}
-                      onChange={(event) => {
-                        setNewBookmarkedRelay(event.target.value)
-                        if (bookmarkedRelayError) {
-                          setBookmarkedRelayError(null)
-                        }
-                      }}
-                      placeholder="wss://relay.example.com"
-                      className="h-10"
-                    />
-                    <Button type="submit" size="icon" className="h-10 w-10 shrink-0 rounded-full">
-                      <Plus className="h-4 w-4" />
-                    </Button>
-                  </form>
-                  {bookmarkedRelayError ? (
-                    <p className="text-xs text-destructive">{bookmarkedRelayError}</p>
-                  ) : null}
-                </div>
-
-                {favoriteRelays.length > 0 ? (
-                  <div className="flex flex-wrap gap-2">
-                    {favoriteRelays.map((relay) => (
-                      <Badge
-                        key={relay}
-                        variant="secondary"
-                        className="flex items-center gap-2 rounded-full px-3 py-1 text-sm"
-                      >
-                        <span>{simplifyUrl(relay)}</span>
-                        <button
-                          type="button"
-                          className="rounded-full text-muted-foreground transition-colors hover:text-foreground"
-                          onClick={() => void deleteFavoriteRelays([relay])}
-                          aria-label={t('Remove relay', {
-                            defaultValue: 'Remove relay'
-                          })}
-                        >
-                          <X className="h-3.5 w-3.5" />
-                        </button>
-                      </Badge>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="rounded-xl border border-dashed border-border/80 bg-muted/20 px-3 py-5 text-center text-sm text-muted-foreground">
-                    {t('No bookmarked relays yet.', {
-                      defaultValue: 'No bookmarked relays yet.'
-                    })}
-                  </div>
-                )}
-
-                <FollowsRelayRecommendations
-                  existingRelayUrls={favoriteRelays}
-                  title={t('From people you follow', {
-                    defaultValue: 'From people you follow'
-                  })}
-                  description={t('Quick picks based on the accounts you already follow.', {
-                    defaultValue: 'Quick picks based on the accounts you already follow.'
-                  })}
-                  onAddRelay={(url) => {
-                    void addFavoriteRelays([url])
-                  }}
-                />
-              </>
-            ) : (
-              <div className="rounded-xl border border-dashed border-border/80 bg-muted/20 px-4 py-5 text-center">
-                <div className="text-sm text-muted-foreground">
-                  {t('Sign in to save bookmarked relays to your account.', {
-                    defaultValue: 'Sign in to save bookmarked relays to your account.'
-                  })}
-                </div>
-                <Button className="mt-3" onClick={() => checkLogin()}>
-                  {t('Login')}
-                </Button>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-    </SecondaryPageLayout>
+      <SettingsSection title={t('Bookmarked relays', { defaultValue: 'Bookmarked relays' })}>
+        {pubkey ? (
+          <>
+            <AddLine
+              value={newBookmarkedRelay}
+              onChange={(value) => {
+                setNewBookmarkedRelay(value)
+                setBookmarkedRelayError(null)
+              }}
+              placeholder="wss://relay.example.com"
+              label={t('Add relay', { defaultValue: 'Add relay' })}
+              error={bookmarkedRelayError}
+              onSubmit={handleAddBookmarkedRelay}
+            />
+            <Entries
+              items={favoriteRelays.map((relay) => ({ key: relay, label: simplifyUrl(relay) }))}
+              onRemove={(relay) => void deleteFavoriteRelays([relay])}
+              empty={t('No bookmarked relays yet.', { defaultValue: 'No bookmarked relays yet.' })}
+            />
+            <FollowsRelayRecommendations
+              existingRelayUrls={favoriteRelays}
+              title={t('From people you follow', { defaultValue: 'From people you follow' })}
+              onAddRelay={(url) => {
+                void addFavoriteRelays([url])
+              }}
+            />
+          </>
+        ) : (
+          <div className="q-end">
+            {t('Sign in to save bookmarked relays to your account.', {
+              defaultValue: 'Sign in to save bookmarked relays to your account.'
+            })}{' '}
+            <button type="button" className="q-word" onClick={() => checkLogin()}>
+              {t('Login')}
+            </button>
+          </div>
+        )}
+      </SettingsSection>
+    </SettingsLayout>
   )
 })
 
 FeedsSettingsPage.displayName = 'FeedsSettingsPage'
 
 export default FeedsSettingsPage
+
+function AddLine({
+  value,
+  onChange,
+  onSubmit,
+  placeholder,
+  label,
+  error
+}: {
+  value: string
+  onChange: (value: string) => void
+  onSubmit: (event: FormEvent) => void
+  placeholder: string
+  label: string
+  error: string | null
+}) {
+  const { t } = useTranslation()
+
+  return (
+    <>
+      <form className="flex gap-3" onSubmit={onSubmit}>
+        <Input
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          placeholder={placeholder}
+          aria-label={label}
+          aria-invalid={!!error}
+        />
+        <Button type="submit" variant="secondary">
+          {t('Add')}
+        </Button>
+      </form>
+      {error && (
+        <p className="mt-2 text-destructive" role="alert">
+          {error}
+        </p>
+      )}
+    </>
+  )
+}
+
+function Entries({
+  items,
+  onRemove,
+  empty
+}: {
+  items: { key: string; label: string }[]
+  onRemove: (key: string) => void
+  empty: string
+}) {
+  const { t } = useTranslation()
+
+  if (!items.length) return <p className="mt-4 text-muted-foreground">{empty}</p>
+  return (
+    <div className="mt-2">
+      {items.map(({ key, label }) => (
+        <div key={key} className="q-line">
+          <span>{label}</span>
+          <button
+            type="button"
+            className="q-w"
+            onClick={() => onRemove(key)}
+            aria-label={t('Remove {{name}}', { name: label, defaultValue: 'Remove {{name}}' })}
+          >
+            {t('Remove')}
+          </button>
+        </div>
+      ))}
+    </div>
+  )
+}

@@ -40,10 +40,12 @@ export default function FollowedBy({ pubkey }: { pubkey: string }) {
   if (followedBy.length === 0) return null
 
   return (
-    <div className="flex items-center gap-1">
-      <div className="text-muted-foreground">{t('Followed by')}</div>
+    <div className="q-row gap-x-2">
+      <span className="me-1 text-muted-foreground">
+        {t('Followed by', { defaultValue: 'Followed by' })}
+      </span>
       {followedBy.map((p) => (
-        <UserAvatar userId={p} key={p} size="xSmall" />
+        <UserAvatar userId={p} key={p} className="size-7" />
       ))}
     </div>
   )

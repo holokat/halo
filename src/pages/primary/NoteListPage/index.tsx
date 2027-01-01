@@ -1,10 +1,7 @@
-import Logo from '@/assets/Logo'
 import BookmarkList from '@/components/BookmarkList'
 import NormalFeed from '@/components/NormalFeed'
 import RelayInfo from '@/components/RelayInfo'
-import PinButton from '@/components/PinButton'
 import TrendingNotes from '@/components/TrendingNotes'
-import { Button } from '@/components/ui/button'
 import {
   getCustomFeedSubRequests,
   shouldBypassHashtagLimitForCustomFeed,
@@ -15,20 +12,10 @@ import { useCurrentRelays } from '@/providers/CurrentRelaysProvider'
 import { useCustomFeeds } from '@/providers/CustomFeedsProvider'
 import { useFeed } from '@/providers/FeedProvider'
 import { useNostr } from '@/providers/NostrProvider'
-import { useScreenSize } from '@/providers/ScreenSizeProvider'
 import { TPageRef } from '@/types'
-import { IconCircleInfo as Info } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconCircleInfo'
-import {
-  Dispatch,
-  forwardRef,
-  SetStateAction,
-  useEffect,
-  useImperativeHandle,
-  useRef,
-  useState
-} from 'react'
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import FeedButton from './FeedButton'
+import FeedTitle from './FeedTitle'
 import FollowingFeed from './FollowingFeed'
 import NewsFeed from './NewsFeed'
 import PollsFeed from './PollsFeed'
@@ -62,22 +49,22 @@ const NoteListPage = forwardRef((_, ref) => {
 
   let content: React.ReactNode = null
   if (!isReady) {
-    content = <div className="text-center text-sm text-muted-foreground">{t('loading...')}</div>
+    content = <div className="q-end">{t('Loading')}</div>
   } else if (feedInfo.feedType === 'following' && !pubkey) {
     content = (
-      <div className="flex justify-center w-full">
-        <Button size="lg" onClick={() => checkLogin()}>
+      <div className="q-end">
+        <button type="button" className="q-word" onClick={() => checkLogin()}>
           {t('Please login to view following feed')}
-        </Button>
+        </button>
       </div>
     )
   } else if (feedInfo.feedType === 'bookmarks') {
     if (!pubkey) {
       content = (
-        <div className="flex justify-center w-full">
-          <Button size="lg" onClick={() => checkLogin()}>
+        <div className="q-end">
+          <button type="button" className="q-word" onClick={() => checkLogin()}>
             {t('Please login to view bookmarks')}
-          </Button>
+          </button>
         </div>
       )
     } else {
@@ -86,10 +73,10 @@ const NoteListPage = forwardRef((_, ref) => {
   } else if (feedInfo.feedType === 'polls') {
     if (!pubkey) {
       content = (
-        <div className="flex justify-center w-full">
-          <Button size="lg" onClick={() => checkLogin()}>
+        <div className="q-end">
+          <button type="button" className="q-word" onClick={() => checkLogin()}>
             {t('Please login to view polls', { defaultValue: 'Please login to view polls' })}
-          </Button>
+          </button>
         </div>
       )
     } else {
@@ -98,11 +85,7 @@ const NoteListPage = forwardRef((_, ref) => {
   } else if (feedInfo.feedType === 'custom') {
     const customFeed = customFeeds.find((f) => f.id === feedInfo.id)
     if (!customFeed) {
-      content = (
-        <div className="text-center text-sm text-muted-foreground">
-          {t('Custom feed not found')}
-        </div>
-      )
+      content = <div className="q-end">{t('Custom feed not found')}</div>
     } else {
       // Render the feed based on search params
       const subRequests = getCustomFeedSubRequests(customFeed)
@@ -119,11 +102,7 @@ const NoteListPage = forwardRef((_, ref) => {
           />
         )
       } else {
-        content = (
-          <div className="text-center text-sm text-muted-foreground">
-            {t('Custom feed has no filters configured')}
-          </div>
-        )
+        content = <div className="q-end">{t('Custom feed has no filters configured')}</div>
       }
     }
   } else if (feedInfo.feedType === 'following') {
@@ -135,10 +114,10 @@ const NoteListPage = forwardRef((_, ref) => {
   } else if (feedInfo.feedType === 'one-per-person') {
     if (!pubkey) {
       content = (
-        <div className="flex justify-center w-full">
-          <Button size="lg" onClick={() => checkLogin()}>
+        <div className="q-end">
+          <button type="button" className="q-word" onClick={() => checkLogin()}>
             {t('Please login to view latest note feed')}
-          </Button>
+          </button>
         </div>
       )
     } else {
@@ -155,103 +134,36 @@ const NoteListPage = forwardRef((_, ref) => {
     )
   }
 
+  const isEverydayFeed = ['following', 'trending', 'bookmarks'].includes(feedInfo.feedType)
+
   return (
     <PrimaryPageLayout
       pageName="home"
       ref={layoutRef}
-      titlebar={
-        <NoteListPageTitlebar
-          layoutRef={layoutRef}
-          showRelayDetails={showRelayDetails}
-          setShowRelayDetails={
-            feedInfo.feedType === 'relay' && !!feedInfo.id ? setShowRelayDetails : undefined
-          }
-        />
+      showFeeds
+      title={isEverydayFeed ? undefined : <FeedTitle />}
+      controls={
+        feedInfo.feedType === 'relay' && !!feedInfo.id ? (
+          <button
+            type="button"
+            className="q-w"
+            aria-expanded={showRelayDetails}
+            data-on={showRelayDetails}
+            onClick={() => setShowRelayDetails((show) => !show)}
+          >
+            {t('About this relay', { defaultValue: 'About this relay' })}
+          </button>
+        ) : undefined
       }
-      displayScrollToTopButton
-      mobileFloatingTitlebar
     >
+      {isEverydayFeed && (
+        <h1 className="sr-only">
+          <FeedTitle />
+        </h1>
+      )}
       {content}
     </PrimaryPageLayout>
   )
 })
 NoteListPage.displayName = 'NoteListPage'
 export default NoteListPage
-
-function NoteListPageTitlebar({
-  layoutRef,
-  showRelayDetails,
-  setShowRelayDetails
-}: {
-  layoutRef?: React.RefObject<TPageRef>
-  showRelayDetails?: boolean
-  setShowRelayDetails?: Dispatch<SetStateAction<boolean>>
-}) {
-  const { isSmallScreen } = useScreenSize()
-  const { feedInfo } = useFeed()
-  const { customFeeds } = useCustomFeeds()
-
-  // Determine pin button based on feed type
-  let pinButton: React.ReactNode = null
-
-  if (feedInfo.feedType === 'bookmarks') {
-    pinButton = <PinButton column={{ type: 'bookmarks' }} size="titlebar-icon" />
-  } else if (feedInfo.feedType === 'relay' && feedInfo.id) {
-    pinButton = (
-      <PinButton column={{ type: 'relay', props: { url: feedInfo.id } }} size="titlebar-icon" />
-    )
-  } else if (feedInfo.feedType === 'relays' && feedInfo.id) {
-    pinButton = (
-      <PinButton
-        column={{ type: 'relays', props: { activeRelaySetId: feedInfo.id } }}
-        size="titlebar-icon"
-      />
-    )
-  } else if (feedInfo.feedType === 'custom' && feedInfo.id) {
-    const customFeed = customFeeds.find((f) => f.id === feedInfo.id)
-    if (customFeed) {
-      pinButton = (
-        <PinButton
-          column={{ type: 'custom', props: { customFeedId: feedInfo.id } }}
-          size="titlebar-icon"
-        />
-      )
-    }
-  }
-
-  if (isSmallScreen) {
-    return (
-      <div className="flex h-full w-full items-center justify-between px-1">
-        <Logo className="size-11 [&_svg]:!size-full" />
-        <FeedButton />
-      </div>
-    )
-  }
-
-  return (
-    <div className="flex h-full w-full min-w-0 items-center gap-3 pl-2">
-      <Logo className="size-10 [&_svg]:!size-full" />
-      <div className="flex h-full min-w-0 flex-1 items-center justify-end gap-1">
-        <FeedButton className="min-w-0 max-w-fit" />
-        {pinButton}
-        {setShowRelayDetails && (
-          <Button
-            variant="ghost"
-            size="titlebar-icon"
-            onClick={(e) => {
-              e.stopPropagation()
-              setShowRelayDetails((show) => !show)
-
-              if (!showRelayDetails) {
-                layoutRef?.current?.scrollToTop('smooth')
-              }
-            }}
-            className={showRelayDetails ? 'bg-accent/50' : ''}
-          >
-            <Info />
-          </Button>
-        )}
-      </div>
-    </div>
-  )
-}

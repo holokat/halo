@@ -1,7 +1,7 @@
 {
   "name": "halo",
   "version": "0.1.0",
-  "description": "A user-friendly Nostr client for exploring relay feeds",
+  "description": "Evolve your social connections beyond platforms.",
   "private": true,
   "type": "module",
   "author": "codytseng",
@@ -12,6 +12,7 @@
   },
   "homepage": "https://github.com/karnagebitcoin/halo",
   "scripts": {
+    "favicons:generate": "tsx ./scripts/generate-favicons.ts",
     "icons:generate": "node ./scripts/generate-central-icon-assets.mjs",
     "predev": "npm run icons:generate",
     "prebuild": "npm run icons:generate",

@@ -54,18 +54,18 @@ export default function DeckColumn({ column }: { column: TPinnedColumn }) {
   switch (column.type) {
     case 'explore':
       titlebar = <ExploreTitlebar onClose={() => unpinColumn(column.id)} />
-      content = <Explore isInDeckView />
+      content = <Explore input="" setInput={() => {}} searchParams={null} onSearch={() => {}} />
       break
     case 'notifications':
       titlebar = <NotificationsTitlebar onClose={() => unpinColumn(column.id)} />
-      content = <NotificationList isInDeckView={true} />
+      content = <NotificationList />
       break
     case 'profile':
       if (column.props?.pubkey) {
         titlebar = (
           <ProfileTitlebar pubkey={column.props.pubkey} onClose={() => unpinColumn(column.id)} />
         )
-        content = <Profile id={column.props.pubkey} isInDeckView={true} />
+        content = <Profile id={column.props.pubkey} />
       }
       break
     case 'search':
@@ -76,14 +76,14 @@ export default function DeckColumn({ column }: { column: TPinnedColumn }) {
             onClose={() => unpinColumn(column.id)}
           />
         )
-        content = <SearchResult searchParams={column.props.searchParams} isInDeckView={true} />
+        content = <SearchResult searchParams={column.props.searchParams} />
       }
       break
     case 'relay':
       if (column.props?.url) {
         const normalizedUrl = normalizeUrl(column.props.url)
         titlebar = <RelayTitlebar url={normalizedUrl} onClose={() => unpinColumn(column.id)} />
-        content = <Relay url={normalizedUrl} isInDeckView={true} />
+        content = <Relay url={normalizedUrl} />
       }
       break
     case 'relays':
@@ -97,7 +97,6 @@ export default function DeckColumn({ column }: { column: TPinnedColumn }) {
             <NormalFeed
               subRequests={[{ urls: relaySet.relayUrls, filter: {} }]}
               showRelayCloseReason
-              isInDeckView={true}
             />
           )
         }
@@ -116,7 +115,6 @@ export default function DeckColumn({ column }: { column: TPinnedColumn }) {
               <NormalFeed
                 subRequests={subRequests}
                 showRelayCloseReason
-                isInDeckView={true}
                 initialEoseThreshold={1}
                 hideUntrustedNotes={
                   shouldBypassTrustFilterForCustomFeed(customFeed.id) ? false : undefined
@@ -627,7 +625,6 @@ function ListContent({ listId }: { listId: string }) {
         }
       ]}
       showRelayCloseReason
-      isInDeckView={true}
     />
   )
 }

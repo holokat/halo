@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Halo Orbit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..900&family=Geist+Mono:wght@400..600&display=swap">
+<link rel="stylesheet" href="kit.css"><link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="orbit.css">
+</head>
+<body>
+<div id="app">
+  <aside id="side">
+    <div class="top"><div class="brand"><span class="logo-tile" data-logo="22"></span>halo</div></div>
+    <nav id="nav" aria-label="Lists"></nav>
+    <h2>Posted recently</h2>
+    <div id="folk"></div>
+    <button id="meet" class="card"></button>
+  </aside>
+  <section id="mid" aria-label="Feed">
+    <div class="top bar"><span class="logo-tile phone" data-logo="22"></span><button class="find" data-find></button><div class="group" id="view" role="group" aria-label="View"></div></div>
+    <div id="scroll" tabindex="-1">
+      <div class="head"><h1 id="title"></h1><div class="group" id="sorts" role="group" aria-label="Order"></div></div>
+      <form id="write" class="card"><span id="me"></span><textarea id="new" rows="1" aria-label="Write a note" placeholder="What’s on your mind?"></textarea><button class="pill pri" disabled>Post</button></form>
+      <div id="feed"></div>
+      <div id="board" class="board" hidden></div>
+    </div>
+  </section>
+  <aside id="right" aria-label="People and conversation">
+    <div class="inkcard" id="globe"><canvas aria-label="Globe of everyone in this feed, joined by who replied to whom"></canvas><div class="cap"><h2 id="cap"></h2><button class="ib" data-close aria-label="Show everyone">
+    </button></div><div class="glass" id="nums"></div></div>
+    <div class="card" id="panel"></div>
+    <div class="card" id="more"></div>
+  </aside>
+</div>
+<nav id="tabs" class="glass" aria-label="Lists"></nav>
+<script type="module" src="orbit.js"></script>
+</body>
+</html>

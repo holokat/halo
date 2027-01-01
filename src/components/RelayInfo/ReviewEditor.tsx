@@ -1,9 +1,7 @@
 import { IconStar as FilledStar } from '@central-icons-react/round-filled-radius-2-stroke-1.5/IconStar'
-import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { createRelayReviewDraftEvent } from '@/lib/draft-event'
 import { useNostr } from '@/providers/NostrProvider'
-import { IconLoadingCircle as Loader2 } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconLoadingCircle'
 import { IconStar as Star } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconStar'
 import { NostrEvent } from 'nostr-tools'
 import { useMemo, useState } from 'react'
@@ -47,44 +45,47 @@ export default function ReviewEditor({
   }
 
   return (
-    <div className="px-4 space-y-2">
+    <div className="mt-5 grid gap-3">
+      <div
+        className="flex"
+        role="radiogroup"
+        aria-label={t('Stars', { defaultValue: 'Stars' })}
+        onMouseLeave={() => setHoverStars(0)}
+      >
+        {[1, 2, 3, 4, 5].map((n) => (
+          <button
+            key={n}
+            type="button"
+            role="radio"
+            aria-checked={stars === n}
+            aria-label={t('{{count}} stars', { count: n, defaultValue: '{{count}} stars' })}
+            className="py-2 pe-2"
+            onMouseEnter={() => setHoverStars(n)}
+            onClick={() => setStars(n)}
+          >
+            {n <= (hoverStars || stars) ? (
+              <FilledStar className="size-6" />
+            ) : (
+              <Star className="size-6 text-muted-foreground" />
+            )}
+          </button>
+        ))}
+      </div>
       <Textarea
-        className="min-h-36"
-        placeholder={t('Write a review and pick a star rating')}
+        className="min-h-28"
+        placeholder={t('What is it like to use?', { defaultValue: 'What is it like to use?' })}
         value={review}
         onChange={(e) => setReview(e.target.value)}
       />
-      <div className="flex justify-between items-center">
-        <div className="flex items-center">
-          {Array.from({ length: 5 }).map((_, index) => (
-            <div
-              key={index}
-              className="pr-2 cursor-pointer"
-              onMouseEnter={() => setHoverStars(index + 1)}
-              onMouseLeave={() => setHoverStars(0)}
-            >
-              {index < (hoverStars || stars) ? (
-                <FilledStar
-                  className="size-6 text-yellow-400"
-                  onClick={() => setStars(index + 1)}
-                />
-              ) : (
-                <Star
-                  className="size-6 text-muted-foreground"
-                  onClick={() => setStars(index + 1)}
-                />
-              )}
-            </div>
-          ))}
-        </div>
-        <Button
-          disabled={!canSubmit}
-          variant={canSubmit ? 'default' : 'secondary'}
+      <div className="q-row mt-0">
+        <button
+          type="button"
+          className="q-act"
+          disabled={!canSubmit || submitting}
           onClick={submit}
         >
-          {submitting && <Loader2 className="animate-spin" />}
-          {t('Submit')}
-        </Button>
+          {submitting ? t('Sending', { defaultValue: 'Sending' }) : t('Submit')}
+        </button>
       </div>
     </div>
   )

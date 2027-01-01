@@ -6,18 +6,12 @@ import { ProfileListBySearch } from '../ProfileListBySearch'
 import Relay from '../Relay'
 import TrendingNotes from '../TrendingNotes'
 
-export default function SearchResult({
-  searchParams,
-  isInDeckView = false
-}: {
-  searchParams: TSearchParams | null
-  isInDeckView?: boolean
-}) {
+export default function SearchResult({ searchParams }: { searchParams: TSearchParams | null }) {
   if (!searchParams) {
     return <TrendingNotes />
   }
   if (searchParams.type === 'profile') {
-    return <Profile id={searchParams.search} isInDeckView={isInDeckView} />
+    return <Profile id={searchParams.search} />
   }
   if (searchParams.type === 'profiles') {
     return <ProfileListBySearch search={searchParams.search} />
@@ -27,7 +21,6 @@ export default function SearchResult({
       <NormalFeed
         subRequests={[{ urls: SEARCHABLE_RELAY_URLS, filter: { search: searchParams.search } }]}
         showRelayCloseReason
-        isInDeckView={isInDeckView}
       />
     )
   }
@@ -36,9 +29,8 @@ export default function SearchResult({
       <NormalFeed
         subRequests={[{ urls: BIG_RELAY_URLS, filter: { '#t': [searchParams.search] } }]}
         showRelayCloseReason
-        isInDeckView={isInDeckView}
       />
     )
   }
-  return <Relay url={searchParams.search} isInDeckView={isInDeckView} />
+  return <Relay url={searchParams.search} />
 }

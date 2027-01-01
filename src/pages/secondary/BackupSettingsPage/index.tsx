@@ -1,5 +1,5 @@
 import BackupSettings from '@/components/BackupSettings'
-import SecondaryPageLayout from '@/layouts/SecondaryPageLayout'
+import { SettingsLayout } from '@/components/Settings'
 import { forwardRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -7,9 +7,9 @@ const BackupSettingsPage = forwardRef(({ index }: { index?: number }, ref) => {
   const { t } = useTranslation()
 
   return (
-    <SecondaryPageLayout ref={ref} index={index} title={t('Backup & Sync')}>
+    <SettingsLayout ref={ref} index={index} page="backup" title={t('Backup & Sync')}>
       <BackupSettings />
-    </SecondaryPageLayout>
+    </SettingsLayout>
   )
 })
 

@@ -1,5 +1,3 @@
-import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area'
-import { Separator } from '@/components/ui/separator'
 import { Event } from 'nostr-tools'
 import { useState } from 'react'
 import HideUntrustedContentButton from '../HideUntrustedContentButton'
@@ -37,18 +35,11 @@ export default function NoteInteractions({
 
   return (
     <>
-      <div className="flex items-center justify-between">
-        <ScrollArea className="flex-1 w-0">
-          <Tabs selectedTab={type} onTabChange={setType} />
-          <ScrollBar orientation="horizontal" className="opacity-0 pointer-events-none" />
-        </ScrollArea>
-        <Separator orientation="vertical" className="h-6" />
-        <div className="size-10 flex items-center justify-center">
-          <HideUntrustedContentButton type="interactions" />
-        </div>
+      <div className="-mt-2.5 mb-4 flex flex-wrap items-center justify-between gap-x-5 text-[15px]">
+        <Tabs selectedTab={type} onTabChange={setType} />
+        <HideUntrustedContentButton type="interactions" />
       </div>
-      <Separator />
-      {list}
+      <div className="q-narrow">{list}</div>
     </>
   )
 }

@@ -1,24 +1,14 @@
 import { useSecondaryPage } from '@/PageManager'
-import { Button } from '@/components/ui/button'
-import {
-  Carousel,
-  CarouselContent,
-  CarouselItem,
-  CarouselNext,
-  CarouselPrevious
-} from '@/components/ui/carousel'
 import { BIG_RELAY_URLS, ExtendedKind } from '@/constants'
 import { compareEvents } from '@/lib/event'
 import { getStarsFromRelayReviewEvent } from '@/lib/event-metadata'
 import { toRelayReviews } from '@/lib/link'
 import { isSpamMarkedPubkey } from '@/lib/spam-filter'
-import { cn, isTouchDevice } from '@/lib/utils'
 import { useMuteList } from '@/providers/MuteListProvider'
 import { useNostr } from '@/providers/NostrProvider'
 import { useSpamFilter } from '@/providers/SpamFilterProvider'
 import { useUserTrust } from '@/providers/UserTrustProvider'
 import client from '@/services/client.service'
-import { WheelGesturesPlugin } from 'embla-carousel-wheel-gestures'
 import { Filter, NostrEvent } from 'nostr-tools'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -105,14 +95,7 @@ export default function RelayReviewsPreview({ relayUrl }: { relayUrl: string }) 
     return () => {
       cancelled = true
     }
-  }, [
-    relayUrl,
-    pubkey,
-    markedPubkeys,
-    mutePubkeySet,
-    hideUntrustedNotes,
-    isUserTrusted
-  ])
+  }, [relayUrl, pubkey, markedPubkeys, mutePubkeySet, hideUntrustedNotes, isUserTrusted])
 
   const handleReviewed = (evt: NostrEvent) => {
     setMyReview(evt)
@@ -120,99 +103,45 @@ export default function RelayReviewsPreview({ relayUrl }: { relayUrl: string }) 
   }
 
   return (
-    <div className="space-y-4">
-      <div className="px-4 flex items-center justify-between">
-        <div>
-          <div className="flex items-center gap-2">
-            <div className="text-lg font-semibold">{stars}</div>
-            <Stars stars={stars} />
-          </div>
-          <div
-            className={cn(
-              'text-sm text-muted-foreground',
-              count > 0 && 'underline cursor-pointer hover:text-foreground'
-            )}
-            onClick={() => {
-              if (count > 0) {
-                push(toRelayReviews(relayUrl))
-              }
-            }}
-          >
-            {t('{{count}} reviews', { count })}
-          </div>
+    <div>
+      {count > 0 && (
+        <div className="q-by">
+          <Stars stars={stars} />
+          <span>
+            {t('{{stars}} from {{count}} reviews', {
+              stars,
+              count,
+              defaultValue: '{{stars}} from {{count}} reviews'
+            })}
+          </span>
         </div>
+      )}
+      {myReview && <RelayReviewCard event={myReview} />}
+      {reviews.slice(0, 5).map((evt) => (
+        <RelayReviewCard key={evt.id} event={evt} />
+      ))}
+      {count === 0 && !showEditor && (
+        <p className="text-muted-foreground" role="status">
+          {initialized ? t('No reviews yet. Be the first to write one!') : t('Loading...')}
+        </p>
+      )}
+      {showEditor && <ReviewEditor relayUrl={relayUrl} onReviewed={handleReviewed} />}
+      <div className="q-row">
         {!showEditor && !myReview && (
-          <Button variant="outline" onClick={() => checkLogin(() => setShowEditor(true))}>
+          <button
+            type="button"
+            className="q-word"
+            onClick={() => checkLogin(() => setShowEditor(true))}
+          >
             {t('Write a review')}
-          </Button>
+          </button>
+        )}
+        {reviews.length > 5 && (
+          <button type="button" className="q-word" onClick={() => push(toRelayReviews(relayUrl))}>
+            {t('View more reviews')}
+          </button>
         )}
       </div>
-
-      {showEditor && <ReviewEditor relayUrl={relayUrl} onReviewed={handleReviewed} />}
-
-      {myReview || reviews.length > 0 ? (
-        <ReviewCarousel relayUrl={relayUrl} myReview={myReview} reviews={reviews} />
-      ) : !showEditor ? (
-        <div className="flex items-center justify-center text-sm text-muted-foreground p-4">
-          {initialized ? t('No reviews yet. Be the first to write one!') : t('Loading...')}
-        </div>
-      ) : null}
     </div>
-  )
-}
-
-function ReviewCarousel({
-  relayUrl,
-  myReview,
-  reviews
-}: {
-  relayUrl: string
-  myReview: NostrEvent | null
-  reviews: NostrEvent[]
-}) {
-  const { t } = useTranslation()
-  const { push } = useSecondaryPage()
-  const showPreviousAndNext = useMemo(() => !isTouchDevice(), [])
-
-  return (
-    <Carousel
-      opts={{
-        skipSnaps: true
-      }}
-      plugins={[WheelGesturesPlugin()]}
-    >
-      <CarouselContent className="ml-4 mr-2">
-        {myReview && (
-          <Item key={myReview.id}>
-            <RelayReviewCard event={myReview} className="border-primary/60 bg-primary/5" />
-          </Item>
-        )}
-        {reviews.slice(0, 10).map((evt) => (
-          <Item key={evt.id}>
-            <RelayReviewCard event={evt} />
-          </Item>
-        ))}
-        {reviews.length > 10 && (
-          <Item>
-            <div
-              className="border rounded-lg bg-muted/20 p-3 flex items-center justify-center h-full hover:bg-muted cursor-pointer"
-              onClick={() => push(toRelayReviews(relayUrl))}
-            >
-              <div className="text-sm text-muted-foreground">{t('View more reviews')}</div>
-            </div>
-          </Item>
-        )}
-      </CarouselContent>
-      {showPreviousAndNext && <CarouselPrevious />}
-      {showPreviousAndNext && <CarouselNext />}
-    </Carousel>
-  )
-}
-
-function Item({ children }: { children: React.ReactNode }) {
-  return (
-    <CarouselItem className="basis-11/12 lg:basis-2/3 2xl:basis-5/12 pl-0 pr-2">
-      {children}
-    </CarouselItem>
   )
 }

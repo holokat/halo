@@ -1,72 +1,120 @@
-import { SimpleUserAvatar } from '@/components/UserAvatar'
-import { floatingGlassBackdropStyle, floatingGlassSurfaceClassName } from '@/lib/floating-glass'
-import { cn } from '@/lib/utils'
-import { useScreenSize } from '@/providers/ScreenSizeProvider'
-import { IconArrowUp as ArrowUp } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconArrowUp'
+import { useFetchProfile } from '@/hooks'
 import { Event } from 'nostr-tools'
-import { useMemo } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
+/** Says in the margin what has come in, and who from. Without a margin, it says so under the header. */
 export default function NewNotesButton({
-  newEvents = [],
+  newEvents,
   onClick
 }: {
-  newEvents?: Event[]
+  newEvents: Event[]
   onClick?: () => void
 }) {
   const { t } = useTranslation()
-  const { isSmallScreen } = useScreenSize()
-  const newNotesLabel = t('Show n new notes', { n: newEvents.length })
-  const pubkeys = useMemo(() => {
-    const arr: string[] = []
-    for (const event of newEvents) {
-      if (!arr.includes(event.pubkey)) {
-        arr.push(event.pubkey)
-      }
-      if (arr.length >= 3) break
-    }
-    return arr
-  }, [newEvents])
+  const pubkeys = useMemo(
+    () => Array.from(new Set(newEvents.map((event) => event.pubkey))),
+    [newEvents]
+  )
+  const first = useKnownName(pubkeys[0])
+  const second = useKnownName(pubkeys[1])
+  const anchorRef = useRef<HTMLDivElement>(null)
+  const margin = useMargin(anchorRef)
+  const atTop = useReachedTop(anchorRef)
+
+  const names = [first, second].filter(Boolean)
+  const others = pubkeys.length > names.length
+
+  const line = (
+    <div
+      className="q-fresh"
+      data-in-margin={!!margin}
+      data-at-top={atTop}
+      role="status"
+      aria-live="polite"
+    >
+      <button type="button" onClick={onClick}>
+        <span>
+          {newEvents.length === 1
+            ? t('1 new note', { defaultValue: '1 new note' })
+            : t('{{count}} new notes', {
+                count: newEvents.length,
+                defaultValue: '{{count}} new notes'
+              })}
+        </span>
+        {names.length > 0 && (
+          <>
+            {' '}
+            {others
+              ? t('from {{names}} and others', {
+                  names: names.join(', '),
+                  defaultValue: 'from {{names}} and others',
+                  interpolation: { escapeValue: false }
+                })
+              : t('from {{names}}', {
+                  names: names.join(', '),
+                  defaultValue: 'from {{names}}',
+                  interpolation: { escapeValue: false }
+                })}
+          </>
+        )}
+      </button>
+    </div>
+  )
 
   return (
     <>
-      {newEvents.length > 0 && (
-        <div
-          className={cn(
-            'w-full flex justify-center z-40 pointer-events-none',
-            isSmallScreen ? 'fixed' : 'absolute'
-          )}
-          style={{
-            top: isSmallScreen ? 'calc(3.5rem + env(safe-area-inset-top))' : '3.5rem'
-          }}
-          role="status"
-          aria-live="polite"
-          aria-atomic="true"
-        >
-          <button
-            type="button"
-            onClick={onClick}
-            className={cn(
-              floatingGlassSurfaceClassName,
-              'pointer-events-auto inline-flex min-h-11 items-center gap-2 rounded-full py-1.5 pl-2 pr-3 text-foreground transition-[transform,background-color,box-shadow] duration-150 ease-out hover:bg-background/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-[0.96] motion-reduce:transition-none dark:hover:bg-white/[0.14]'
-            )}
-            style={floatingGlassBackdropStyle}
-            aria-label={newNotesLabel}
-          >
-            {pubkeys.length > 0 && (
-              <div
-                className="relative z-10 flex -space-x-2 *:data-[slot=avatar]:ring-2 *:data-[slot=avatar]:ring-background *:data-[slot=avatar]:grayscale"
-                aria-hidden="true"
-              >
-                {pubkeys.map((pubkey) => (
-                  <SimpleUserAvatar key={pubkey} userId={pubkey} size="small" />
-                ))}
-              </div>
-            )}
-            <ArrowUp className="relative z-10 size-3 shrink-0" aria-hidden="true" />
-          </button>
-        </div>
-      )}
+      <div ref={anchorRef} hidden />
+      {margin === undefined ? null : margin ? createPortal(line, margin) : line}
     </>
   )
+}
+
+const HAS_MARGIN = '(min-width: 1181px)'
+
+/** The place kept for this line beside the page: null without one, undefined before looking. */
+function useMargin(anchorRef: React.RefObject<HTMLElement>) {
+  const [margin, setMargin] = useState<Element | null>()
+
+  useLayoutEffect(() => {
+    const query = window.matchMedia(HAS_MARGIN)
+    const look = () => {
+      const page = anchorRef.current?.closest('.q-page')
+      setMargin((query.matches && page?.querySelector('[data-new-notes-place]')) || null)
+    }
+    look()
+    query.addEventListener('change', look)
+    return () => query.removeEventListener('change', look)
+  }, [anchorRef])
+
+  return margin
+}
+
+/**
+ * Under the header the line only takes up room once the reader is at the top. Further down it
+ * would push the note they are reading.
+ */
+function useReachedTop(anchorRef: React.RefObject<HTMLElement>) {
+  const [reached, setReached] = useState(false)
+
+  useLayoutEffect(() => {
+    const scroller = anchorRef.current?.closest('.q-scroll')
+    const target = scroller ?? window
+    const look = () => {
+      if ((scroller ? scroller.scrollTop : window.scrollY) < 8) setReached(true)
+    }
+    look()
+    target.addEventListener('scroll', look, { passive: true })
+    return () => target.removeEventListener('scroll', look)
+  }, [anchorRef])
+
+  return reached
+}
+
+/** A name to read, or nothing while it is still only a key. */
+function useKnownName(pubkey?: string) {
+  const { profile } = useFetchProfile(pubkey)
+  const name = profile?.username?.trim()
+  return name && !name.startsWith('npub1') ? name : undefined
 }

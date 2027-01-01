@@ -10,6 +10,7 @@ import { IconPin as Pin } from '@central-icons-react/round-outlined-radius-2-str
 import { IconUnpin as PinOff } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconUnpin'
 import { IconShieldCrossed as ShieldAlert } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconShieldCrossed'
 import { IconShieldCheck as ShieldCheck } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconShieldCheck'
+import { IconShareOs as ShareIcon } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconShareOs'
 import { IconTrashCan as Trash2 } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconTrashCan'
 import { IconWarningSign as TriangleAlert } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconWarningSign'
 import { type Event, kinds } from 'nostr-tools'
@@ -36,11 +37,14 @@ export interface MenuAction {
 export function useMenuActions({
   event,
   closeDrawer,
-  setIsReportDialogOpen
+  setIsReportDialogOpen,
+  share
 }: {
   event: Event
   closeDrawer: () => void
   setIsReportDialogOpen: (open: boolean) => void
+  /** Given where there is no room for a Share button beside the note. */
+  share?: () => void
 }) {
   const { t } = useTranslation()
   const { pubkey, attemptDelete, checkLogin } = useNostr()
@@ -67,6 +71,17 @@ export function useMenuActions({
         }
       }
     ]
+
+    if (share) {
+      actions.push({
+        icon: ShareIcon,
+        label: t('Share', { defaultValue: 'Share' }),
+        onClick: () => {
+          closeDrawer()
+          share()
+        }
+      })
+    }
 
     if (event.pubkey === pubkey && event.kind === kinds.ShortTextNote) {
       const pinned = pinnedEventHexIdSet.has(event.id)
@@ -135,7 +150,17 @@ export function useMenuActions({
         label: t('Delete note', { defaultValue: 'Delete note' }),
         onClick: () => {
           closeDrawer()
-          attemptDelete(event)
+          if (
+            confirm(
+              t('Delete this note? This can’t be undone.', {
+                defaultValue: 'Delete this note? This can’t be undone.'
+              })
+            )
+          ) {
+            void Promise.resolve(attemptDelete(event)).catch((error) =>
+              toast.error((error as Error).message || t('Failed to delete'))
+            )
+          }
         },
         className: 'text-destructive focus:text-destructive',
         separator: true
@@ -157,6 +182,7 @@ export function useMenuActions({
     pubkey,
     removeSpamMark,
     setIsReportDialogOpen,
+    share,
     t,
     unmutePubkey,
     unpin

@@ -43,7 +43,7 @@ const DrawerOverlay = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DrawerPrimitive.Overlay
     ref={ref}
-    className={cn('fixed inset-0 z-50 bg-black/80', className)}
+    className={cn('fixed inset-0 z-50 bg-[rgba(4,4,5,0.72)]', className)}
     {...props}
   />
 ))
@@ -53,60 +53,69 @@ const DrawerContent = React.forwardRef<
   React.ElementRef<typeof DrawerPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DrawerPrimitive.Content> & {
     hideOverlay?: boolean
+    /** Names the panel for screen readers when it shows no title of its own. */
+    label?: string
     fullHeight?: boolean
   }
->(({ className, children, hideOverlay = false, fullHeight = false, style, ...props }, ref) => {
-  const contentRef = React.useRef<HTMLDivElement>(null)
+>(
+  (
+    { className, children, hideOverlay = false, label, fullHeight = false, style, ...props },
+    ref
+  ) => {
+    const contentRef = React.useRef<HTMLDivElement>(null)
 
-  React.useImperativeHandle(ref, () => contentRef.current!)
+    React.useImperativeHandle(ref, () => contentRef.current!)
 
-  const contentStyle = React.useMemo(() => {
-    const baseStyle = {
-      borderTopLeftRadius: 'var(--card-radius, 8px)',
-      borderTopRightRadius: 'var(--card-radius, 8px)',
-      ...style
-    }
-
-    if (fullHeight) {
-      return {
-        ...baseStyle,
-        height: '100dvh',
-        maxHeight: '100dvh',
-        borderTopLeftRadius: '0px',
-        borderTopRightRadius: '0px'
+    const contentStyle = React.useMemo(() => {
+      const baseStyle = {
+        borderTopLeftRadius: 'var(--card-radius, 8px)',
+        borderTopRightRadius: 'var(--card-radius, 8px)',
+        ...style
       }
-    }
 
-    return baseStyle
-  }, [style, fullHeight])
+      if (fullHeight) {
+        return {
+          ...baseStyle,
+          height: '100dvh',
+          maxHeight: '100dvh',
+          borderTopLeftRadius: '0px',
+          borderTopRightRadius: '0px'
+        }
+      }
 
-  const contentClassName = cn(
-    'fixed inset-x-0 bottom-0 z-50 flex flex-col sm:border bg-background',
-    fullHeight ? 'top-0 mt-0 rounded-none' : 'mt-24 h-auto rounded-t-[10px]',
-    className
-  )
+      return baseStyle
+    }, [style, fullHeight])
 
-  return (
-    <DrawerPortal>
-      {!hideOverlay && <DrawerOverlay />}
-      <DrawerPrimitive.Content
-        ref={contentRef}
-        className={contentClassName}
-        style={contentStyle}
-        {...props}
-      >
-        {!fullHeight && (
-          <div className="mx-auto mt-4 pb-2 mb-2 h-2 w-[100px] rounded-full bg-muted" />
-        )}
-        {children}
-      </DrawerPrimitive.Content>
-    </DrawerPortal>
-  )
-})
+    const contentClassName = cn(
+      'fixed inset-x-0 bottom-0 z-50 flex flex-col bg-popover',
+      fullHeight ? 'top-0 mt-0 rounded-none' : 'mt-24 h-auto rounded-t-[10px]',
+      className
+    )
+
+    return (
+      <DrawerPortal>
+        {!hideOverlay && <DrawerOverlay />}
+        <DrawerPrimitive.Content
+          ref={contentRef}
+          className={contentClassName}
+          style={contentStyle}
+          {...(label ? { 'aria-describedby': undefined } : {})}
+          {...props}
+        >
+          {label && <DrawerPrimitive.Title className="sr-only">{label}</DrawerPrimitive.Title>}
+          {!fullHeight && (
+            <div className="mx-auto mt-3 mb-3 shrink-0 h-1 w-9 rounded-full bg-foreground/20" />
+          )}
+          {children}
+        </DrawerPrimitive.Content>
+      </DrawerPortal>
+    )
+  }
+)
 DrawerContent.displayName = 'DrawerContent'
 
 const DrawerHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
-  <div className={cn('grid gap-1.5 p-4 text-center sm:text-left', className)} {...props} />
+  <div className={cn('grid gap-1.5 p-4 text-center sm:text-start', className)} {...props} />
 )
 DrawerHeader.displayName = 'DrawerHeader'
 
@@ -119,11 +128,7 @@ const DrawerTitle = React.forwardRef<
   React.ElementRef<typeof DrawerPrimitive.Title>,
   React.ComponentPropsWithoutRef<typeof DrawerPrimitive.Title>
 >(({ className, ...props }, ref) => (
-  <DrawerPrimitive.Title
-    ref={ref}
-    className={cn('text-lg font-semibold leading-none tracking-tight', className)}
-    {...props}
-  />
+  <DrawerPrimitive.Title ref={ref} className={cn('q-title-sm', className)} {...props} />
 ))
 DrawerTitle.displayName = DrawerPrimitive.Title.displayName
 
@@ -133,7 +138,7 @@ const DrawerDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DrawerPrimitive.Description
     ref={ref}
-    className={cn('text-sm text-muted-foreground', className)}
+    className={cn('text-[0.95rem] leading-relaxed text-muted-foreground', className)}
     {...props}
   />
 ))

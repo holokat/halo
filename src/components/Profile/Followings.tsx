@@ -3,7 +3,6 @@ import { toFollowingList } from '@/lib/link'
 import { SecondaryPageLink } from '@/PageManager'
 import { useFollowList } from '@/providers/FollowListProvider'
 import { useNostr } from '@/providers/NostrProvider'
-import { IconLoadingCircle as Loader } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconLoadingCircle'
 import { useTranslation } from 'react-i18next'
 
 export default function Followings({ pubkey }: { pubkey: string }) {
@@ -11,20 +10,16 @@ export default function Followings({ pubkey }: { pubkey: string }) {
   const { pubkey: accountPubkey } = useNostr()
   const { followings: selfFollowings } = useFollowList()
   const { followings, isFetching } = useFetchFollowings(pubkey)
+  const isSelf = accountPubkey === pubkey
 
   return (
-    <SecondaryPageLink
-      to={toFollowingList(pubkey)}
-      className="flex gap-1 hover:underline w-fit items-center"
-    >
-      {accountPubkey === pubkey ? (
-        selfFollowings.length
-      ) : isFetching ? (
-        <Loader className="animate-spin size-4" />
-      ) : (
-        followings.length
-      )}
-      <div className="text-muted-foreground">{t('Following')}</div>
+    <SecondaryPageLink to={toFollowingList(pubkey)} className="q-w">
+      {!isSelf && isFetching
+        ? t('Following')
+        : t('Follows {{count}}', {
+            count: (isSelf ? selfFollowings : followings).length,
+            defaultValue: 'Follows {{count}}'
+          })}
     </SecondaryPageLink>
   )
 }

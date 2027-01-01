@@ -29,7 +29,7 @@
   ],
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#FFFFFF",
-  "theme_color": "#FFFFFF",
-  "description": "A user-friendly Nostr client for exploring relay feeds"
+  "background_color": "#0b0b0c",
+  "theme_color": "#0b0b0c",
+  "description": "Evolve your social connections beyond platforms."
 }

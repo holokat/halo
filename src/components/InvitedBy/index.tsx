@@ -5,7 +5,6 @@ import { SecondaryPageLink } from '@/PageManager'
 import { toProfile } from '@/lib/link'
 import { userIdToPubkey } from '@/lib/pubkey'
 import { useTranslation } from 'react-i18next'
-import { IconCalendar1 as Calendar } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconCalendar1'
 import { useMemo } from 'react'
 
 interface InvitedByProps {
@@ -45,32 +44,24 @@ export default function InvitedBy({ pubkey }: InvitedByProps) {
   const joinDate = joinedAt ? new Date(joinedAt * 1000).toLocaleDateString() : null
 
   return (
-    <div className="flex items-center gap-2 text-sm text-muted-foreground mt-1 flex-wrap">
-      {/* Joined on date - comes first */}
+    <p className="mt-2 flex flex-wrap items-center gap-x-2 text-muted-foreground">
       {joinDate && (
-        <>
-          <Calendar className="h-4 w-4 shrink-0" />
-          <span>{t('Joined on')} {joinDate}</span>
-        </>
+        <span>
+          {t('Joined on')} {joinDate}
+        </span>
       )}
-
-      {/* Joined through - comes after, on same line */}
-      {inviterPubkey && joinDate && (
-        <span className="text-muted-foreground">•</span>
-      )}
-
       {inviterPubkey && (
-        <div className="flex items-center gap-2">
-          <span>{t('Joined through')}</span>
+        <span className="flex items-center gap-1.5">
+          {t('Joined through')}
           <SecondaryPageLink
             to={toProfile(inviterPubkey)}
-            className="flex items-center gap-1.5 hover:text-foreground transition-colors"
+            className="flex items-center gap-1.5 hover:text-foreground"
           >
             <UserAvatar userId={inviterPubkey} size="xSmall" />
             <Username userId={inviterPubkey} />
           </SecondaryPageLink>
-        </div>
+        </span>
       )}
-    </div>
+    </p>
   )
 }

@@ -7,24 +7,17 @@ import { useTranslation } from 'react-i18next'
 import RelayIcon from '../RelayIcon'
 import SaveRelayDropdownMenu from '../SaveRelayDropdownMenu'
 import { SimpleUserAvatar } from '../UserAvatar'
-import PinButton from '../PinButton'
 
 export default function RelaySimpleInfo({
   relayInfo,
   users,
   className,
   compact = false,
-  showPinButton = false,
-  subtleDescription = false,
-  subtleMeta = false,
   ...props
 }: HTMLProps<HTMLDivElement> & {
   relayInfo?: TRelayInfo
   users?: string[]
   compact?: boolean
-  showPinButton?: boolean
-  subtleDescription?: boolean
-  subtleMeta?: boolean
 }) {
   const { t } = useTranslation()
 
@@ -32,72 +25,43 @@ export default function RelaySimpleInfo({
   const showShortUrl = relayInfo?.name || relayInfo?.url.includes('lang.relays.land/')
 
   return (
-    <div className={cn(compact ? 'space-y-0' : 'space-y-1', className)} {...props}>
-      <div className="flex items-start justify-between gap-2 w-full">
-        <div className="flex flex-1 w-0 items-center gap-2">
-          <RelayIcon url={relayInfo?.url} className={compact ? 'h-7 w-7' : 'h-9 w-9'} />
-          <div className="flex-1 w-0">
-            <div className={cn('truncate font-semibold', compact && 'text-sm')}>
-              {displayName}
-            </div>
-            {showShortUrl && (
-              <div className="text-xs text-muted-foreground truncate">{relayInfo?.shortUrl}</div>
-            )}
-          </div>
-        </div>
-        <div className="flex items-center gap-1">
-          {relayInfo && showPinButton && (
-            <PinButton
-              column={{ type: 'relay', props: { url: relayInfo.url } }}
-              size="titlebar-icon"
-            />
-          )}
-          {relayInfo && <SaveRelayDropdownMenu urls={[relayInfo.url]} />}
-        </div>
-      </div>
-      {!compact && !!relayInfo?.description && (
-        <div
-          className={cn(
-            'line-clamp-3',
-            subtleDescription ? 'text-sm text-muted-foreground/80' : 'text-foreground'
-          )}
-        >
-          {relayInfo.description}
-        </div>
-      )}
-      {!compact && !!users?.length && (
-        <div className="flex items-center gap-2">
-          <div className={cn('text-muted-foreground', subtleMeta && 'text-sm')}>
-            {t('Favorited by')}{' '}
-          </div>
-          <div className="flex items-center gap-1">
-            {users.slice(0, 10).map((user) => (
+    <div className={cn('q-relay', className)} {...props}>
+      <RelayIcon url={relayInfo?.url} className={compact ? 'size-7' : 'size-10'} />
+      <div className="min-w-0 flex-1">
+        <div className="truncate font-medium">{displayName}</div>
+        {showShortUrl && (
+          <div className="truncate text-muted-foreground">{relayInfo?.shortUrl}</div>
+        )}
+        {!compact && !!relayInfo?.description && (
+          <p className="mt-1 line-clamp-2 text-muted-foreground">{relayInfo.description}</p>
+        )}
+        {!compact && !!users?.length && (
+          <div className="q-by mt-2">
+            {users.slice(0, 5).map((user) => (
               <SimpleUserAvatar key={user} userId={user} size="xSmall" />
             ))}
-            {users.length > 10 && (
-              <div className="text-muted-foreground text-xs rounded-full bg-muted w-5 h-5 flex items-center justify-center">
-                +{users.length - 10}
-              </div>
-            )}
+            <span>
+              {t('{{count}} people you follow use it', {
+                count: users.length,
+                defaultValue: '{{count}} people you follow use it'
+              })}
+            </span>
           </div>
-        </div>
-      )}
+        )}
+      </div>
+      {relayInfo && <SaveRelayDropdownMenu urls={[relayInfo.url]} />}
     </div>
   )
 }
 
 export function RelaySimpleInfoSkeleton({ className }: { className?: string }) {
   return (
-    <div className={cn('space-y-1', className)}>
-      <div className="flex items-center gap-2 w-full">
-        <Skeleton className="h-9 w-9 rounded-full" />
-        <div className="flex-1 w-0 space-y-1">
-          <Skeleton className="w-40 h-5" />
-          <Skeleton className="w-20 h-4" />
-        </div>
+    <div className={cn('q-relay', className)} aria-hidden="true">
+      <Skeleton className="size-10 rounded-full" />
+      <div className="flex-1 space-y-2">
+        <Skeleton className="h-4 w-40" />
+        <Skeleton className="h-4 w-2/3" />
       </div>
-      <Skeleton className="w-full h-4" />
-      <Skeleton className="w-2/3 h-4" />
     </div>
   )
 }

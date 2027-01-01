@@ -1,9 +1,16 @@
 import { PullToRefreshIndicator } from '@/components/icons/PullToRefreshIndicator'
-import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { TFeedSubRequest } from '@/types'
 import { Event } from 'nostr-tools'
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
+import {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import client from '@/services/client.service'
 import ArticleCard from '../ArticleCard'
@@ -114,7 +121,7 @@ const ArticleList = forwardRef(
     useEffect(() => {
       const options = {
         root: null,
-        rootMargin: '10px',
+        rootMargin: '1000px 0px',
         threshold: 0.1
       }
 
@@ -189,8 +196,10 @@ const ArticleList = forwardRef(
         })
         .sort((a, b) => {
           // Sort by published_at if available, otherwise by created_at
-          const aPublishedAt = parseInt(a.tags.find((tag) => tag[0] === 'published_at')?.[1] || '0') || a.created_at
-          const bPublishedAt = parseInt(b.tags.find((tag) => tag[0] === 'published_at')?.[1] || '0') || b.created_at
+          const aPublishedAt =
+            parseInt(a.tags.find((tag) => tag[0] === 'published_at')?.[1] || '0') || a.created_at
+          const bPublishedAt =
+            parseInt(b.tags.find((tag) => tag[0] === 'published_at')?.[1] || '0') || b.created_at
           return bPublishedAt - aPublishedAt
         })
         .slice(0, showCount)
@@ -206,13 +215,12 @@ const ArticleList = forwardRef(
         {loading && articles.length === 0 ? (
           <div>
             {Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className="flex gap-4 py-4 px-4 border-b border-border">
-                <div className="flex-1 space-y-2">
-                  <Skeleton className="h-6 w-3/4" />
-                  <Skeleton className="h-4 w-full" />
-                  <Skeleton className="h-4 w-1/2" />
+              <div key={i} className="q-article">
+                <div className="flex-1">
+                  <Skeleton className="h-8 w-3/4" />
+                  <Skeleton className="mt-4 h-5 w-full" />
+                  <Skeleton className="mt-2 h-5 w-1/2" />
                 </div>
-                <Skeleton className="w-32 h-24 rounded-lg flex-shrink-0" />
               </div>
             ))}
           </div>
@@ -223,19 +231,20 @@ const ArticleList = forwardRef(
             ))}
           </div>
         ) : (
-          <div className="text-center text-muted-foreground py-12">
-            {t('No articles found')}
+          <div className="q-end">
+            {t('No articles here yet.', { defaultValue: 'No articles here yet.' })}
           </div>
         )}
         <div ref={bottomRef} className="h-1" />
         {!loading && hasMore && displayedArticles.length > 0 && (
-          <div className="text-center py-4">
-            <Button
-              variant="outline"
+          <div className="q-end">
+            <button
+              type="button"
+              className="q-word"
               onClick={() => setShowCount((prev) => prev + SHOW_COUNT)}
             >
-              {t('Load More')}
-            </Button>
+              {t('Show more')}
+            </button>
           </div>
         )}
       </div>
@@ -244,8 +253,11 @@ const ArticleList = forwardRef(
     if (supportTouch) {
       return (
         <PullToRefresh
-            pullingContent={<PullToRefreshIndicator loading={false} />}
-            refreshingContent={<PullToRefreshIndicator />} onRefresh={handleRefresh} resistance={3}>
+          pullingContent={<PullToRefreshIndicator loading={false} />}
+          refreshingContent={<PullToRefreshIndicator />}
+          onRefresh={handleRefresh}
+          resistance={3}
+        >
           {content}
         </PullToRefresh>
       )

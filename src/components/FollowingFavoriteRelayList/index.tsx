@@ -42,7 +42,7 @@ export default function FollowingFavoriteRelayList({
   useEffect(() => {
     const options = {
       root: null,
-      rootMargin: '10px',
+      rootMargin: '1000px 0px',
       threshold: 1
     }
 
@@ -93,10 +93,7 @@ function RelayItem({ url, users }: { url: string; users: string[] }) {
       key={url}
       relayInfo={relayInfo}
       users={users}
-      className="clickable p-4 border-b"
-      showPinButton
-      subtleDescription
-      subtleMeta
+      className="cursor-pointer"
       onClick={(e) => {
         e.stopPropagation()
         push(toRelay(url))

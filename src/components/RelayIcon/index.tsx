@@ -25,7 +25,7 @@ export default function RelayIcon({
 
   return (
     <Avatar className={cn('w-6 h-6', className)}>
-      <AvatarImage src={iconUrl} className="object-cover object-center" />
+      <AvatarImage src={iconUrl} alt="" className="object-cover object-center" />
       <AvatarFallback>
         <Server size={iconSize} />
       </AvatarFallback>

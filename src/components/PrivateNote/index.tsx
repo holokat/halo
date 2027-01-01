@@ -69,8 +69,7 @@ export default function PrivateNote({ pubkey }: PrivateNoteProps) {
 
   const displayText = note?.text || ''
   const lines = displayText.split('\n')
-  const truncatedText =
-    lines.length > 2 ? lines.slice(0, 2).join('\n') + '...' : displayText
+  const truncatedText = lines.length > 2 ? lines.slice(0, 2).join('\n') + '...' : displayText
 
   return (
     <div
@@ -82,7 +81,10 @@ export default function PrivateNote({ pubkey }: PrivateNoteProps) {
         'before:bg-gradient-to-b before:from-yellow-300/50 before:to-transparent before:rounded-t-md'
       )}
     >
-      <div className="p-3 cursor-pointer hover:scale-[1.01] transition-transform" onClick={handleClick}>
+      <div
+        className="p-3 cursor-pointer hover:scale-[1.01] transition-transform"
+        onClick={handleClick}
+      >
         <div className="flex items-start gap-2">
           <StickyNote className="size-4 text-yellow-700 dark:text-yellow-800 shrink-0 mt-0.5" />
           <div className="flex-1 min-w-0">
@@ -150,7 +152,6 @@ export default function PrivateNote({ pubkey }: PrivateNoteProps) {
               size="small"
               hideParentNotePreview={true}
               compactMedia={true}
-              metadataClassName="text-yellow-700 dark:text-yellow-700"
             />
           </div>
         </div>

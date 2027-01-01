@@ -328,6 +328,9 @@ export default {
     'Show NSFW content by default': 'แสดงเนื้อหา NSFW โดยค่าเริ่มต้น',
     'Hide likely spam replies and posts with excessive hashtags or mentions':
       'ซ่อนการตอบกลับที่อาจเป็นสแปมและโพสต์ที่มีแฮชแท็กหรือการกล่าวถึงมากเกินไป',
+    'Hide likely spam': 'ซ่อนเนื้อหาที่อาจเป็นสแปม',
+    SpamFilterScope:
+      'ตรวจสอบฟีด การตอบกลับ และการแจ้งเตือนบนอุปกรณ์นี้ แม้จะปิดตัวกรอง คนที่คุณทำเครื่องหมายว่าเป็นสแปมจะยังคงถูกซ่อนอยู่',
     'Hide likely spam replies': 'ซ่อนการตอบกลับที่อาจเป็นสแปม',
     'Score replies on this device and keep likely spam collapsed. Authors you mark as spam stay hidden when this is off.':
       'ตรวจสอบการตอบกลับบนอุปกรณ์นี้และยุบการตอบกลับที่น่าจะเป็นสแปม ผู้เขียนที่คุณทำเครื่องหมายว่าเป็นสแปมจะยังคงถูกซ่อนเมื่อปิดตัวเลือกนี้',

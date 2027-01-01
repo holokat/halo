@@ -1,7 +1,7 @@
 import { buildATag, buildETag, createBookmarkDraftEvent } from '@/lib/draft-event'
 import { getReplaceableCoordinateFromEvent, isReplaceableEvent } from '@/lib/event'
-import client from '@/services/client.service'
-import { Event } from 'nostr-tools'
+import { useLoadOwnList } from '@/hooks/useLoadOwnList'
+import { Event, kinds } from 'nostr-tools'
 import { createContext, useContext } from 'react'
 import { useNostr } from '@/providers/NostrProvider'
 
@@ -22,11 +22,12 @@ export const useBookmarks = () => {
 
 export function BookmarksProvider({ children }: { children: React.ReactNode }) {
   const { pubkey: accountPubkey, publish, updateBookmarkListEvent } = useNostr()
+  const loadOwnList = useLoadOwnList()
 
   const addBookmark = async (event: Event) => {
     if (!accountPubkey) return
 
-    const bookmarkListEvent = await client.fetchBookmarkListEvent(accountPubkey)
+    const bookmarkListEvent = await loadOwnList(kinds.BookmarkList)
     const currentTags = bookmarkListEvent?.tags || []
     const isReplaceable = isReplaceableEvent(event.kind)
     const eventKey = isReplaceable ? getReplaceableCoordinateFromEvent(event) : event.id
@@ -52,7 +53,7 @@ export function BookmarksProvider({ children }: { children: React.ReactNode }) {
   const removeBookmark = async (event: Event) => {
     if (!accountPubkey) return
 
-    const bookmarkListEvent = await client.fetchBookmarkListEvent(accountPubkey)
+    const bookmarkListEvent = await loadOwnList(kinds.BookmarkList)
     if (!bookmarkListEvent) return
 
     const isReplaceable = isReplaceableEvent(event.kind)

@@ -13,6 +13,8 @@ import { useNostr } from '@/providers/NostrProvider'
 
 type TFeedContext = {
   feedInfo: TFeedInfo
+  /** Whose feed to show. Known from the last visit, before the signer has answered. */
+  readerPubkey: string | null
   relayUrls: string[]
   isReady: boolean
   switchFeed: (
@@ -41,14 +43,36 @@ export const useOptionalFeed = () => {
   return useContext(FeedContext)
 }
 
+/**
+ * The feed somebody left open, readable before sign-in finishes. Signing in can wait on a browser
+ * extension or a remote signer; reading should not.
+ */
+function getLastVisit(): { pubkey: string | null; feedInfo: TFeedInfo } | null {
+  if (window.location.hash.includes('nostr-login')) return null
+
+  const account = storage.getCurrentAccount() ?? storage.getAccounts()[0]
+  if (!account) return { pubkey: null, feedInfo: { feedType: 'trending' } }
+
+  const storedFeedInfo = storage.getFeedInfo(account.pubkey)
+  if (!storedFeedInfo) return null
+
+  const feedInfo = normalizeVisibleFeedInfo(storedFeedInfo, account.pubkey)
+  // Saved notes belong to the signed-in account and load with it.
+  return ['trending', 'following'].includes(feedInfo.feedType)
+    ? { pubkey: account.pubkey, feedInfo }
+    : null
+}
+
 export function FeedProvider({ children }: { children: React.ReactNode }) {
   const { pubkey, isInitialized, followListEvent } = useNostr()
   const { relaySets, favoriteRelays } = useFavoriteRelays()
   const [relayUrls, setRelayUrls] = useState<string[]>([])
-  const [isReady, setIsReady] = useState(false)
-  const [feedInfo, setFeedInfo] = useState<TFeedInfo>({
-    feedType: 'trending'
-  })
+  const [lastVisit] = useState(getLastVisit)
+  const [isReady, setIsReady] = useState(!!lastVisit)
+  const [feedInfo, setFeedInfo] = useState<TFeedInfo>(
+    lastVisit?.feedInfo ?? { feedType: 'trending' }
+  )
+  const readerPubkey = pubkey ?? (isInitialized ? null : (lastVisit?.pubkey ?? null))
   const feedInfoRef = useRef<TFeedInfo>(feedInfo)
 
   useEffect(() => {
@@ -144,10 +168,14 @@ export function FeedProvider({ children }: { children: React.ReactNode }) {
     setIsReady(false)
 
     const applyFeedInfo = (newFeedInfo: TFeedInfo) => {
-      setFeedInfo(newFeedInfo)
+      setFeedInfo((current) =>
+        current.feedType === newFeedInfo.feedType && current.id === newFeedInfo.id
+          ? current
+          : newFeedInfo
+      )
       feedInfoRef.current = newFeedInfo
       if (options.persist !== false) {
-        storage.setFeedInfo(newFeedInfo, pubkey)
+        storage.setFeedInfo(newFeedInfo, readerPubkey)
       }
     }
 
@@ -280,6 +308,7 @@ export function FeedProvider({ children }: { children: React.ReactNode }) {
     <FeedContext.Provider
       value={{
         feedInfo,
+        readerPubkey,
         relayUrls,
         isReady,
         switchFeed

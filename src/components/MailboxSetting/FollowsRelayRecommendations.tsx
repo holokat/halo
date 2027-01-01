@@ -1,14 +1,8 @@
-import { Button } from '@/components/ui/button'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
-import RelayHealthBadge from '@/components/RelayHealthBadge'
-import RelayIcon from '@/components/RelayIcon'
+import SuggestedRelay from '@/components/SuggestedRelay'
 import relayRecommendationsService, {
   TRelayRecommendation
 } from '@/services/relay-recommendations.service'
 import { useNostr } from '@/providers/NostrProvider'
-import { IconLoadingCircle as Loader } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconLoadingCircle'
-import { IconPlusLarge as Plus } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconPlusLarge'
-import { IconUserGroup as Users } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconUserGroup'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -73,10 +67,9 @@ export default function FollowsRelayRecommendations({
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-4 text-muted-foreground">
-        <Loader className="w-4 h-4 animate-spin mr-2" />
+      <p className="mt-4 text-muted-foreground" role="status">
         {t('Finding relays from your follows...')}
-      </div>
+      </p>
     )
   }
 
@@ -88,67 +81,26 @@ export default function FollowsRelayRecommendations({
     return null
   }
 
-  const bodyText = description ?? t('Not sure what to add? Try some relays from people you follow')
-
   return (
-    <div className="space-y-3">
+    <div className="mt-4">
       {!hideHeader && (
-        <div className="flex items-center gap-2 font-semibold">
-          <Users className="w-4 h-4" />
-          <span>{title ?? t('Recommended from follows')}</span>
-        </div>
+        <p className="text-muted-foreground">
+          {description || title || t('Recommended from follows')}
+        </p>
       )}
-      {bodyText ? <p className="text-sm text-muted-foreground">{bodyText}</p> : null}
-      <div className="space-y-2">
-        {topRecommendations.map((rec) => (
-          <RecommendationItem key={rec.url} recommendation={rec} onAdd={onAddRelay} />
-        ))}
-      </div>
-    </div>
-  )
-}
-
-function RecommendationItem({
-  recommendation,
-  onAdd
-}: {
-  recommendation: TRelayRecommendation
-  onAdd: (url: string) => void
-}) {
-  const { t } = useTranslation()
-  const followerCountLabel = t('n follows use this', { count: recommendation.followerCount })
-  const usesThisLabel =
-    followerCountLabel === 'n follows use this'
-      ? `${recommendation.followerCount} ${recommendation.followerCount === 1 ? 'follow uses this' : 'follows use this'}`
-      : followerCountLabel
-
-  return (
-    <div className="flex items-center justify-between gap-2 p-2 border rounded-lg bg-muted/30">
-      <div className="flex items-center gap-2 flex-1 min-w-0">
-        <RelayIcon url={recommendation.url} />
-        <div className="flex-1 min-w-0">
-          <div className="font-medium truncate text-sm">{recommendation.url}</div>
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <div className="text-xs text-muted-foreground flex items-center gap-1 cursor-help">
-                  <Users className="w-3 h-3" />
-                  <span>{usesThisLabel}</span>
-                </div>
-              </TooltipTrigger>
-              <TooltipContent className="max-w-xs">
-                <p>{t('follows relay tooltip')}</p>
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
-        </div>
-      </div>
-      <div className="flex items-center gap-2 shrink-0">
-        <RelayHealthBadge url={recommendation.url} result={recommendation.health} />
-        <Button size="sm" variant="secondary" onClick={() => onAdd(recommendation.url)}>
-          <Plus className="w-4 h-4" />
-        </Button>
-      </div>
+      {topRecommendations.map((rec) => (
+        <SuggestedRelay
+          key={rec.url}
+          url={rec.url}
+          why={t('{{count}} people you follow use it', {
+            count: rec.followerCount,
+            defaultValue: '{{count}} people you follow use it',
+            defaultValue_one: '{{count}} person you follow uses it'
+          })}
+          health={rec.health}
+          onAdd={() => onAddRelay(rec.url)}
+        />
+      ))}
     </div>
   )
 }

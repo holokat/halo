@@ -1,5 +1,6 @@
-import 'yet-another-react-lightbox/styles.css'
 import './index.css'
+import './styles/quiet.css'
+import './styles/cinema.css'
 
 import { Toaster } from '@/components/ui/sonner'
 import { BookmarksProvider } from '@/providers/BookmarksProvider'
@@ -50,7 +51,6 @@ import { LowBandwidthModeProvider } from '@/providers/LowBandwidthModeProvider'
 import { DisableAvatarAnimationsProvider } from '@/providers/DisableAvatarAnimationsProvider'
 import { DefaultReactionEmojisProvider } from '@/providers/DefaultReactionEmojisProvider'
 import { CollapseLongNotesProvider } from '@/providers/CollapseLongNotesProvider'
-import { AlwaysShowFullMediaProvider } from '@/providers/AlwaysShowFullMediaProvider'
 import { LiveStreamPopoutProvider } from '@/providers/LiveStreamPopoutProvider'
 import { SpamFilterProvider } from '@/providers/SpamFilterProvider'
 
@@ -88,50 +88,48 @@ export default function App(): JSX.Element {
                                                           <LowBandwidthModeProvider>
                                                             <DisableAvatarAnimationsProvider>
                                                               <CollapseLongNotesProvider>
-                                                                <AlwaysShowFullMediaProvider>
-                                                                  <NoteExpirationProvider>
-                                                                    <DefaultReactionEmojisProvider>
-                                                                      <FavoriteRelaysProvider>
-                                                                        <FollowListProvider>
-                                                                          <SpamFilterProvider>
-                                                                            <MuteListProvider>
-                                                                              <UserTrustProvider>
-                                                                                <ContentPolicyProvider>
-                                                                                  <BookmarksProvider>
-                                                                                    <PinListProvider>
-                                                                                      <PinnedRepliesProvider>
-                                                                                        <CustomFeedsProvider>
-                                                                                          <NewsFeedSettingsProvider>
-                                                                                            <FeedProvider>
-                                                                                              <ReplyProvider>
-                                                                                                <MediaUploadServiceProvider>
-                                                                                                  <KindFilterProvider>
-                                                                                                    <MediaOnlyProvider>
-                                                                                                      <UserPreferencesProvider>
-                                                                                                        <LiveStreamPopoutProvider>
-                                                                                                          <AppWithListPreview />
-                                                                                                          <Toaster />
-                                                                                                        </LiveStreamPopoutProvider>
-                                                                                                      </UserPreferencesProvider>
-                                                                                                    </MediaOnlyProvider>
-                                                                                                  </KindFilterProvider>
-                                                                                                </MediaUploadServiceProvider>
-                                                                                              </ReplyProvider>
-                                                                                            </FeedProvider>
-                                                                                          </NewsFeedSettingsProvider>
-                                                                                        </CustomFeedsProvider>
-                                                                                      </PinnedRepliesProvider>
-                                                                                    </PinListProvider>
-                                                                                  </BookmarksProvider>
-                                                                                </ContentPolicyProvider>
-                                                                              </UserTrustProvider>
-                                                                            </MuteListProvider>
-                                                                          </SpamFilterProvider>
-                                                                        </FollowListProvider>
-                                                                      </FavoriteRelaysProvider>
-                                                                    </DefaultReactionEmojisProvider>
-                                                                  </NoteExpirationProvider>
-                                                                </AlwaysShowFullMediaProvider>
+                                                                <NoteExpirationProvider>
+                                                                  <DefaultReactionEmojisProvider>
+                                                                    <FavoriteRelaysProvider>
+                                                                      <FollowListProvider>
+                                                                        <SpamFilterProvider>
+                                                                          <MuteListProvider>
+                                                                            <UserTrustProvider>
+                                                                              <ContentPolicyProvider>
+                                                                                <BookmarksProvider>
+                                                                                  <PinListProvider>
+                                                                                    <PinnedRepliesProvider>
+                                                                                      <CustomFeedsProvider>
+                                                                                        <NewsFeedSettingsProvider>
+                                                                                          <FeedProvider>
+                                                                                            <ReplyProvider>
+                                                                                              <MediaUploadServiceProvider>
+                                                                                                <KindFilterProvider>
+                                                                                                  <MediaOnlyProvider>
+                                                                                                    <UserPreferencesProvider>
+                                                                                                      <LiveStreamPopoutProvider>
+                                                                                                        <AppWithListPreview />
+                                                                                                        <Toaster />
+                                                                                                      </LiveStreamPopoutProvider>
+                                                                                                    </UserPreferencesProvider>
+                                                                                                  </MediaOnlyProvider>
+                                                                                                </KindFilterProvider>
+                                                                                              </MediaUploadServiceProvider>
+                                                                                            </ReplyProvider>
+                                                                                          </FeedProvider>
+                                                                                        </NewsFeedSettingsProvider>
+                                                                                      </CustomFeedsProvider>
+                                                                                    </PinnedRepliesProvider>
+                                                                                  </PinListProvider>
+                                                                                </BookmarksProvider>
+                                                                              </ContentPolicyProvider>
+                                                                            </UserTrustProvider>
+                                                                          </MuteListProvider>
+                                                                        </SpamFilterProvider>
+                                                                      </FollowListProvider>
+                                                                    </FavoriteRelaysProvider>
+                                                                  </DefaultReactionEmojisProvider>
+                                                                </NoteExpirationProvider>
                                                               </CollapseLongNotesProvider>
                                                             </DisableAvatarAnimationsProvider>
                                                           </LowBandwidthModeProvider>

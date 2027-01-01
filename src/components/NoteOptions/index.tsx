@@ -1,19 +1,34 @@
+import { cn } from '@/lib/utils'
 import { useScreenSize } from '@/providers/ScreenSizeProvider'
-import { IconDotGrid1x3Horizontal as Ellipsis } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconDotGrid1x3Horizontal'
+import { IconDotGrid1x3Horizontal } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconDotGrid1x3Horizontal'
 import { Event } from 'nostr-tools'
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import ShareNoteDialog from '../ShareNoteDialog'
 import { DesktopMenu } from './DesktopMenu'
 import { MobileMenu } from './MobileMenu'
 import ReportDialog from './ReportDialog'
 import { SubMenuAction, useMenuActions } from './useMenuActions'
 
-export default function NoteOptions({ event, className }: { event: Event; className?: string }) {
+export default function NoteOptions({
+  event,
+  className,
+  withShare = false
+}: {
+  event: Event
+  className?: string
+  withShare?: boolean
+}) {
+  const { t } = useTranslation()
   const { isSmallScreen } = useScreenSize()
   const [isReportDialogOpen, setIsReportDialogOpen] = useState(false)
   const [isDrawerOpen, setIsDrawerOpen] = useState(false)
   const [showSubMenu, setShowSubMenu] = useState(false)
   const [activeSubMenu, setActiveSubMenu] = useState<SubMenuAction[]>([])
   const [subMenuTitle, setSubMenuTitle] = useState('')
+
+  const [shareOpen, setShareOpen] = useState<boolean>()
+  const share = useCallback(() => setShareOpen(true), [])
 
   const closeDrawer = () => {
     setIsDrawerOpen(false)
@@ -27,20 +42,25 @@ export default function NoteOptions({ event, className }: { event: Event; classN
   const menuActions = useMenuActions({
     event,
     closeDrawer,
-    setIsReportDialogOpen
+    setIsReportDialogOpen,
+    share: withShare ? share : undefined
   })
 
   const trigger = (
     <button
-      className="flex items-center text-muted-foreground hover:text-foreground pl-2 h-full"
+      type="button"
+      data-act="more"
+      data-quiet="true"
+      title={t('More', { defaultValue: 'More' })}
+      aria-label={t('More', { defaultValue: 'More' })}
       onClick={() => setIsDrawerOpen(true)}
     >
-      <Ellipsis size={16} />
+      <IconDotGrid1x3Horizontal />
     </button>
   )
 
   return (
-    <div className={className} onClick={(e) => e.stopPropagation()}>
+    <div className={cn('contents', className)} onClick={(e) => e.stopPropagation()}>
       {isSmallScreen ? (
         <MobileMenu
           menuActions={menuActions}
@@ -55,6 +75,10 @@ export default function NoteOptions({ event, className }: { event: Event; classN
         />
       ) : (
         <DesktopMenu menuActions={menuActions} trigger={trigger} />
+      )}
+
+      {shareOpen !== undefined && (
+        <ShareNoteDialog event={event} open={shareOpen} onOpenChange={setShareOpen} />
       )}
 
       <ReportDialog

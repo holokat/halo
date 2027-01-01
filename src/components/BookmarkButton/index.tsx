@@ -1,10 +1,8 @@
-import { IconBookmark as FilledBookmark } from '@central-icons-react/round-filled-radius-2-stroke-1.5/IconBookmark'
 import { getReplaceableCoordinateFromEvent, isReplaceableEvent } from '@/lib/event'
 import { useBookmarks } from '@/providers/BookmarksProvider'
 import { useNostr } from '@/providers/NostrProvider'
-import { useScreenSize } from '@/providers/ScreenSizeProvider'
-import { IconBookmark as BookmarkIcon } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconBookmark'
-import { IconLoadingCircle as Loader } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconLoadingCircle'
+import { IconBookmark as IconBookmarkFilled } from '@central-icons-react/round-filled-radius-2-stroke-1.5/IconBookmark'
+import { IconBookmark } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconBookmark'
 import { Event } from 'nostr-tools'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -14,7 +12,6 @@ export default function BookmarkButton({ event }: { event: Event }) {
   const { t } = useTranslation()
   const { pubkey: accountPubkey, bookmarkListEvent, checkLogin } = useNostr()
   const { addBookmark, removeBookmark } = useBookmarks()
-  const { isSmallScreen } = useScreenSize()
   const [updating, setUpdating] = useState(false)
   const isBookmarked = useMemo(() => {
     const isReplaceable = isReplaceableEvent(event.kind)
@@ -59,31 +56,22 @@ export default function BookmarkButton({ event }: { event: Event }) {
     })
   }
 
-  // On mobile, always show the button. On desktop, only show on hover (unless bookmarked)
-  const visibilityClasses = isSmallScreen
-    ? 'opacity-100 pointer-events-auto'
-    : isBookmarked
-      ? 'opacity-100 pointer-events-auto'
-      : 'opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto'
+  const label = isBookmarked
+    ? t('Remove from Saved', { defaultValue: 'Remove from Saved' })
+    : t('Save', { defaultValue: 'Save' })
 
   return (
     <button
-      className={`flex items-center gap-1 ${
-        isBookmarked ? 'text-primary' : 'text-muted-foreground'
-      } ${visibilityClasses} enabled:hover:text-primary px-3 h-full transition-opacity`}
+      type="button"
+      data-act="save"
       onClick={isBookmarked ? handleRemoveBookmark : handleBookmark}
       disabled={updating}
-      title={isBookmarked ? t('Remove bookmark') : t('Bookmark')}
-      aria-label={isBookmarked ? t('Remove bookmark') : t('Bookmark')}
-      aria-pressed={isBookmarked}
+      data-quiet={!isBookmarked}
+      title={label}
+      aria-label={label}
+      aria-pressed={!!isBookmarked}
     >
-      {updating ? (
-        <Loader className="animate-spin" aria-hidden="true" />
-      ) : isBookmarked ? (
-        <FilledBookmark aria-hidden="true" />
-      ) : (
-        <BookmarkIcon aria-hidden="true" />
-      )}
+      {isBookmarked ? <IconBookmarkFilled /> : <IconBookmark />}
     </button>
   )
 }

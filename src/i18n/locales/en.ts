@@ -35,6 +35,10 @@ export default {
     // NSpam and spam-filter UI
     'Hide likely spam replies and posts with excessive hashtags or mentions':
       'Hide likely spam replies and posts with excessive hashtags or mentions',
+    'Spam Filters': 'Spam filters',
+    'Hide likely spam': 'Hide likely spam',
+    SpamFilterScope:
+      'Checks feeds, replies and notifications on this device. People you mark as spam stay hidden when this is off.',
     'Hide likely spam replies': 'Hide likely spam replies',
     'Score replies on this device and keep likely spam collapsed. Authors you mark as spam stay hidden when this is off.':
       'Score replies on this device and keep likely spam collapsed. Authors you mark as spam stay hidden when this is off.',

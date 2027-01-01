@@ -2,7 +2,6 @@ import { SecondaryPageLink, useSecondaryPage } from '@/PageManager'
 import ImageWithLightbox from '@/components/ImageWithLightbox'
 import { getLongFormArticleMetadataFromEvent } from '@/lib/event-metadata'
 import { toNote, toNoteList, toProfile } from '@/lib/link'
-import { IconSquareArrowTopRight as ExternalLink } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconSquareArrowTopRight'
 import { Event, kinds } from 'nostr-tools'
 import { useCallback, useMemo, useState } from 'react'
 import Markdown from 'react-markdown'
@@ -68,9 +67,9 @@ export default function LongFormArticle({
               href={href}
               target="_blank"
               rel="noreferrer noopener"
-              className="break-words inline-flex items-baseline gap-1"
+              className="break-words"
             >
-              {children} <ExternalLink className="size-3" />
+              {children}
             </a>
           )
         },
@@ -102,7 +101,11 @@ export default function LongFormArticle({
               return (
                 <ImageWithLightbox
                   image={{ url: imageUrl, pubkey: event.pubkey }}
-                  className={isFullWidth ? 'object-contain my-0' : 'max-h-[80vh] sm:max-h-[50vh] object-contain my-0'}
+                  className={
+                    isFullWidth
+                      ? 'object-contain my-0'
+                      : 'max-h-[80vh] sm:max-h-[50vh] object-contain my-0'
+                  }
                   classNames={{
                     wrapper: isFullWidth ? 'w-full' : 'w-fit max-w-full'
                   }}
@@ -110,27 +113,27 @@ export default function LongFormArticle({
               )
             }
             return (
-              <span className="inline-flex items-center gap-1 rounded-full border border-border/60 text-muted-foreground text-xs px-2 py-0.5 my-2">
-                Image hidden
-                <span className="opacity-60">·</span>
-                <button
-                  type="button"
-                  className="underline underline-offset-2 text-muted-foreground/90 hover:text-foreground"
-                  onClick={(e) => {
-                    e.preventDefault()
-                    e.stopPropagation()
-                    handleLoadImage(imageUrl)
-                  }}
-                >
-                  {t('Show', { defaultValue: 'Show' })}
-                </button>
-              </span>
+              <button
+                type="button"
+                className="q-word"
+                onClick={(e) => {
+                  e.preventDefault()
+                  e.stopPropagation()
+                  handleLoadImage(imageUrl)
+                }}
+              >
+                {t('Show photo', { defaultValue: 'Show photo' })}
+              </button>
             )
           }
           return (
             <ImageWithLightbox
               image={{ url: imageUrl, pubkey: event.pubkey }}
-              className={isFullWidth ? 'object-contain my-0' : 'max-h-[80vh] sm:max-h-[50vh] object-contain my-0'}
+              className={
+                isFullWidth
+                  ? 'object-contain my-0'
+                  : 'max-h-[80vh] sm:max-h-[50vh] object-contain my-0'
+              }
               classNames={{
                 wrapper: isFullWidth ? 'w-full' : 'w-fit max-w-full'
               }}
@@ -142,9 +145,7 @@ export default function LongFormArticle({
   )
 
   return (
-    <div
-      className={`prose prose-zinc max-w-none dark:prose-invert break-words overflow-wrap-anywhere ${className || ''}`}
-    >
+    <div data-photos="" className={`q-prose break-words ${className || ''}`}>
       <h1 className="break-words">{metadata.title}</h1>
       {metadata.summary && (
         <blockquote>
@@ -170,12 +171,12 @@ export default function LongFormArticle({
         {event.content}
       </Markdown>
       {metadata.tags.length > 0 && (
-        <div className="flex gap-2 flex-wrap pb-2">
+        <div className="q-row pb-2 font-sans text-[15px]">
           {metadata.tags.map((tag) => (
             <div
               key={tag}
               title={tag}
-              className="flex items-center rounded-full px-3 bg-muted text-muted-foreground max-w-44 cursor-pointer hover:bg-accent hover:text-accent-foreground"
+              className="q-w max-w-44 truncate"
               onClick={(e) => {
                 e.stopPropagation()
                 push(toNoteList({ hashtag: tag, kinds: [kinds.LongFormArticle] }))

@@ -5,9 +5,6 @@ import { toNote } from '@/lib/link'
 import { useSecondaryPage } from '@/PageManager'
 import { useNostr } from '@/providers/NostrProvider'
 import { useUserPreferences } from '@/providers/UserPreferencesProvider'
-import { IconAt as AtSign } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconAt'
-import { IconChatBubble7 as MessageCircle } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconChatBubble7'
-import { IconOpenQuote1 as Quote } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconOpenQuote1'
 import { Event } from 'nostr-tools'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -34,15 +31,6 @@ export function MentionNotification({
   return (
     <Notification
       notificationId={notification.id}
-      icon={
-        isMention ? (
-          <AtSign size={24} className="text-pink-400" />
-        ) : parentEventId ? (
-          <MessageCircle size={24} className="text-blue-400" />
-        ) : (
-          <Quote size={24} className="text-green-400" />
-        )
-      }
       sender={notification.pubkey}
       sentAt={notification.created_at}
       targetEvent={notification}
@@ -51,7 +39,6 @@ export function MentionNotification({
         parentEventId && (
           <ParentNotePreview
             eventId={parentEventId}
-            className=""
             onClick={(e) => {
               e.stopPropagation()
               push(toNote(parentEventId))
@@ -60,7 +47,11 @@ export function MentionNotification({
         )
       }
       description={
-        isMention ? t('mentioned you in a note') : parentEventId ? '' : t('quoted your note')
+        isMention
+          ? t('mentioned you in a note')
+          : parentEventId
+            ? t('replied', { defaultValue: 'replied' })
+            : t('quoted your note')
       }
       isNew={isNew}
       showStats

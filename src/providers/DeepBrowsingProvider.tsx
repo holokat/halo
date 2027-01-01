@@ -2,7 +2,6 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react'
 
 type TDeepBrowsingContext = {
   deepBrowsing: boolean
-  lastScrollTop: number
 }
 
 const DeepBrowsingContext = createContext<TDeepBrowsingContext | undefined>(undefined)
@@ -28,7 +27,6 @@ export function DeepBrowsingProvider({
   const lastScrollTopRef = useRef(
     (!scrollAreaRef ? window.scrollY : scrollAreaRef.current?.scrollTop) || 0
   )
-  const [lastScrollTop, setLastScrollTop] = useState(lastScrollTopRef.current)
 
   useEffect(() => {
     if (!active) return
@@ -37,7 +35,6 @@ export function DeepBrowsingProvider({
       const scrollTop = (!scrollAreaRef ? window.scrollY : scrollAreaRef.current?.scrollTop) || 0
       const diff = scrollTop - lastScrollTopRef.current
       lastScrollTopRef.current = scrollTop
-      setLastScrollTop(scrollTop)
       if (scrollTop <= 800) {
         setDeepBrowsing(false)
         return
@@ -59,8 +56,6 @@ export function DeepBrowsingProvider({
   }, [active])
 
   return (
-    <DeepBrowsingContext.Provider value={{ deepBrowsing, lastScrollTop }}>
-      {children}
-    </DeepBrowsingContext.Provider>
+    <DeepBrowsingContext.Provider value={{ deepBrowsing }}>{children}</DeepBrowsingContext.Provider>
   )
 }

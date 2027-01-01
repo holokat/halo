@@ -1,10 +1,6 @@
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useNostr } from '@/providers/NostrProvider'
-import { IconCheckmark1 as Check } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconCheckmark1'
-import { IconSquareBehindSquare1 as Copy } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconSquareBehindSquare1'
-import { IconArrowRotateLeftRight as RefreshCcw } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconArrowRotateLeftRight'
 import { generateSecretKey } from 'nostr-tools'
 import { nsecEncode } from 'nostr-tools/nip19'
 import { useState } from 'react'
@@ -18,45 +14,52 @@ export default function GenerateNewAccount({
   onLoginSuccess: () => void
 }) {
   const { t } = useTranslation()
-  const { nsecLogin } = useNostr()
+  const { startNewAccount } = useNostr()
   const [nsec, setNsec] = useState(generateNsec())
   const [copied, setCopied] = useState(false)
   const [password, setPassword] = useState('')
 
   const handleLogin = () => {
-    nsecLogin(nsec, password, true).then(() => onLoginSuccess())
+    startNewAccount(nsec, password).then(() => onLoginSuccess())
   }
 
   return (
     <form
-      className="space-y-4"
+      className="space-y-6"
       onSubmit={(e) => {
         e.preventDefault()
         handleLogin()
       }}
     >
-      <div className="text-orange-400">
+      <h2 className="q-title-sm">
+        {t('Your new private key', { defaultValue: 'Your new private key' })}
+      </h2>
+      <p className="qr">
         {t(
           'This is a private key. Do not share it with anyone. Keep it safe and secure. You will not be able to recover it if you lose it.'
-        )}
-      </div>
+        )}{' '}
+        {t('To log in again later, add it to a browser extension or signer app.', {
+          defaultValue: 'To log in again later, add it to a browser extension or signer app.'
+        })}
+      </p>
       <div className="grid gap-2">
-        <Label>nsec</Label>
-        <div className="flex gap-2">
-          <Input value={nsec} />
-          <Button type="button" variant="secondary" onClick={() => setNsec(generateNsec())}>
-            <RefreshCcw />
-          </Button>
-          <Button
+        <Label htmlFor="new-nsec">nsec</Label>
+        <Input id="new-nsec" value={nsec} readOnly />
+        <div className="q-row mt-0">
+          <button
             type="button"
+            className="q-word"
             onClick={() => {
               navigator.clipboard.writeText(nsec)
               setCopied(true)
               setTimeout(() => setCopied(false), 2000)
             }}
           >
-            {copied ? <Check /> : <Copy />}
-          </Button>
+            {copied ? t('Copied!') : t('Copy')}
+          </button>
+          <button type="button" className="q-w" onClick={() => setNsec(generateNsec())}>
+            {t('Make another', { defaultValue: 'Make another' })}
+          </button>
         </div>
       </div>
       <div className="grid gap-2">
@@ -69,13 +72,13 @@ export default function GenerateNewAccount({
           onChange={(e) => setPassword(e.target.value)}
         />
       </div>
-      <div className="flex gap-2">
-        <Button className="w-fit px-8" variant="secondary" type="button" onClick={back}>
+      <div className="q-row">
+        <button type="submit" className="q-act">
+          {t('Start with this key', { defaultValue: 'Start with this key' })}
+        </button>
+        <button type="button" className="q-w" onClick={back}>
           {t('Back')}
-        </Button>
-        <Button className="flex-1" type="submit">
-          {t('Login')}
-        </Button>
+        </button>
       </div>
     </form>
   )

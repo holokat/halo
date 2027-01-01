@@ -604,6 +604,9 @@ export default {
     tags: '태그',
     'Hide likely spam replies and posts with excessive hashtags or mentions':
       '스팸일 가능성이 높은 답글과 해시태그 또는 멘션이 과도한 게시물 숨기기',
+    'Hide likely spam': '스팸으로 의심되는 글 숨기기',
+    SpamFilterScope:
+      '이 기기에서 피드, 답글, 알림을 확인합니다. 필터를 꺼도 스팸으로 표시한 사람은 계속 숨겨집니다.',
     'Hide likely spam replies': '스팸일 가능성이 높은 답글 숨기기',
     'Score replies on this device and keep likely spam collapsed. Authors you mark as spam stay hidden when this is off.':
       '이 기기에서 답글을 평가하고 스팸일 가능성이 높은 답글을 접어 둡니다. 이 기능을 꺼도 스팸으로 표시한 작성자의 답글은 계속 숨겨집니다.',

@@ -1,20 +1,19 @@
-import QRCodeStyling from 'qr-code-styling'
 import { useEffect, useRef } from 'react'
-
-const haloIcon = '/halo-app-icon.png'
 
 export default function QrCode({ value, size = 180 }: { value: string; size?: number }) {
   const ref = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    const timer = setTimeout(() => {
+    let cancelled = false
+    const timer = setTimeout(async () => {
+      const { default: QRCodeStyling } = await import('qr-code-styling')
+      if (cancelled) return
       const pixelRatio = window.devicePixelRatio || 2
 
       const qrCode = new QRCodeStyling({
         qrOptions: {
           errorCorrectionLevel: 'M'
         },
-        image: haloIcon,
         width: size * pixelRatio,
         height: size * pixelRatio,
         data: value,
@@ -32,10 +31,6 @@ export default function QrCode({ value, size = 180 }: { value: string; size?: nu
         cornersDotOptions: {
           color: '#000000',
           type: 'extra-rounded'
-        },
-        imageOptions: {
-          crossOrigin: 'anonymous',
-          margin: 5
         }
       })
 
@@ -53,13 +48,14 @@ export default function QrCode({ value, size = 180 }: { value: string; size?: nu
     }, 100)
 
     return () => {
+      cancelled = true
       clearTimeout(timer)
       if (ref.current) ref.current.innerHTML = ''
     }
   }, [value, size])
 
   return (
-    <div className="rounded-2xl overflow-hidden p-2 bg-white">
+    <div className="rounded-lg overflow-hidden p-2 bg-white">
       <div ref={ref} />
     </div>
   )

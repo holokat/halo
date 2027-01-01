@@ -6,7 +6,6 @@ import UserAvatar from '@/components/UserAvatar'
 import Username from '@/components/Username'
 import { NOTIFICATION_LIST_STYLE } from '@/constants'
 import { toNote, toProfile } from '@/lib/link'
-import { cn } from '@/lib/utils'
 import { useSecondaryPage } from '@/PageManager'
 import { useNostr } from '@/providers/NostrProvider'
 import { useNotification } from '@/providers/NotificationProvider'
@@ -16,7 +15,6 @@ import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 export default function Notification({
-  icon,
   notificationId,
   sender,
   sentAt,
@@ -26,11 +24,10 @@ export default function Notification({
   isNew = false,
   showStats = false
 }: {
-  icon: React.ReactNode
   notificationId: string
   sender: string
   sentAt: number
-  description: string
+  description: React.ReactNode
   middle?: React.ReactNode
   targetEvent?: NostrEvent
   isNew?: boolean
@@ -55,105 +52,56 @@ export default function Notification({
     }
   }
 
-  if (notificationListStyle === NOTIFICATION_LIST_STYLE.COMPACT) {
-    return (
-      <div
-        className="flex items-center justify-between cursor-pointer py-2 px-4"
-        onClick={handleClick}
-      >
-        <div className="flex gap-2 items-center flex-1 w-0">
-          <UserAvatar userId={sender} size="small" />
-          {icon}
-          {middle}
-          {targetEvent && (
-            <ContentPreview
-              className={cn(
-                'truncate flex-1 w-0',
-                unread ? 'font-semibold' : 'text-muted-foreground'
-              )}
-              event={targetEvent}
-            />
-          )}
-        </div>
-        <div className="text-muted-foreground shrink-0">
-          <FormattedTimestamp timestamp={sentAt} short />
-        </div>
-      </div>
-    )
-  }
+  const compact = notificationListStyle === NOTIFICATION_LIST_STYLE.COMPACT
 
   return (
     <div
-      className="clickable flex items-start gap-2 cursor-pointer py-2 px-4 border-b"
-      onClick={handleClick}
+      className="q-news"
+      data-unread={unread}
+      data-compact={compact}
+      onClick={(e) => {
+        if ((e.target as HTMLElement).closest('a, button')) return
+        handleClick()
+      }}
     >
-      <div className="flex gap-2 items-center mt-1.5">
-        {icon}
-        <UserAvatar userId={sender} size="medium" />
-      </div>
-      <div className="flex-1 w-0">
-        <div className="flex items-center justify-between gap-1">
-          <div className="flex gap-1 items-center">
-            <Username
-              userId={sender}
-              className="flex-1 max-w-fit truncate font-semibold"
-              skeletonClassName="h-4"
-            />
-            <div className="shrink-0 text-muted-foreground text-sm">{description}</div>
-          </div>
+      <UserAvatar userId={sender} className="q-face shrink-0" />
+      <div className="min-w-0 flex-1">
+        <div className="qn-who">
+          <Username userId={sender} className="qn-name" skeletonClassName="h-4" />
+          <span className="flex shrink-0 items-center gap-1.5">{description}</span>
+          <FormattedTimestamp timestamp={sentAt} short className="shrink-0" />
           {unread && (
             <button
-              className="m-0.5 size-3 bg-primary rounded-full shrink-0 transition-all hover:ring-4 hover:ring-primary/20"
-              title={t('Mark as read')}
+              type="button"
+              className="q-w ms-auto shrink-0 py-0"
               onClick={(e) => {
                 e.stopPropagation()
                 markNotificationAsRead(notificationId)
               }}
-            />
+            >
+              {t('Mark as read')}
+            </button>
           )}
         </div>
-        {middle}
+        {!compact && middle}
         {targetEvent && (
-          <ContentPreview
-            className={cn('line-clamp-2', !unread && 'text-muted-foreground')}
-            event={targetEvent}
-          />
+          <button type="button" className="q-news-text" onClick={handleClick}>
+            <ContentPreview event={targetEvent} />
+          </button>
         )}
-        <FormattedTimestamp timestamp={sentAt} className="shrink-0 text-muted-foreground text-sm" />
-        {showStats && targetEvent && <NoteStats event={targetEvent} className="mt-1" />}
+        {showStats && targetEvent && !compact && <NoteStats event={targetEvent} small />}
       </div>
     </div>
   )
 }
 
 export function NotificationSkeleton() {
-  const { notificationListStyle } = useUserPreferences()
-
-  if (notificationListStyle === NOTIFICATION_LIST_STYLE.COMPACT) {
-    return (
-      <div className="flex gap-2 items-center h-11 py-2 px-4">
-        <Skeleton className="w-7 h-7 rounded-full" />
-        <Skeleton className="h-6 flex-1 w-0" />
-      </div>
-    )
-  }
-
   return (
-    <div className="flex items-start gap-2 cursor-pointer py-2 px-4">
-      <div className="flex gap-2 items-center mt-1.5">
-        <Skeleton className="w-6 h-6" />
-        <Skeleton className="w-9 h-9 rounded-full" />
-      </div>
-      <div className="flex-1 w-0">
-        <div className="py-1">
-          <Skeleton className="w-16 h-4" />
-        </div>
-        <div className="py-1">
-          <Skeleton className="w-full h-4" />
-        </div>
-        <div className="py-1">
-          <Skeleton className="w-12 h-4" />
-        </div>
+    <div className="q-news">
+      <Skeleton className="size-[--face] shrink-0 rounded-full" />
+      <div className="flex-1">
+        <Skeleton className="h-4 w-40" />
+        <Skeleton className="mt-3 h-6 w-full" />
       </div>
     </div>
   )

@@ -335,6 +335,9 @@ export default {
     'Show NSFW content by default': 'Показывать контент NSFW по умолчанию',
     'Hide likely spam replies and posts with excessive hashtags or mentions':
       'Скрывать вероятный спам в ответах и посты с чрезмерным числом хэштегов или упоминаний',
+    'Hide likely spam': 'Скрывать вероятный спам',
+    SpamFilterScope:
+      'Проверяет ленты, ответы и уведомления на этом устройстве. Авторы, которых вы отметили как спамеров, останутся скрытыми даже при выключенном фильтре.',
     'Hide likely spam replies': 'Скрывать ответы, вероятно являющиеся спамом',
     'Score replies on this device and keep likely spam collapsed. Authors you mark as spam stay hidden when this is off.':
       'Проверяйте ответы на этом устройстве и сворачивайте те, что, вероятно, являются спамом. Авторы, которых вы отметили как спам, остаются скрытыми, когда эта опция выключена.',

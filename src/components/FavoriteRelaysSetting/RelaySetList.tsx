@@ -43,16 +43,14 @@ export default function RelaySetList({ hideTitle = false }: { hideTitle?: boolea
   }
 
   return (
-    <div className="space-y-2">
+    <div>
       {!hideTitle ? (
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="text-muted-foreground font-semibold select-none shrink-0">
-            {t('Relay sets')}
-          </div>
+          <div className="text-muted-foreground">{t('Relay sets')}</div>
           <PullRelaySetsButton />
         </div>
       ) : (
-        <div className="flex justify-end">
+        <div>
           <PullRelaySetsButton />
         </div>
       )}
@@ -66,7 +64,7 @@ export default function RelaySetList({ hideTitle = false }: { hideTitle?: boolea
           items={relaySets.map((set) => set.id)}
           strategy={verticalListSortingStrategy}
         >
-          <div className="grid gap-2">
+          <div>
             {relaySets.map((relaySet) => (
               <RelaySet key={relaySet.id} relaySet={relaySet} />
             ))}

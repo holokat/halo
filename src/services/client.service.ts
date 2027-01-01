@@ -1,4 +1,4 @@
-import { BIG_RELAY_URLS, ExtendedKind } from '@/constants'
+import { DEFAULT_READ_RELAY_URLS, BIG_RELAY_URLS, ExtendedKind } from '@/constants'
 import { filterExpiredEvents, isEventExpired } from '@/lib/event-expiration'
 import {
   compareEvents,
@@ -17,11 +17,22 @@ import {
 import { getLiveStreamTagValue, LIVE_STREAM_RELAYS } from '@/lib/live-stream'
 import { formatPubkey, isValidPubkey, pubkeyToNpub, userIdToPubkey } from '@/lib/pubkey'
 import { getPubkeysFromPTags, getServersFromServerTags, tagNameEquals } from '@/lib/tag'
+import {
+  countPeople,
+  engagementFilters,
+  mostPopular,
+  rankTrending,
+  tidyTrending
+} from '@/lib/trending'
 import { isLocalNetworkUrl, isWebsocketUrl, normalizeUrl } from '@/lib/url'
 import { isSafari } from '@/lib/utils'
 import { SmartPool } from '@/lib/smart-pool'
+import { isNewerProfile, ProfileArrivals } from '@/services/client/profile-arrivals'
 import { getMetadataRelayTiers } from '@/services/client/metadata-relay-tiers'
-import { prefetchProfilesForEvents, prefetchProfilesForPubkeys } from '@/services/client/profile-prefetch'
+import {
+  prefetchProfilesForEvents,
+  prefetchProfilesForPubkeys
+} from '@/services/client/profile-prefetch'
 import {
   type ClientQueryHost,
   defaultRelayUrls,
@@ -36,6 +47,8 @@ import {
   TIMELINE_CACHE_MAX,
   TTimeline
 } from '@/services/client/timeline'
+import { findNewestList } from '@/services/client/own-list'
+import { pickOutboxRelays } from '@/services/client/outbox-relays'
 import {
   ISigner,
   TFeedSubRequest,
@@ -47,15 +60,9 @@ import {
 import DataLoader from 'dataloader'
 import dayjs from 'dayjs'
 import FlexSearch from 'flexsearch'
+import i18next from 'i18next'
 import { LRUCache } from 'lru-cache'
-import {
-  EventTemplate,
-  Filter,
-  kinds,
-  Event as NEvent,
-  nip19,
-  VerifiedEvent
-} from 'nostr-tools'
+import { EventTemplate, Filter, kinds, Event as NEvent, nip19, VerifiedEvent } from 'nostr-tools'
 import { AbstractRelay } from 'nostr-tools/abstract-relay'
 import indexedDb from './indexed-db.service'
 import discoveryService from './discovery.service'
@@ -64,22 +71,39 @@ const REPLACEABLE_EVENT_CACHE_MAX = 4000
 const EVENT_PROMISE_CACHE_MAX = 4000
 const LIVE_STREAM_CACHE_MAX = 256
 const METADATA_QUERY_TIMEOUT_MS = 2500
-const METADATA_QUERY_EOSE_THRESHOLD = 0.5
+/** A missing name is asked for again, in case the relays were only busy. */
+const PROFILE_RETRY_DELAYS_MS = [3000, 15_000]
 const OUTBOX_AUTHOR_RELAY_LIMIT = 4
 const OUTBOX_SAFARI_RELAY_LIMIT = 10
 const OUTBOX_DISCOVERY_RELAY_LIMIT = 16
 const OUTBOX_DISCOVERY_TIMEOUT_MS = 3000
 const OUTBOX_DISCOVERY_EOSE_THRESHOLD = 0.5
+/** Relays used to hear everyone twice; past this, a relay must reach someone no other does. */
+const OUTBOX_MAIN_RELAY_LIMIT = 14
+/** After the first relay answers, a moment for another to offer a newer list. */
+const FOLLOWINGS_SETTLE_MS = 250
+const NOTE_LOOKUP_TIMEOUT_MS = 5000
+// A lookup stops before the slowest relays answer, so "has none" is only believed briefly.
+const OUTBOX_MISS_TTL_MS = 60 * 1000
+const TRENDING_FEED_KEY = 'trending'
+const TRENDING_RELAY_URLS = ['wss://relay.primal.net/', 'wss://relay.damus.io/', 'wss://nos.lol/']
+/** How long the relay's list waits for the better-ranked one before it is used. */
+const TRENDING_RANKED_GRACE_MS = 400
 
 type TAuthorRelayResolutionOptions = {
   authorRelayLimit?: number
   maxRelayCount?: number
   relayHintsByPubkey?: Map<string, string[]>
+  cachedOnly?: boolean
 }
 
 type TRelayListLookupOptions = {
   refresh?: boolean
+  /** Answer from this device only; never wait for a relay. */
+  cachedOnly?: boolean
   relayHintsByPubkey?: Map<string, string[]>
+  /** Skip the older way of listing relays, which means downloading everyone's whole follow list. */
+  relayListOnly?: boolean
 }
 
 class ClientService extends EventTarget {
@@ -96,7 +120,9 @@ class ClientService extends EventTarget {
 
   private timelines = new BoundedMap<string, TTimeline>(TIMELINE_CACHE_MAX)
   private replaceableEventCacheMap = new BoundedMap<string, NEvent>(REPLACEABLE_EVENT_CACHE_MAX)
-  private eventCacheMap = new BoundedMap<string, Promise<NEvent | undefined>>(EVENT_PROMISE_CACHE_MAX)
+  private eventCacheMap = new BoundedMap<string, Promise<NEvent | undefined>>(
+    EVENT_PROMISE_CACHE_MAX
+  )
   private eventDataLoader = new DataLoader<string, NEvent | undefined>(
     (ids) => Promise.all(ids.map((id) => this._fetchEvent(id))),
     { cacheMap: this.eventCacheMap }
@@ -107,6 +133,9 @@ class ClientService extends EventTarget {
   )
   private trendingNotesCache: NEvent[] | null = null
   private trendingNotesCacheTime: number = 0
+  private trendingNotesPromise: Promise<NEvent[]> | null = null
+  private restOfTrendingNotes: Promise<NEvent[]> = Promise.resolve([])
+  private relayListMissAt = new BoundedMap<string, number>(REPLACEABLE_EVENT_CACHE_MAX)
   private readonly TRENDING_CACHE_DURATION = 5 * 60 * 1000 // 5 minutes
   private liveStreamCacheMap = new BoundedMap<string, NEvent>(LIVE_STREAM_CACHE_MAX)
   private liveStreamCacheTime = 0
@@ -132,6 +161,9 @@ class ClientService extends EventTarget {
   }
 
   async init() {
+    // Reading every saved profile is slow, so let the first feed appear before it starts.
+    await whenIdle(4000)
+
     // Pre-warm memory cache and search index from IndexedDB stored profiles
     await indexedDb.iterateProfileEvents(async (profileEvent) => {
       if (isEventExpired(profileEvent)) return
@@ -183,17 +215,15 @@ class ClientService extends EventTarget {
   }
 
   getTrackedRelayStates() {
-    return this.pool
-      .getTrackedRelayStates()
-      .sort((a, b) => {
-        if (a.connected !== b.connected) {
-          return a.connected ? -1 : 1
-        }
-        if (a.subscriptionCount !== b.subscriptionCount) {
-          return b.subscriptionCount - a.subscriptionCount
-        }
-        return a.url.localeCompare(b.url)
-      })
+    return this.pool.getTrackedRelayStates().sort((a, b) => {
+      if (a.connected !== b.connected) {
+        return a.connected ? -1 : 1
+      }
+      if (a.subscriptionCount !== b.subscriptionCount) {
+        return b.subscriptionCount - a.subscriptionCount
+      }
+      return a.url.localeCompare(b.url)
+    })
   }
 
   async determineTargetRelays(
@@ -275,7 +305,8 @@ class ClientService extends EventTarget {
       kind: event.kind,
       relayCount: relays.length,
       durationMs: roundDurationMs(startedAt),
-      usedPreferredWriteRelays: event.pubkey === this.pubkey && this._preferredWriteRelays.length > 0
+      usedPreferredWriteRelays:
+        event.pubkey === this.pubkey && this._preferredWriteRelays.length > 0
     })
 
     return relays
@@ -297,11 +328,56 @@ class ClientService extends EventTarget {
       let finishedCount = 0
       let isSettled = false
       const errors: { url: string; error: any }[] = []
-      Promise.allSettled(
+      const settleRelay = () => {
+        if (!isSettled && successCount >= requiredSuccessCount) {
+          isSettled = true
+          this.emitNewEvent(event)
+          console.debug('[PostPublish]', 'publish resolved', {
+            eventId: event.id,
+            relayCount: uniqueRelayUrls.length,
+            successCount,
+            requiredSuccessCount,
+            durationMs: roundDurationMs(startedAt)
+          })
+          resolve()
+        }
+        if (++finishedCount >= uniqueRelayUrls.length) {
+          if (isSettled) {
+            return
+          }
+          isSettled = true
+          console.warn('[PostPublish]', 'publish failed', {
+            eventId: event.id,
+            relayCount: uniqueRelayUrls.length,
+            successCount,
+            requiredSuccessCount,
+            durationMs: roundDurationMs(startedAt),
+            errors: errors.map(({ url, error }) => ({
+              url,
+              message: error instanceof Error ? error.message : String(error)
+            }))
+          })
+          reject(
+            new AggregateError(
+              errors.map(
+                ({ url, error }) =>
+                  new Error(`${url}: ${error instanceof Error ? error.message : String(error)}`)
+              )
+            )
+          )
+        }
+      }
+      void Promise.allSettled(
         uniqueRelayUrls.map(async (url) => {
           // eslint-disable-next-line @typescript-eslint/no-this-alias
           const that = this
-          const relay = await this.pool.ensureRelay(url)
+          // A relay that can't be reached counts as finished too, or publishing would never end.
+          const relay = await this.pool.ensureRelay(url).catch((error) => {
+            errors.push({ url, error })
+            settleRelay()
+            return null
+          })
+          if (!relay) return
           relay.publishTimeout = options.publishTimeout ?? 10_000
           const markRelaySuccess = () => {
             this.trackEventSeenOn(event.id, relay)
@@ -337,47 +413,7 @@ class ClientService extends EventTarget {
             .catch((error) => {
               errors.push({ url, error })
             })
-            .finally(() => {
-              if (!isSettled && successCount >= requiredSuccessCount) {
-                isSettled = true
-                this.emitNewEvent(event)
-                console.debug('[PostPublish]', 'publish resolved', {
-                  eventId: event.id,
-                  relayCount: uniqueRelayUrls.length,
-                  successCount,
-                  requiredSuccessCount,
-                  durationMs: roundDurationMs(startedAt)
-                })
-                resolve()
-              }
-              if (++finishedCount >= uniqueRelayUrls.length) {
-                if (isSettled) {
-                  return
-                }
-                isSettled = true
-                console.warn('[PostPublish]', 'publish failed', {
-                  eventId: event.id,
-                  relayCount: uniqueRelayUrls.length,
-                  successCount,
-                  requiredSuccessCount,
-                  durationMs: roundDurationMs(startedAt),
-                  errors: errors.map(({ url, error }) => ({
-                    url,
-                    message: error instanceof Error ? error.message : String(error)
-                  }))
-                })
-                reject(
-                  new AggregateError(
-                    errors.map(
-                      ({ url, error }) =>
-                        new Error(
-                          `${url}: ${error instanceof Error ? error.message : String(error)}`
-                        )
-                    )
-                  )
-                )
-              }
-            })
+            .finally(settleRelay)
         })
       )
     })
@@ -432,19 +468,19 @@ class ClientService extends EventTarget {
       onNew,
       onClose
     }: {
-      onEvents: (events: NEvent[], eosed: boolean) => void
+      onEvents: (events: NEvent[], eosed: boolean, completeUntil: number) => void
       onNew: (evt: NEvent) => void
       onClose?: (url: string, reason: string) => void
     },
     {
       startLogin,
       needSort = true,
-      cacheRecentEvents = false,
+      recentFeedKey,
       initialEoseThreshold
     }: {
       startLogin?: () => void
       needSort?: boolean
-      cacheRecentEvents?: boolean
+      recentFeedKey?: string
       initialEoseThreshold?: number
     } = {}
   ) {
@@ -452,7 +488,7 @@ class ClientService extends EventTarget {
       this.getTimelineHost(),
       subRequests,
       { onEvents, onNew, onClose },
-      { startLogin, needSort, cacheRecentEvents, initialEoseThreshold }
+      { startLogin, needSort, recentFeedKey, initialEoseThreshold }
     )
   }
 
@@ -517,15 +553,9 @@ class ClientService extends EventTarget {
     urls: string[],
     filter: Filter | Filter[],
     onevent?: (evt: NEvent) => void,
-    {
-      timeoutMs,
-      eoseThreshold
-    }: {
-      timeoutMs?: number
-      eoseThreshold?: number
-    } = {}
+    options: { timeoutMs?: number; eoseThreshold?: number; stopAtFirst?: boolean } = {}
   ) {
-    return queryEvents(this.getQueryHost(), urls, filter, onevent, { timeoutMs, eoseThreshold })
+    return queryEvents(this.getQueryHost(), urls, filter, onevent, options)
   }
 
   subscribe(
@@ -661,50 +691,151 @@ class ClientService extends EventTarget {
     return undefined
   }
 
-  async fetchTrendingNotes() {
-    const now = Date.now()
+  /** What Trending showed last time, straight from this device. */
+  async getSavedTrendingNotes() {
+    if (this.trendingNotesCache) return filterExpiredEvents(this.trendingNotesCache)
 
-    // Check if cache is valid (exists and not expired)
-    if (this.trendingNotesCache && now - this.trendingNotesCacheTime < this.TRENDING_CACHE_DURATION) {
+    const saved = await indexedDb.getRecentFeed(TRENDING_FEED_KEY).catch(() => null)
+    const events = tidyTrending(filterExpiredEvents(saved ?? []), dayjs().unix())
+    events.forEach((event) => this.addEventToCache(event))
+    void this.prefetchProfilesForEvents(events)
+    return events
+  }
+
+  async fetchTrendingNotes(): Promise<NEvent[]> {
+    const isFresh = Date.now() - this.trendingNotesCacheTime < this.TRENDING_CACHE_DURATION
+    if (this.trendingNotesCache && isFresh) {
       this.trendingNotesCache = filterExpiredEvents(this.trendingNotesCache)
       return this.trendingNotesCache
     }
 
-    try {
-      const discoveryEvents = await discoveryService.fetchTrendingNotes(100)
-      if (discoveryEvents && discoveryEvents.length > 0) {
-        discoveryEvents.forEach((event) => {
-          this.addEventToCache(event)
-        })
+    this.trendingNotesPromise ??= this.loadTrendingNotes().finally(() => {
+      this.trendingNotesPromise = null
+    })
+    return this.trendingNotesPromise
+  }
 
-        this.trendingNotesCache = filterExpiredEvents(discoveryEvents)
-        this.trendingNotesCacheTime = now
-        return this.trendingNotesCache
-      }
-    } catch (error) {
-      console.warn('fetchTrendingNotes discovery fallback', error)
+  private async loadTrendingNotes() {
+    // The ranked service knows more, so it gets a short head start when it is up.
+    const now = dayjs().unix()
+    const ranked = discoveryService
+      .fetchTrendingNotes(100)
+      .then((events) => tidyTrending(events, now))
+      .catch((error) => {
+        console.warn('fetchTrendingNotes discovery fallback', error)
+        return [] as NEvent[]
+      })
+    const counted = this.countTrendingNotes(now).catch(() => [] as NEvent[])
+
+    const first = await Promise.race([
+      ranked.then((events) => (events.length ? events : counted)),
+      counted.then(async (events) => {
+        if (!events.length) return ranked
+        const grace = new Promise<NEvent[]>((resolve) =>
+          setTimeout(() => resolve([]), TRENDING_RANKED_GRACE_MS)
+        )
+        const better = await Promise.race([ranked, grace])
+        return better.length ? better : events
+      })
+    ])
+    const events = filterExpiredEvents(first)
+    if (!events.length) return this.getSavedTrendingNotes()
+
+    events.forEach((event) => this.addEventToCache(event))
+    void this.prefetchProfilesForEvents(events)
+    this.trendingNotesCache = events
+    this.trendingNotesCacheTime = Date.now()
+    void indexedDb.putRecentFeed(TRENDING_FEED_KEY, events).catch(() => {})
+    return events
+  }
+
+  /** One slow relay should not hold up what the others have already answered. */
+  private queryEachRelay(urls: string[], filter: Filter | Filter[], enough: number) {
+    const found = new Map<string, NEvent>()
+    const getFound = () => [...found.values()]
+    let onEnough: (events: NEvent[]) => void = () => {}
+    const first = new Promise<NEvent[]>((resolve) => {
+      onEnough = resolve
+    })
+    const all = Promise.all(
+      urls.map((url) =>
+        this.query([url], filter, undefined, { timeoutMs: 5000 })
+          .catch(() => [] as NEvent[])
+          .then((events) => {
+            events.forEach((event) => found.set(event.id, event))
+            if (found.size >= enough) onEnough(getFound())
+          })
+      )
+    ).then(getFound)
+    void all.then(onEnough)
+    return { first, all }
+  }
+
+  /** What the most different people liked or reposted today, counted on this device. */
+  private async countTrendingNotes(now: number) {
+    const engagement = this.queryEachRelay(TRENDING_RELAY_URLS, engagementFilters(now), 300)
+    const rank = async (events: NEvent[]) => {
+      const people = countPeople(events)
+      const ids = mostPopular(people, 120)
+      if (!ids.length) return []
+
+      const notes = await this.queryEachRelay(
+        TRENDING_RELAY_URLS,
+        { ids, kinds: [kinds.ShortTextNote, ExtendedKind.PICTURE] },
+        Math.ceil(ids.length * 0.6)
+      ).first
+      const languages = [i18next.language, ...navigator.languages].filter(Boolean)
+      return rankTrending(notes, people, { now, languages })
     }
 
-    try {
-      // Fetch trending notes from wss://trending.relays.land
-      const events = await this.query(['wss://trending.relays.land'], {
-        kinds: [1], // text notes
-        limit: 100
-      })
+    const first = engagement.first.then(rank)
+    this.restOfTrendingNotes = engagement.all.then(rank).catch(() => [])
+    return first
+  }
 
-      events.forEach((event) => {
-        this.addEventToCache(event)
-      })
+  /** The first list comes from the quickest relay. This adds what the slower ones know. */
+  async fetchAllTrendingNotes() {
+    const shown = await this.fetchTrendingNotes()
+    const rest = await this.restOfTrendingNotes
+    const events = tidyTrending([...shown, ...rest], dayjs().unix())
+    if (events.length > shown.length) void this.saveTrendingNotes(events)
+    return events
+  }
 
-      // Sort by created_at descending (most recent first)
-      this.trendingNotesCache = events.sort((a, b) => b.created_at - a.created_at)
-      this.trendingNotesCacheTime = now
-      return this.trendingNotesCache
-    } catch (error) {
-      console.error('fetchTrendingNotes error', error)
-      // Return cached data if available, even if expired, as fallback
-      return filterExpiredEvents(this.trendingNotesCache || [])
-    }
+  /** Cache the ranked candidates. Apply personal filters when the feed is displayed. */
+  saveTrendingNotes(events: NEvent[]) {
+    this.trendingNotesCache = events
+    return indexedDb.putRecentFeed(TRENDING_FEED_KEY, events).catch(() => {})
+  }
+
+  /** The spam check is only reliable with several notes by the same person. */
+  async loadNotesForSpamCheck(pubkeys: string[]) {
+    const size = 8
+    const groups = Array.from({ length: Math.ceil(pubkeys.length / size) }, (_, i) =>
+      pubkeys.slice(i * size, (i + 1) * size)
+    )
+    await Promise.all(
+      groups.map(async (group) => {
+        const notes = await this.queryEachRelay(
+          TRENDING_RELAY_URLS,
+          group.map((pubkey) => ({
+            authors: [pubkey],
+            kinds: [kinds.ShortTextNote],
+            limit: 10
+          })),
+          group.length * 6
+        ).first
+        ingestNSpamEvents(notes)
+      })
+    )
+  }
+
+  getSavedFeed(key: string) {
+    return indexedDb.getRecentFeed(key).catch(() => null)
+  }
+
+  saveFeed(key: string, events: NEvent[]) {
+    return indexedDb.putRecentFeed(key, events).catch(() => {})
   }
 
   cacheLiveStreamEvents(events: NEvent[]) {
@@ -724,9 +855,7 @@ class ClientService extends EventTarget {
     this.liveStreamCacheTime = Date.now()
   }
 
-  getCachedLiveStreamEvents(
-    maxAgeMs = this.LIVE_STREAM_CACHE_DURATION
-  ): NEvent[] {
+  getCachedLiveStreamEvents(maxAgeMs = this.LIVE_STREAM_CACHE_DURATION): NEvent[] {
     if (!this.liveStreamCacheMap.size) return []
     if (Date.now() - this.liveStreamCacheTime > maxAgeMs) return []
 
@@ -759,7 +888,11 @@ class ClientService extends EventTarget {
     }
 
     const targetRelays = Array.from(
-      new Set((relays && relays.length > 0 ? relays : LIVE_STREAM_RELAYS).map((relay) => normalizeUrl(relay)).filter((relay): relay is string => relay.length > 0))
+      new Set(
+        (relays && relays.length > 0 ? relays : LIVE_STREAM_RELAYS)
+          .map((relay) => normalizeUrl(relay))
+          .filter((relay): relay is string => relay.length > 0)
+      )
     )
     this.liveStreamPrefetchPromise = this.querySync(targetRelays, {
       kinds: [30311],
@@ -930,21 +1063,48 @@ class ClientService extends EventTarget {
     }
     if (!relayUrls.length) return
 
-    const events = await this.query(relayUrls, filter)
+    const events = await this.query(relayUrls, filter, undefined, {
+      timeoutMs: NOTE_LOOKUP_TIMEOUT_MS,
+      // One particular note: the first relay that has it settles it.
+      stopAtFirst: !!filter.ids
+    })
     return events.sort((a, b) => b.created_at - a.created_at)[0]
   }
 
+  /** A note is the same wherever it is found, so there is no need to wait for the other relays. */
   private async fetchEventsFromBigRelays(ids: readonly string[]) {
-    const events = await this.query(BIG_RELAY_URLS, {
-      ids: Array.from(new Set(ids)),
-      limit: ids.length
+    const missing = new Set(ids)
+    const found = new Map<string, NEvent>()
+    await new Promise<void>((resolve) => {
+      let sub: { close: () => void } | null = null
+      let done = false
+      const finish = () => {
+        if (done) return
+        done = true
+        clearTimeout(timeout)
+        sub?.close()
+        resolve()
+      }
+      const timeout = setTimeout(finish, NOTE_LOOKUP_TIMEOUT_MS)
+      sub = this.subscribe(
+        BIG_RELAY_URLS,
+        { ids: Array.from(missing), limit: missing.size },
+        {
+          onevent: (event) => {
+            found.set(event.id, event)
+            missing.delete(event.id)
+            if (!missing.size) finish()
+          },
+          oneose: (eosed) => {
+            if (eosed) finish()
+          },
+          onAllClose: finish
+        }
+      )
+      if (done) sub.close()
     })
-    const eventsMap = new Map<string, NEvent>()
-    for (const event of events) {
-      eventsMap.set(event.id, event)
-    }
 
-    return ids.map((id) => eventsMap.get(id))
+    return ids.map((id) => found.get(id))
   }
 
   /** =========== Following favorite relays =========== */
@@ -1056,10 +1216,7 @@ class ClientService extends EventTarget {
   private async addUsernameToIndex(profileEvent: NEvent) {
     try {
       const profileObj = JSON.parse(profileEvent.content)
-      const text = [
-        profileObj.display_name?.trim() ?? '',
-        profileObj.name?.trim() ?? ''
-      ].join(' ')
+      const text = [profileObj.display_name?.trim() ?? '', profileObj.name?.trim() ?? ''].join(' ')
       if (!text) return
 
       await this.userIndex.addAsync(profileEvent.pubkey, text)
@@ -1141,6 +1298,7 @@ class ClientService extends EventTarget {
   }
 
   async updateProfileEventCache(event: NEvent) {
+    this.showProfile(event)
     await this.updateReplaceableEventFromBigRelaysCache(event)
   }
 
@@ -1181,11 +1339,18 @@ class ClientService extends EventTarget {
   ) {
     const relayScoreMap = new Map<string, number>()
 
-    const addRelayUrls = (relayUrls: readonly string[], baseScore: number, limit = relayUrls.length) => {
+    const addRelayUrls = (
+      relayUrls: readonly string[],
+      baseScore: number,
+      limit = relayUrls.length
+    ) => {
       this.normalizeRelayUrls(relayUrls)
         .slice(0, limit)
         .forEach((relayUrl, index) => {
-          relayScoreMap.set(relayUrl, (relayScoreMap.get(relayUrl) ?? 0) + Math.max(1, baseScore - index))
+          relayScoreMap.set(
+            relayUrl,
+            (relayScoreMap.get(relayUrl) ?? 0) + Math.max(1, baseScore - index)
+          )
         })
     }
 
@@ -1206,7 +1371,12 @@ class ClientService extends EventTarget {
 
   private async fetchRelayListLookupResults(
     pubkeys: string[],
-    { refresh = false, relayHintsByPubkey }: TRelayListLookupOptions = {}
+    {
+      refresh = false,
+      cachedOnly = false,
+      relayHintsByPubkey,
+      relayListOnly = false
+    }: TRelayListLookupOptions = {}
   ) {
     const uniquePubkeys = Array.from(
       new Set(pubkeys.filter((pubkey) => !!pubkey && isValidPubkey(pubkey)))
@@ -1225,7 +1395,10 @@ class ClientService extends EventTarget {
       }
     }
 
-    const storedRelayListEvents = await indexedDb.getManyReplaceableEvents(uniquePubkeys, kinds.RelayList)
+    const storedRelayListEvents = await indexedDb.getManyReplaceableEvents(
+      uniquePubkeys,
+      kinds.RelayList
+    )
     storedRelayListEvents.forEach((event) => {
       if (event) {
         relayListEventMap.set(event.pubkey, event)
@@ -1245,19 +1418,30 @@ class ClientService extends EventTarget {
       })
     }
 
-    const pubkeysToRefresh = refresh
-      ? uniquePubkeys
-      : uniquePubkeys.filter((pubkey) => !relayListEventMap.has(pubkey))
+    const now = Date.now()
+    const pubkeysToRefresh = cachedOnly
+      ? []
+      : refresh
+        ? uniquePubkeys
+        : uniquePubkeys.filter(
+            (pubkey) =>
+              !relayListEventMap.has(pubkey) &&
+              now - (this.relayListMissAt.get(pubkey) ?? 0) > OUTBOX_MISS_TTL_MS
+          )
+    const fetchedEvents: NEvent[] = []
 
     if (pubkeysToRefresh.length > 0) {
-      const discoveryRelayUrls = this.buildOutboxDiscoveryRelayUrls(pubkeysToRefresh, relayHintsByPubkey)
+      const discoveryRelayUrls = this.buildOutboxDiscoveryRelayUrls(
+        pubkeysToRefresh,
+        relayHintsByPubkey
+      )
 
       if (discoveryRelayUrls.length > 0) {
         const events = await this.query(
           discoveryRelayUrls,
           {
             authors: pubkeysToRefresh,
-            kinds: [kinds.RelayList, kinds.Contacts]
+            kinds: relayListOnly ? [kinds.RelayList] : [kinds.RelayList, kinds.Contacts]
           },
           undefined,
           {
@@ -1266,6 +1450,7 @@ class ClientService extends EventTarget {
           }
         ).catch(() => [])
 
+        fetchedEvents.push(...events)
         events.forEach((event) => {
           if (event.kind === kinds.RelayList) {
             upsertLatestEvent(relayListEventMap, event)
@@ -1279,10 +1464,21 @@ class ClientService extends EventTarget {
       }
     }
 
+    // Only trust "they have none" when relays answered at all and were asked about both kinds.
+    if (fetchedEvents.length > 0 && !relayListOnly) {
+      pubkeysToRefresh.forEach((pubkey) => {
+        if (!relayListEventMap.has(pubkey)) this.relayListMissAt.set(pubkey, now)
+      })
+    }
+
+    // Only what just arrived needs saving; the rest came from this database.
+    const fetchedIds = new Set(fetchedEvents.map((event) => event.id))
     await Promise.allSettled([
-      ...Array.from(relayListEventMap.values()).map((event) => indexedDb.putReplaceableEvent(event)),
+      ...Array.from(relayListEventMap.values())
+        .filter((event) => fetchedIds.has(event.id))
+        .map((event) => indexedDb.putReplaceableEvent(event)),
       ...Array.from(contactEventMap.entries())
-        .filter(([pubkey]) => !relayListEventMap.has(pubkey))
+        .filter(([pubkey, event]) => !relayListEventMap.has(pubkey) && fetchedIds.has(event.id))
         .map(([, event]) => indexedDb.putReplaceableEvent(event))
     ])
 
@@ -1318,7 +1514,8 @@ class ClientService extends EventTarget {
     {
       authorRelayLimit = OUTBOX_AUTHOR_RELAY_LIMIT,
       maxRelayCount = OUTBOX_DISCOVERY_RELAY_LIMIT,
-      relayHintsByPubkey
+      relayHintsByPubkey,
+      cachedOnly
     }: TAuthorRelayResolutionOptions = {}
   ) {
     const uniquePubkeys = Array.from(
@@ -1328,14 +1525,24 @@ class ClientService extends EventTarget {
       return BIG_RELAY_URLS
     }
 
-    const relayLists = await this.ensureAuthorRelayLists(uniquePubkeys, { relayHintsByPubkey })
+    const relayLists = await this.ensureAuthorRelayLists(uniquePubkeys, {
+      relayHintsByPubkey,
+      cachedOnly
+    })
     const relayScoreMap = new Map<string, number>()
 
-    const addRelayUrls = (relayUrls: readonly string[], baseScore: number, limit = relayUrls.length) => {
+    const addRelayUrls = (
+      relayUrls: readonly string[],
+      baseScore: number,
+      limit = relayUrls.length
+    ) => {
       this.normalizeRelayUrls(relayUrls)
         .slice(0, limit)
         .forEach((relayUrl, index) => {
-          relayScoreMap.set(relayUrl, (relayScoreMap.get(relayUrl) ?? 0) + Math.max(1, baseScore - index))
+          relayScoreMap.set(
+            relayUrl,
+            (relayScoreMap.get(relayUrl) ?? 0) + Math.max(1, baseScore - index)
+          )
         })
     }
 
@@ -1357,6 +1564,7 @@ class ClientService extends EventTarget {
     {
       authorRelayLimit = OUTBOX_AUTHOR_RELAY_LIMIT,
       relayHintsByPubkey,
+      cachedOnly,
       filter = {}
     }: TAuthorRelayResolutionOptions & { filter?: Omit<Filter, 'authors'> } = {}
   ): Promise<TFeedSubRequest[]> {
@@ -1371,12 +1579,16 @@ class ClientService extends EventTarget {
       const urls = await this.resolveAuthorOutboxRelayUrls(uniquePubkeys, {
         authorRelayLimit: 2,
         maxRelayCount: OUTBOX_SAFARI_RELAY_LIMIT,
-        relayHintsByPubkey
+        relayHintsByPubkey,
+        cachedOnly
       })
       return [{ urls, filter: { ...filter, authors: uniquePubkeys } }]
     }
 
-    const relayLists = await this.ensureAuthorRelayLists(uniquePubkeys, { relayHintsByPubkey })
+    const relayLists = await this.ensureAuthorRelayLists(uniquePubkeys, {
+      relayHintsByPubkey,
+      cachedOnly
+    })
     const group: Record<string, Set<string>> = {}
     relayLists.forEach((relayList, index) => {
       relayList.write.slice(0, authorRelayLimit).forEach((relayUrl) => {
@@ -1387,28 +1599,9 @@ class ClientService extends EventTarget {
       })
     })
 
-    const relayCount = Object.keys(group).length
-    const coveredCount = new Map<string, number>()
-    Object.entries(group)
-      .sort(([, a], [, b]) => b.size - a.size)
-      .forEach(([relayUrl, authors]) => {
-        if (
-          relayCount > 10 &&
-          authors.size < 10 &&
-          Array.from(authors).every((pubkey) => (coveredCount.get(pubkey) ?? 0) >= 2)
-        ) {
-          delete group[relayUrl]
-          return
-        }
-
-        authors.forEach((pubkey) => {
-          coveredCount.set(pubkey, (coveredCount.get(pubkey) ?? 0) + 1)
-        })
-      })
-
-    return Object.entries(group).map(([relayUrl, authors]) => ({
+    return pickOutboxRelays(group, OUTBOX_MAIN_RELAY_LIMIT).map(([relayUrl, authors]) => ({
       urls: [relayUrl],
-      filter: { ...filter, authors: Array.from(authors) }
+      filter: { ...filter, authors }
     }))
   }
 
@@ -1452,7 +1645,10 @@ class ClientService extends EventTarget {
   async refreshInboxRelayListEvent(pubkey: string): Promise<NEvent | null> {
     await this.forceUpdateInboxRelayListEvent(pubkey)
 
-    const refreshedRelayEvent = await indexedDb.getReplaceableEvent(pubkey, ExtendedKind.INBOX_RELAYS)
+    const refreshedRelayEvent = await indexedDb.getReplaceableEvent(
+      pubkey,
+      ExtendedKind.INBOX_RELAYS
+    )
     if (refreshedRelayEvent) {
       await this.updateInboxRelayListCache(refreshedRelayEvent)
       return refreshedRelayEvent
@@ -1515,6 +1711,8 @@ class ClientService extends EventTarget {
 
   /** =========== Replaceable event from big relays dataloader =========== */
 
+  private profileArrivals = new ProfileArrivals()
+
   private replaceableEventFromBigRelaysDataloader = new DataLoader<
     { pubkey: string; kind: number },
     NEvent | null,
@@ -1542,14 +1740,17 @@ class ClientService extends EventTarget {
     // Tiered relay fetching: read relays → favorites → big relays
     await Promise.allSettled(
       Array.from(groups.entries()).map(async ([kind, pubkeys]) => {
+        if (kind === kinds.Metadata) {
+          const profiles = await this.fetchProfilesFromRelays(pubkeys, [
+            ...tier1,
+            ...tier2,
+            ...tier3
+          ])
+          profiles.forEach((event) => eventsMap.set(`${event.pubkey}:${kind}`, event))
+          return
+        }
+
         let remainingPubkeys = [...pubkeys]
-        const metadataQueryOptions =
-          kind === kinds.Metadata
-            ? {
-                timeoutMs: METADATA_QUERY_TIMEOUT_MS,
-                eoseThreshold: METADATA_QUERY_EOSE_THRESHOLD
-              }
-            : undefined
 
         // Helper to process events from a tier
         const processEvents = (events: NEvent[]) => {
@@ -1570,7 +1771,7 @@ class ClientService extends EventTarget {
           const tier1Events = await this.query(tier1, {
             authors: remainingPubkeys,
             kinds: [kind]
-          }, undefined, metadataQueryOptions)
+          })
           const foundInTier1 = processEvents(tier1Events)
           remainingPubkeys = remainingPubkeys.filter((p) => !foundInTier1.has(p))
         }
@@ -1580,7 +1781,7 @@ class ClientService extends EventTarget {
           const tier2Events = await this.query(tier2, {
             authors: remainingPubkeys,
             kinds: [kind]
-          }, undefined, metadataQueryOptions)
+          })
           const foundInTier2 = processEvents(tier2Events)
           remainingPubkeys = remainingPubkeys.filter((p) => !foundInTier2.has(p))
         }
@@ -1590,7 +1791,7 @@ class ClientService extends EventTarget {
           const tier3Events = await this.query(tier3, {
             authors: remainingPubkeys,
             kinds: [kind]
-          }, undefined, metadataQueryOptions)
+          })
           processEvents(tier3Events)
         }
       })
@@ -1602,11 +1803,58 @@ class ClientService extends EventTarget {
       if (event) {
         indexedDb.putReplaceableEvent(event)
         return event
+      } else if (kind === kinds.Metadata) {
+        // More often a busy relay than a person without a name, so this is not remembered.
+        this.retryProfileLater(pubkey)
+        return null
       } else {
         indexedDb.putNullReplaceableEvent(pubkey, kind)
         return null
       }
     })
+  }
+
+  /** Asks every likely relay together. Names appear as they arrive; the newest version wins. */
+  private async fetchProfilesFromRelays(pubkeys: string[], relays: string[]) {
+    const wanted = new Set(pubkeys)
+    const found = new Map<string, NEvent>()
+    await this.query(
+      this.normalizeRelayUrls([...relays, ...DEFAULT_READ_RELAY_URLS]),
+      { authors: pubkeys, kinds: [kinds.Metadata] },
+      (event) => {
+        if (!wanted.has(event.pubkey) || !isNewerProfile(event, found.get(event.pubkey))) return
+        found.set(event.pubkey, event)
+        this.showProfile(event)
+      },
+      { timeoutMs: METADATA_QUERY_TIMEOUT_MS }
+    )
+    return found
+  }
+
+  private showProfile(event: NEvent) {
+    const coordinate = getReplaceableCoordinate(kinds.Metadata, event.pubkey)
+    if (!isNewerProfile(event, this.replaceableEventCacheMap.get(coordinate))) return
+    this.replaceableEventCacheMap.set(coordinate, event)
+    this.profileArrivals.announce(event)
+  }
+
+  private profileRetries = new Map<string, number>()
+
+  private retryProfileLater(pubkey: string) {
+    const attempt = this.profileRetries.get(pubkey) ?? 0
+    const delay = PROFILE_RETRY_DELAYS_MS[attempt]
+    if (delay === undefined) return
+    this.profileRetries.set(pubkey, attempt + 1)
+    setTimeout(() => {
+      const key = { pubkey, kind: kinds.Metadata }
+      this.replaceableEventFromBigRelaysDataloader.clear(key)
+      void this.replaceableEventFromBigRelaysDataloader.load(key).catch(() => {})
+    }, delay)
+  }
+
+  /** Calls back when this person's profile arrives or changes. */
+  onProfile(pubkey: string, listener: (profile: TProfile) => void) {
+    return this.profileArrivals.subscribe(pubkey, (event) => listener(getProfileFromEvent(event)))
   }
 
   private async fetchReplaceableEventsFromBigRelays(pubkeys: string[], kind: number) {
@@ -1700,24 +1948,26 @@ class ClientService extends EventTarget {
       })
     )
 
-    return Promise.all(params.map(async ({ pubkey, kind, d }) => {
-      const key = `${kind}:${pubkey}:${d ?? ''}`
-      const event = eventMap.get(key)
-      if (kind === kinds.Pinlist) return event ?? null
+    return Promise.all(
+      params.map(async ({ pubkey, kind, d }) => {
+        const key = `${kind}:${pubkey}:${d ?? ''}`
+        const event = eventMap.get(key)
+        if (kind === kinds.Pinlist) return event ?? null
 
-      if (event) {
-        await indexedDb.putReplaceableEvent(event)
-        return event
-      }
+        if (event) {
+          await indexedDb.putReplaceableEvent(event)
+          return event
+        }
 
-      const storedEvent = await indexedDb.getReplaceableEvent(pubkey, kind, d)
-      if (storedEvent) {
-        return storedEvent
-      }
+        const storedEvent = await indexedDb.getReplaceableEvent(pubkey, kind, d)
+        if (storedEvent) {
+          return storedEvent
+        }
 
-      await indexedDb.putNullReplaceableEvent(pubkey, kind, d)
-      return null
-    }))
+        await indexedDb.putNullReplaceableEvent(pubkey, kind, d)
+        return null
+      })
+    )
   }
 
   private async fetchReplaceableEvent(
@@ -1749,6 +1999,25 @@ class ClientService extends EventTarget {
 
   /** =========== Replaceable event =========== */
 
+  /** The newest copy of one of the reader's own lists, for changing and publishing again. */
+  async findOwnList(pubkey: string, kind: number, known: NEvent | null = null) {
+    const stored = (await indexedDb.getReplaceableEvent(pubkey, kind)) ?? null
+    const own = [stored, known].filter((event): event is NEvent => event?.pubkey === pubkey)
+    const newestKnown = own.sort((a, b) => compareEvents(b, a))[0] ?? null
+    const relayList = await this.fetchRelayList(pubkey).catch(() => null)
+
+    const result = await findNewestList(
+      this.pool,
+      (relayList?.write.slice(0, 8) ?? []).concat(BIG_RELAY_URLS),
+      { authors: [pubkey], kinds: [kind], limit: 5 },
+      newestKnown
+    )
+    if (result.event && result.event.id !== stored?.id) {
+      await indexedDb.putReplaceableEvent(result.event)
+    }
+    return result
+  }
+
   async fetchFollowListEvent(pubkey: string, options?: { refresh?: boolean }) {
     return await this.fetchReplaceableEvent(pubkey, kinds.Contacts, undefined, options)
   }
@@ -1756,6 +2025,33 @@ class ClientService extends EventTarget {
   async fetchFollowings(pubkey: string) {
     const followListEvent = await this.fetchFollowListEvent(pubkey)
     return followListEvent ? getPubkeysFromPTags(followListEvent.tags) : []
+  }
+
+  /**
+   * Who somebody follows, as soon as any relay knows. Good enough to start reading with, and never
+   * saved: following and unfollowing always work from the complete lookup above.
+   */
+  async fetchFollowingsQuickly(pubkey: string) {
+    const stored = await indexedDb.getReplaceableEvent(pubkey, kinds.Contacts)
+    if (stored) return getPubkeysFromPTags(stored.tags)
+
+    return new Promise<string[]>((resolve) => {
+      let latest: NEvent | undefined
+      let settle: ReturnType<typeof setTimeout> | undefined
+      const finish = () => {
+        clearTimeout(settle)
+        resolve(latest ? getPubkeysFromPTags(latest.tags) : [])
+      }
+      void this.query(
+        BIG_RELAY_URLS,
+        { authors: [pubkey], kinds: [kinds.Contacts], limit: 1 },
+        (event) => {
+          if (!latest || latest.created_at < event.created_at) latest = event
+          settle ??= setTimeout(finish, FOLLOWINGS_SETTLE_MS)
+        },
+        { timeoutMs: 4000 }
+      ).then(finish, finish)
+    })
   }
 
   async updateFollowListCache(evt: NEvent) {
@@ -1825,9 +2121,30 @@ class ClientService extends EventTarget {
 
   // ================= Utils =================
 
-  async generateSubRequestsForPubkeys(pubkeys: string[], _myPubkey?: string | null) {
-    return this.buildAuthorOutboxSubRequests(pubkeys)
+  async generateSubRequestsForPubkeys(
+    pubkeys: string[],
+    _myPubkey?: string | null,
+    options: { cachedOnly?: boolean } = {}
+  ) {
+    return this.buildAuthorOutboxSubRequests(pubkeys, options)
   }
+
+  /** People whose own relays we have not learned yet. */
+  async countUnknownRelayLists(pubkeys: string[]) {
+    const stored = await indexedDb.getManyReplaceableEvents(pubkeys, kinds.RelayList)
+    return stored.filter((event) => !event).length
+  }
+}
+
+/** Resolves once the browser has nothing better to do, `delayMs` after the page opened. */
+function whenIdle(delayMs: number) {
+  return new Promise<void>((resolve) => {
+    if (typeof window === 'undefined' || !window.requestIdleCallback) {
+      resolve()
+      return
+    }
+    setTimeout(() => window.requestIdleCallback(() => resolve(), { timeout: 5000 }), delayMs)
+  })
 }
 
 function getNowMs() {

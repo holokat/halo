@@ -1,12 +1,9 @@
 import { useSecondaryPage } from '@/PageManager'
-import ContentPreview from '@/components/ContentPreview'
 import Note from '@/components/Note'
-import NoteInteractions from '@/components/NoteInteractions'
-import NoteStats from '@/components/NoteStats'
+import { NoteCardLoadingSkeleton } from '@/components/NoteCard'
+import MainNoteCard from '@/components/NoteCard/MainNoteCard'
 import SpamMarkedNotice from '@/components/SpamMarkedNotice'
 import UserAvatar from '@/components/UserAvatar'
-import { Card } from '@/components/ui/card'
-import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
 import RelayFetchState from '@/components/RelayFetchState'
 import { ExtendedKind } from '@/constants'
@@ -16,9 +13,7 @@ import { getParentBech32Id, getParentETag, getRootBech32Id } from '@/lib/event'
 import { toNote, toNoteList } from '@/lib/link'
 import { isSpamMarkedPubkey } from '@/lib/spam-filter'
 import { tagNameEquals } from '@/lib/tag'
-import { cn } from '@/lib/utils'
 import { useSpamFilter } from '@/providers/SpamFilterProvider'
-import { IconDotGrid1x3Horizontal as Ellipsis } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconDotGrid1x3Horizontal'
 import { Event } from 'nostr-tools'
 import { forwardRef, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -40,42 +35,22 @@ const NotePage = forwardRef(({ id, index }: { id?: string; index?: number }, ref
   if (!event && isFetching) {
     if (isSlowLoading) {
       return (
-        <SecondaryPageLayout ref={ref} index={index} title={t('Note')}>
-          <RelayFetchState mode="slow" relayCount={4} onRetry={refetch} className="h-64" />
+        <SecondaryPageLayout ref={ref} index={index}>
+          <RelayFetchState mode="slow" relayCount={4} onRetry={refetch} />
         </SecondaryPageLayout>
       )
     }
 
     return (
-      <SecondaryPageLayout ref={ref} index={index} title={t('Note')}>
-        <div className="px-4 pt-3">
-          <div className="flex items-center space-x-2">
-            <Skeleton className="w-10 h-10 rounded-full" />
-            <div className={`flex-1 w-0`}>
-              <div className="py-1">
-                <Skeleton className="h-4 w-16" />
-              </div>
-              <div className="py-0.5">
-                <Skeleton className="h-3 w-12" />
-              </div>
-            </div>
-          </div>
-          <div className="pt-2">
-            <div className="my-1">
-              <Skeleton className="w-full h-4 my-1 mt-2" />
-            </div>
-            <div className="my-1">
-              <Skeleton className="w-2/3 h-4 my-1" />
-            </div>
-          </div>
-        </div>
+      <SecondaryPageLayout ref={ref} index={index}>
+        <NoteCardLoadingSkeleton />
       </SecondaryPageLayout>
     )
   }
   if (!event) {
     return (
-      <SecondaryPageLayout ref={ref} index={index} title={t('Note')} displayScrollToTopButton>
-        <RelayFetchState mode="not-found" relayCount={4} onRetry={refetch} className="pb-0" />
+      <SecondaryPageLayout ref={ref} index={index}>
+        <RelayFetchState mode="not-found" relayCount={4} onRetry={refetch} />
         <NotFound bech32Id={id} />
       </SecondaryPageLayout>
     )
@@ -83,49 +58,43 @@ const NotePage = forwardRef(({ id, index }: { id?: string; index?: number }, ref
 
   if (isSpamMarkedPubkey(event.pubkey, markedPubkeys)) {
     return (
-      <SecondaryPageLayout ref={ref} index={index} title={t('Note')} displayScrollToTopButton>
+      <SecondaryPageLayout ref={ref} index={index}>
         <SpamMarkedNotice pubkey={event.pubkey} className="mt-8" />
       </SecondaryPageLayout>
     )
   }
 
   return (
-    <SecondaryPageLayout ref={ref} index={index} title={t('Note')} displayScrollToTopButton>
-      <div className="px-4 pt-3">
-        {rootITag && <ExternalRoot value={rootITag[1]} />}
-        {rootEventId && rootEventId !== parentEventId && (
-          <ParentNote
-            key={`root-note-${event.id}`}
-            isFetching={isFetchingRootEvent}
-            event={rootEvent}
-            eventBech32Id={rootEventId}
-            isConsecutive={isConsecutive(rootEvent, parentEvent)}
-          />
-        )}
-        {parentEventId && (
-          <ParentNote
-            key={`parent-note-${event.id}`}
-            isFetching={isFetchingParentEvent}
-            event={parentEvent}
-            eventBech32Id={parentEventId}
-          />
-        )}
-        <div className="group">
-          <Note
-            key={`note-${event.id}`}
-            event={event}
-            className="select-text"
-            hideParentNotePreview
-            originalNoteId={id}
-            showFull
-            filterMutedNotes={false}
-            hideClientTag
-          />
-          <NoteStats className="mt-3" event={event} fetchIfNotExisting displayTopLikes />
-        </div>
-      </div>
-      <Separator className="mt-4" />
-      <NoteInteractions key={`note-interactions-${event.id}`} pageIndex={index} event={event} />
+    <SecondaryPageLayout ref={ref} index={index}>
+      <h1 className="sr-only">{t('Note')}</h1>
+      <MainNoteCard
+        key={event.id}
+        event={event}
+        originalNoteId={id}
+        page
+        pageIndex={index}
+        filterMutedNotes={false}
+        before={
+          <>
+            {rootITag && <ExternalRoot value={rootITag[1]} />}
+            {rootEventId && rootEventId !== parentEventId && (
+              <ParentNote
+                isFetching={isFetchingRootEvent}
+                event={rootEvent}
+                eventBech32Id={rootEventId}
+                gap={!isConsecutive(rootEvent, parentEvent)}
+              />
+            )}
+            {parentEventId && (
+              <ParentNote
+                isFetching={isFetchingParentEvent}
+                event={parentEvent}
+                eventBech32Id={parentEventId}
+              />
+            )}
+          </>
+        }
+      />
     </SecondaryPageLayout>
   )
 })
@@ -136,65 +105,72 @@ function ExternalRoot({ value }: { value: string }) {
   const { push } = useSecondaryPage()
 
   return (
-    <div>
-      <Card
-        className="flex space-x-1 px-1.5 py-1 items-center clickable text-sm text-muted-foreground hover:text-foreground"
-        onClick={() => push(toNoteList({ externalContentId: value }))}
-      >
-        <div className="truncate">{value}</div>
-      </Card>
-      <div className="ml-5 w-px h-2 bg-border" />
-    </div>
+    <button
+      type="button"
+      className="qn-to mb-6 max-w-full truncate hover:text-foreground"
+      onClick={() => push(toNoteList({ externalContentId: value }))}
+    >
+      {value}
+    </button>
   )
 }
 
+/** The note being answered, above the answer and a little quieter than it. */
 function ParentNote({
   event,
   eventBech32Id,
   isFetching,
-  isConsecutive = true
+  gap = false
 }: {
   event?: Event
   eventBech32Id: string
   isFetching: boolean
-  isConsecutive?: boolean
+  gap?: boolean
 }) {
+  const { t } = useTranslation()
+  const { markedPubkeys } = useSpamFilter()
   const { push } = useSecondaryPage()
 
-  if (isFetching) {
+  if (isFetching) return <Skeleton className="mb-8 h-6 w-2/3" />
+  if (!event || isSpamMarkedPubkey(event.pubkey, markedPubkeys)) {
     return (
-      <div>
-        <div className="flex space-x-1 px-[0.4375rem] py-1 items-center rounded-full border clickable text-sm text-muted-foreground">
-          <Skeleton className="shrink w-4 h-4 rounded-full" />
-          <div className="py-1 flex-1">
-            <Skeleton className="h-3" />
-          </div>
-        </div>
-        <div className="ml-5 w-px h-3 bg-border" />
-      </div>
+      <button
+        type="button"
+        className="qn-to mb-8 hover:text-foreground"
+        onClick={() => push(toNote(event ?? eventBech32Id))}
+      >
+        {event
+          ? t('Replying to a note you marked as spam', {
+              defaultValue: 'Replying to a note you marked as spam'
+            })
+          : t('Replying to a note that can’t be found', {
+              defaultValue: 'Replying to a note that can’t be found'
+            })}
+      </button>
     )
   }
 
   return (
-    <div>
+    <>
       <div
-        className={cn(
-          'flex space-x-1 px-[0.4375rem] py-1 items-center rounded-full border clickable text-sm text-muted-foreground',
-          event && 'hover:text-foreground'
-        )}
-        onClick={() => {
-          push(toNote(event ?? eventBech32Id))
+        className="qn-parent"
+        onClick={(e) => {
+          if ((e.target as HTMLElement).closest('button, a')) return
+          if (!window.getSelection()?.isCollapsed) return
+          push(toNote(event))
         }}
       >
-        {event && <UserAvatar userId={event.pubkey} size="tiny" className="shrink-0" />}
-        <ContentPreview className="truncate" event={event} />
+        <div className="qn-face">
+          <UserAvatar userId={event.pubkey} className="q-face size-[--face]" />
+        </div>
+        <Note event={event} hideParentNotePreview clip />
       </div>
-      {isConsecutive ? (
-        <div className="ml-5 w-px h-3 bg-border" />
-      ) : (
-        <Ellipsis className="ml-3.5 text-muted-foreground/60 size-3" />
+      {gap && (
+        <p className="qn-to mb-8">
+          {t('and later in that conversation', { defaultValue: 'and later in that conversation' })}
+        </p>
       )}
-    </div>
+    </>
   )
 }
 

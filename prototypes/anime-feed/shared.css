@@ -1,0 +1,168 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+  scrollbar-gutter: stable;
+}
+html.locked {
+  overflow: hidden;
+}
+body {
+  margin: 0;
+  -webkit-font-smoothing: antialiased;
+}
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+img {
+  display: block;
+  max-width: 100%;
+}
+a {
+  color: inherit;
+}
+p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+h1,
+h2,
+h3 {
+  margin: 0;
+  text-wrap: balance;
+}
+:focus-visible {
+  outline: 3px solid var(--focus, #1769ff);
+  outline-offset: 3px;
+}
+
+/* A face with its halo. The halo lies flat above the head and opens towards you on hover. */
+.face {
+  position: relative;
+  width: var(--s);
+  height: var(--s);
+  flex: none;
+  perspective: 300px;
+}
+.face .pic {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  transition: transform 0.35s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.face .pic img,
+.face .initial {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.face .initial {
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: calc(var(--s) * 0.42);
+}
+.ring3d {
+  position: absolute;
+  inset: calc(var(--s) * -0.12);
+  transform: translateY(calc(var(--s) * -0.56)) rotateX(67deg);
+  transition: transform 0.55s cubic-bezier(0.2, 1.5, 0.35, 1);
+  pointer-events: none;
+  z-index: 1;
+}
+.halo-svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.h-a,
+.h-b,
+.h-c {
+  transform-origin: 0 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .h-a {
+    animation: spin 26s linear infinite;
+  }
+  .h-b {
+    animation: spin 18s linear infinite reverse;
+  }
+  .h-c {
+    animation: spin 32s linear infinite;
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.face:hover .ring3d,
+.face:focus-visible .ring3d {
+  transform: scale(1.32);
+}
+.face:hover .pic {
+  transform: scale(0.94);
+}
+
+.switcher {
+  position: fixed;
+  z-index: 60;
+  left: 50%;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  translate: -50% 0;
+  display: flex;
+  gap: 2px;
+  padding: 5px;
+  border-radius: 999px;
+  background: #14151c;
+  color: #fff;
+  font:
+    600 14px/1 system-ui,
+    sans-serif;
+  box-shadow: 0 8px 30px rgb(0 0 0 / 0.28);
+  white-space: nowrap;
+}
+.switcher a,
+.switcher button {
+  padding: 13px 15px;
+  border-radius: 999px;
+  text-decoration: none;
+}
+.switcher a:hover,
+.switcher button:hover {
+  background: #2c2e3a;
+}
+.switcher a[aria-current] {
+  background: #fff;
+  color: #14151c;
+}
+.locked .switcher {
+  visibility: hidden;
+}
+@media (max-width: 520px) {
+  .switcher a,
+  .switcher button {
+    padding: 13px 10px;
+    font-size: 13px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

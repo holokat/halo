@@ -1,7 +1,5 @@
-import { Button } from '@/components/ui/button'
 import { useMuteList } from '@/providers/MuteListProvider'
 import { useNostr } from '@/providers/NostrProvider'
-import { IconLoadingCircle as Loader } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconLoadingCircle'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -47,31 +45,16 @@ export default function MuteButton({ pubkey }: { pubkey: string }) {
     })
   }
 
-  if (isMuted) {
-    return (
-      <Button
-        className="w-20 min-w-20 rounded-full"
-        variant="secondary"
-        onClick={handleUnmute}
-        disabled={updating || changing}
-        aria-label={t('Unmute')}
-        aria-pressed="true"
-      >
-        {updating ? <Loader className="animate-spin" aria-hidden="true" /> : t('Unmute')}
-      </Button>
-    )
-  }
-
   return (
-    <Button
-      variant="destructive"
-      className="w-20 min-w-20 rounded-full"
-      onClick={handleMute}
+    <button
+      type="button"
+      className="q-act"
+      data-on={isMuted}
+      onClick={isMuted ? handleUnmute : handleMute}
       disabled={updating || changing}
-      aria-label={t('Mute')}
-      aria-pressed="false"
+      aria-pressed={isMuted}
     >
-      {updating ? <Loader className="animate-spin" aria-hidden="true" /> : t('Mute')}
-    </Button>
+      {isMuted ? t('Unmute') : t('Mute')}
+    </button>
   )
 }

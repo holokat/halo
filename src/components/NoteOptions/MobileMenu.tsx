@@ -1,6 +1,7 @@
 import { Button } from '@/components/ui/button'
 import { Drawer, DrawerContent, DrawerOverlay } from '@/components/ui/drawer'
 import { IconArrowLeft as ArrowLeft } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconArrowLeft'
+import { useTranslation } from 'react-i18next'
 import { MenuAction, SubMenuAction } from './useMenuActions'
 
 interface MobileMenuProps {
@@ -26,24 +27,23 @@ export function MobileMenu({
   closeDrawer,
   goBackToMainMenu
 }: MobileMenuProps) {
+  const { t } = useTranslation()
   return (
     <>
       {trigger}
       <Drawer open={isDrawerOpen} onOpenChange={setIsDrawerOpen}>
         <DrawerOverlay onClick={closeDrawer} />
-        <DrawerContent hideOverlay className="max-h-[80vh]">
+        <DrawerContent label={t('More')} hideOverlay className="max-h-[80vh]">
           <div className="overflow-y-auto overscroll-contain py-2" style={{ touchAction: 'pan-y' }}>
             {!showSubMenu ? (
               menuActions.map((action, index) => {
-                const Icon = action.icon
                 return (
                   <Button
                     key={index}
                     onClick={action.onClick}
-                    className={`w-full p-6 justify-start text-lg gap-4 [&_svg]:size-5 ${action.className || ''}`}
+                    className={`w-full h-12 px-6 justify-start text-[17px] font-normal text-foreground ${action.className || ''}`}
                     variant="ghost"
                   >
-                    <Icon />
                     {action.label}
                   </Button>
                 )
@@ -52,18 +52,17 @@ export function MobileMenu({
               <>
                 <Button
                   onClick={goBackToMainMenu}
-                  className="w-full p-6 justify-start text-lg gap-4 [&_svg]:size-5 mb-2"
+                  className="w-full h-12 px-6 justify-start text-[17px] font-normal text-foreground mb-2"
                   variant="ghost"
                 >
                   <ArrowLeft />
                   {subMenuTitle}
                 </Button>
-                <div className="border-t border-border mb-2" />
                 {activeSubMenu.map((subAction, index) => (
                   <Button
                     key={index}
                     onClick={subAction.onClick}
-                    className={`w-full p-6 justify-start text-lg gap-4 ${subAction.className || ''}`}
+                    className={`w-full h-12 px-6 justify-start text-[17px] font-normal text-foreground ${subAction.className || ''}`}
                     variant="ghost"
                   >
                     {subAction.label}

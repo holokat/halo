@@ -7,12 +7,7 @@ export default function UnknownNote({ event, className }: { event: Event; classN
   const { t } = useTranslation()
 
   return (
-    <div
-      className={cn(
-        'flex flex-col gap-2 items-center text-muted-foreground font-medium my-4',
-        className
-      )}
-    >
+    <div className={cn('my-3 grid justify-items-start gap-3 text-muted-foreground', className)}>
       <div>{t('Cannot handle event of kind k', { k: event.kind })}</div>
       <ClientSelect event={event} />
     </div>

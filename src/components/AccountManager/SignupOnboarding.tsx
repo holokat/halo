@@ -1,12 +1,6 @@
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { persistStoredFeedInfo, upsertStoredCustomFeed } from '@/lib/feed-sync'
-import { IconCheckmark1 as Check } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconCheckmark1'
-import { IconSquareBehindSquare1 as Copy } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconSquareBehindSquare1'
-import { IconArrowInbox as Download } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconArrowInbox'
-import { IconEyeOpen as Eye } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconEyeOpen'
-import { IconEyeSlash as EyeOff } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconEyeSlash'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import SignupProfile, { createSignupKeys, TSignupProfileResult, TSignupKeys } from './SignupProfile'
@@ -53,7 +47,7 @@ export default function SignupOnboarding({
   return <KeysDisplay keys={generatedKeys} profile={profileData} onComplete={onComplete} />
 }
 
-function KeysDisplay({
+export function KeysDisplay({
   keys,
   profile,
   onComplete
@@ -95,6 +89,7 @@ ${keys.nsec}
 
 ⚠️ IMPORTANT: Keep your private key (nsec) safe and NEVER share it with anyone!
 Your private key is the only way to access your account. If you lose it, you lose access forever.
+To log in again, add it to a Nostr browser extension or signer app. Never paste it into a website.
 `
     const blob = new Blob([content], { type: 'text/plain;charset=utf-8' })
     const url = URL.createObjectURL(blob)
@@ -114,85 +109,45 @@ Your private key is the only way to access your account. If you lose it, you los
   }
 
   return (
-    <div className="flex flex-col gap-6 animate-in fade-in duration-300">
-      <div className="flex flex-col gap-6 text-center">
-        <div className="w-16 h-16 rounded-full bg-green-500/10 flex items-center justify-center mx-auto">
-          <Check className="w-8 h-8 text-green-500" />
+    <div className="animate-in fade-in duration-300">
+      <h2 className="q-title-sm">Save your private key</h2>
+      <p className="qr mt-2">
+        It is the only way back into your account. Nobody can reset it, so keep a copy somewhere
+        safe and never share it. To log in again later, add it to a browser extension or signer app.
+      </p>
+      <div className="mt-8 grid gap-6">
+        <div className="grid gap-2">
+          <Label htmlFor="nsec-input">Private key</Label>
+          <Input
+            id="nsec-input"
+            type={nsecRevealed ? 'text' : 'password'}
+            value={keys.nsec}
+            readOnly
+          />
+          <button
+            type="button"
+            className="q-word justify-self-start"
+            onClick={() => setNsecRevealed(!nsecRevealed)}
+          >
+            {nsecRevealed ? 'Hide it' : 'Show it'}
+          </button>
         </div>
-
-        <div>
-          <h2 className="text-2xl font-semibold mb-2">Your Keys</h2>
-          <p className="text-sm text-muted-foreground max-w-md mx-auto">
-            These are your Nostr keys. Save them somewhere safe - you will need them to access your
-            account.
-          </p>
+        <div className="grid gap-2">
+          <Label htmlFor="npub-input">Public key, safe to share</Label>
+          <Input id="npub-input" value={keys.npub} readOnly />
         </div>
-
-        <div className="w-full space-y-4 mt-2 text-left">
-          <div className="grid gap-2">
-            <Label htmlFor="npub-input">Public Identity (npub)</Label>
-            <Input id="npub-input" value={keys.npub} readOnly className="font-mono text-xs" />
-            <p className="text-xs text-muted-foreground">
-              Share this publicly - it is your public identity.
-            </p>
-          </div>
-
-          <div className="grid gap-2">
-            <div className="flex items-center justify-between">
-              <Label htmlFor="nsec-input">Private Key (nsec)</Label>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setNsecRevealed(!nsecRevealed)}
-                className="h-7 px-2"
-              >
-                {nsecRevealed ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </Button>
-            </div>
-            <Input
-              id="nsec-input"
-              type={nsecRevealed ? 'text' : 'password'}
-              value={keys.nsec}
-              readOnly
-              className="font-mono text-xs"
-            />
-            <p className="text-xs text-muted-foreground">
-              NEVER share this - it is your secret key.
-            </p>
-          </div>
-        </div>
-
-        <div className="bg-orange-500/10 border border-orange-500/20 rounded-lg p-4 text-left">
-          <p className="text-sm text-orange-600 dark:text-orange-400 font-medium">
-            ⚠️ Important: Download and save your private key (nsec) now. If you lose it, you will
-            lose access to your account forever.
-          </p>
-        </div>
-
-        <div className="flex gap-2 w-full">
-          <Button variant="secondary" onClick={handleCopy} className="flex-1" size="lg">
-            {copied ? (
-              <>
-                <Check className="h-4 w-4 mr-2" />
-                {t('Copied!')}
-              </>
-            ) : (
-              <>
-                <Copy className="h-4 w-4 mr-2" />
-                {t('Copy')}
-              </>
-            )}
-          </Button>
-          <Button variant="secondary" onClick={handleDownload} className="flex-1" size="lg">
-            <Download className="h-4 w-4 mr-2" />
-            {t('Download')}
-          </Button>
-        </div>
-
+      </div>
+      <div className="q-row mt-8">
+        <button type="button" className="q-act" onClick={handleDownload}>
+          {t('Download')}
+        </button>
+        <button type="button" className="q-word" onClick={handleCopy}>
+          {copied ? t('Copied!') : t('Copy')}
+        </button>
         {hasInteracted && (
-          <Button onClick={onComplete} className="w-full" size="lg">
-            {t('Done')}
-          </Button>
+          <button type="button" className="q-word" onClick={onComplete}>
+            {t("I've saved it", { defaultValue: "I've saved it" })}
+          </button>
         )}
       </div>
     </div>

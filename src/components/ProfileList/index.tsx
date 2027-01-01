@@ -25,7 +25,7 @@ export default function ProfileList({
   useEffect(() => {
     const options = {
       root: null,
-      rootMargin: '10px',
+      rootMargin: '1000px 0px',
       threshold: 1
     }
 
@@ -48,12 +48,11 @@ export default function ProfileList({
   }, [visiblePubkeys, pubkeys])
 
   return (
-    <div className="px-4 pt-2">
+    <div className="q-col max-w-full pt-2">
       {visiblePubkeys.map((pubkey, index) => (
         <FilteredUserItem
           key={`${index}-${pubkey}`}
           pubkey={pubkey}
-          compactFollowButton={compactFollowButton}
           searchQuery={searchQuery}
           activityData={activityMap?.get(pubkey)}
           showLastActivity={showLastActivity}
@@ -108,11 +107,6 @@ function FilteredUserItem({
   }
 
   return (
-    <UserItem
-      pubkey={pubkey}
-      compactFollowButton={compactFollowButton}
-      activityData={activityData}
-      showLastActivity={showLastActivity}
-    />
+    <UserItem pubkey={pubkey} activityData={activityData} showLastActivity={showLastActivity} />
   )
 }

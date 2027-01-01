@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#08090a">
+<link rel="icon" href="data:,"><title>Halo · Cinema</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..500&display=swap">
+<link rel="stylesheet" href="cinema.css">
+</head>
+<body>
+<canvas id="stage" aria-hidden="true"></canvas>
+<header>
+  <button id="home" aria-label="Halo, back to the start">halo</button>
+  <nav aria-label="Feeds">
+    <button data-view="home">Home</button><button data-view="talk">Conversations</button><button data-view="photos">Photos</button><button data-view="saved">Saved</button><button data-view="find">Search</button>
+  </nav>
+  <div class="tools">
+    <button id="wallBtn" aria-label="See everything at once" title="See everything at once (G)"><svg viewBox="0 0 24 24"><path d="M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z"/></svg></button>
+    <button id="writeBtn" aria-label="Write a note" title="Write a note (N)"><svg viewBox="0 0 24 24"><path d="M5 19l1-4L16.200 4.800a1.600 1.600 0 0 1 2.300 0l.7.7a1.600 1.600 0 0 1 0 2.300L9 18z"/></svg></button>
+  </div>
+</header>
+<main>
+  <button id="photo" aria-label="See the whole photo"></button>
+  <section id="card" aria-live="polite"></section>
+  <aside id="replies" aria-label="Replies"></aside>
+</main>
+<footer><ol id="strip" aria-label="Next in your feed"></ol></footer>
+<section id="write" class="over" hidden aria-label="Write a note"></section>
+<section id="find" class="over" hidden aria-label="Search"></section>
+<section id="wall" class="over" hidden aria-label="Everything in this feed"></section>
+<script type="module" src="cinema.js"></script>
+</body>
+</html>

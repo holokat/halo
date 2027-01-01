@@ -1,4 +1,4 @@
-import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import {
   Drawer,
   DrawerContent,
@@ -6,18 +6,12 @@ import {
   DrawerTitle,
   DrawerTrigger
 } from '@/components/ui/drawer'
-import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import GifIcon from '@/components/icons/GifIcon'
-import Tabs from '@/components/Tabs'
 import { cn } from '@/lib/utils'
 import { useNostr } from '@/providers/NostrProvider'
 import { useScreenSize } from '@/providers/ScreenSizeProvider'
 import gifService, { type GifData } from '@/services/gif.service'
 import type { ImageAttachment } from '@/services/post-editor-cache.service'
-import { IconLoadingCircle as Loader2 } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconLoadingCircle'
-import { IconMagnifyingGlass as Search } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconMagnifyingGlass'
-import { IconCrossLarge as X } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconCrossLarge'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -151,85 +145,37 @@ function GifPickerContent({
     }
   }
 
-  const clearSearch = () => {
-    setSearchQuery('')
-    setMode('trending')
-    if (searchTimeoutRef.current) {
-      window.clearTimeout(searchTimeoutRef.current)
-    }
-    void reloadGifs('')
-  }
-
   return (
-    <div className="space-y-3 p-3">
-      <div className="flex items-center justify-between gap-2">
-        <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            placeholder={t('Search GIFs...')}
-            value={searchQuery}
-            onChange={(e) => handleSearch(e.target.value)}
-            className="pl-9 pr-9"
-            autoFocus={!isSmallScreen}
-            disabled={!canInteract}
-          />
-          {searchQuery && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="absolute right-0 top-0 h-full w-9"
-              aria-label={t('Clear')}
-              onClick={clearSearch}
-              disabled={!canInteract}
-            >
-              <X className="h-4 w-4" />
-            </Button>
-          )}
-        </div>
+    <div className="space-y-4 p-5">
+      <div className="flex items-center gap-4">
+        <Input
+          type="search"
+          placeholder={t('Search GIFs...')}
+          value={searchQuery}
+          onChange={(e) => handleSearch(e.target.value)}
+          autoFocus={!isSmallScreen}
+          disabled={!canInteract}
+        />
         {onClose && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            onClick={onClose}
-            className="shrink-0"
-            aria-label={t('Close')}
-            disabled={!canInteract}
-          >
-            <X className="h-4 w-4" />
-          </Button>
+          <button type="button" className="q-w" onClick={onClose} disabled={!canInteract}>
+            {t('Close')}
+          </button>
         )}
       </div>
 
-      <Tabs
-        tabs={[
-          { value: 'trending', label: t('Trending right now') },
-          { value: 'search', label: t('Search results') }
-        ]}
-        value={mode}
-        onTabChange={(tab) => {
-          if (tab === 'trending') {
-            clearSearch()
-          }
-        }}
-        threshold={0}
-      />
-
       {errorMessage && (
-        <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+        <p className="text-destructive" role="alert">
           {errorMessage}
-        </div>
+        </p>
       )}
-
       {selectedGifId && (
-        <div className="rounded-lg border bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
+        <p className="text-muted-foreground" role="status">
           {t('Adding GIF...')} {selectionProgress > 0 ? `${selectionProgress}%` : ''}
-        </div>
+        </p>
       )}
 
       <div
-        className={cn('overflow-y-auto pr-2', isSmallScreen ? 'h-80' : 'h-96')}
+        className={cn('overflow-y-auto pe-2', isSmallScreen ? 'h-80' : 'h-96')}
         style={{
           scrollbarWidth: 'thin',
           scrollbarColor: 'hsl(var(--border)) transparent',
@@ -240,12 +186,9 @@ function GifPickerContent({
         }}
       >
         {isLoading ? (
-          <div
-            className="flex items-center justify-center"
-            style={{ minHeight: isSmallScreen ? '20rem' : '24rem' }}
-          >
-            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-          </div>
+          <p className="text-muted-foreground" role="status">
+            {t('Loading...')}
+          </p>
         ) : gifs.length > 0 ? (
           <div className="space-y-3">
             <div
@@ -255,27 +198,15 @@ function GifPickerContent({
               }}
             >
               {gifs.map((gif, index) => {
-                const isSelected = selectedGifId === gif.id
-
                 return (
                   <button
                     key={`${gif.id}-${index}`}
                     onClick={() => void handleGifClick(gif)}
-                    className="group relative aspect-[1.08] overflow-hidden rounded-xl border border-border bg-muted transition-colors hover:border-primary focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-wait"
+                    className="relative aspect-[1.08] overflow-hidden rounded-md bg-muted transition-opacity hover:opacity-80 disabled:opacity-40"
                     title={gif.alt}
                     disabled={!canInteract}
                   >
                     <KlipyGifTile gif={gif} />
-                    <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/65 to-transparent p-2 text-left">
-                      <div className="truncate text-xs font-semibold text-white">
-                        {gif.title || t('GIF')}
-                      </div>
-                    </div>
-                    {isSelected && (
-                      <div className="absolute inset-0 flex items-center justify-center bg-black/55 text-white">
-                        <Loader2 className="h-6 w-6 animate-spin" />
-                      </div>
-                    )}
                   </button>
                 )
               })}
@@ -283,33 +214,21 @@ function GifPickerContent({
 
             {hasMore && (
               <div className="flex justify-center pb-2 pt-2">
-                <Button
-                  variant="outline"
-                  size="sm"
+                <button
+                  type="button"
+                  className="q-word"
                   onClick={() => void loadMoreGifs()}
                   disabled={isLoadingMore || !canInteract}
-                  className="w-full"
                 >
-                  {isLoadingMore ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      {t('Loading...')}
-                    </>
-                  ) : (
-                    t('Load More')
-                  )}
-                </Button>
+                  {isLoadingMore ? t('Loading...') : t('Load More')}
+                </button>
               </div>
             )}
           </div>
         ) : (
-          <div
-            className="flex flex-col items-center justify-center gap-2 text-center text-sm text-muted-foreground"
-            style={{ minHeight: isSmallScreen ? '20rem' : '24rem' }}
-          >
-            <GifIcon className="h-8 w-8 opacity-60" />
-            <p>{searchQuery ? t('No GIFs found') : t('No recent GIFs')}</p>
-          </div>
+          <p className="text-muted-foreground">
+            {searchQuery ? t('No GIFs found') : t('No recent GIFs')}
+          </p>
         )}
       </div>
     </div>
@@ -364,16 +283,14 @@ export default function GifPicker({ onGifSelect, children }: GifPickerProps) {
       <Drawer open={open} onOpenChange={setOpen}>
         <DrawerTrigger asChild>
           {children || (
-            <Button variant="ghost" size="icon" title={t('Add GIF')}>
-              <GifIcon />
-            </Button>
+            <button type="button" className="q-w">
+              {t('GIF')}
+            </button>
           )}
         </DrawerTrigger>
         <DrawerContent>
           <DrawerTitle className="sr-only">{t('Add GIF')}</DrawerTitle>
-          <DrawerDescription className="sr-only">
-            {t('Search and insert GIFs')}
-          </DrawerDescription>
+          <DrawerDescription className="sr-only">{t('Search and insert GIFs')}</DrawerDescription>
           <GifPickerContent
             onGifClick={handleGifClick}
             isSmallScreen={isSmallScreen}
@@ -388,9 +305,9 @@ export default function GifPicker({ onGifSelect, children }: GifPickerProps) {
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         {children || (
-          <Button variant="ghost" size="icon" title={t('Add GIF')}>
-            <GifIcon />
-          </Button>
+          <button type="button" className="q-w">
+            {t('GIF')}
+          </button>
         )}
       </PopoverTrigger>
       <PopoverContent className="w-[520px] p-0" align="start" side="top">

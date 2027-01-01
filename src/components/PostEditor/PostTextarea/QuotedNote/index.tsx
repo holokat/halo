@@ -8,7 +8,6 @@ import {
   serializeComposerQuote
 } from '@/lib/composer-quotes'
 import { cn } from '@/lib/utils'
-import { IconCrossLarge } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconCrossLarge'
 import { Node, mergeAttributes } from '@tiptap/core'
 import { NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from '@tiptap/react'
 import type { Event } from 'nostr-tools'
@@ -26,10 +25,10 @@ function QuotedNoteView({ node, extension, selected, deleteNode, editor }: NodeV
       className={cn('relative my-3 rounded-xl', selected && 'ring-2 ring-primary/50')}
       aria-label={t('Quoted note', { defaultValue: 'Quoted note' })}
     >
-      <div className="max-h-64 overflow-y-auto rounded-xl [&_header]:pr-8">
+      <div className="max-h-64 overflow-y-auto rounded-xl [&_header]:pe-8">
         <div className="pointer-events-none select-none">
           {event ? (
-            <div className="rounded-xl border border-border/70 bg-muted/20 p-3">
+            <div className="rounded-lg bg-muted p-4">
               <Note size="small" event={event} hideParentNotePreview filterMutedNotes={false} />
             </div>
           ) : (
@@ -39,7 +38,7 @@ function QuotedNoteView({ node, extension, selected, deleteNode, editor }: NodeV
       </div>
       <button
         type="button"
-        className="absolute right-1 top-1 flex size-10 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="q-w absolute end-4 top-2"
         aria-label={t('Remove quote', { defaultValue: 'Remove quote' })}
         onMouseDown={(e) => e.preventDefault()}
         onClick={(e) => {
@@ -48,7 +47,7 @@ function QuotedNoteView({ node, extension, selected, deleteNode, editor }: NodeV
           editor.commands.focus(getComposerFocusPosition(editor.state.doc))
         }}
       >
-        <IconCrossLarge className="size-4" aria-hidden="true" />
+        {t('Remove')}
       </button>
     </NodeViewWrapper>
   )

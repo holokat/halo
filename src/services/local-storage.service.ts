@@ -83,7 +83,7 @@ class LocalStorageService {
   static instance: LocalStorageService
 
   private relaySets: TRelaySet[] = []
-  private themeSetting: TThemeSetting = 'system'
+  private themeSetting: TThemeSetting = 'dark'
   private colorPalette: TColorPalette = 'default'
   private accounts: TAccount[] = []
   private currentAccount: TAccount | null = null
@@ -174,7 +174,7 @@ class LocalStorageService {
     this.themeSetting = readStoredEnum(
       StorageKey.THEME_SETTING,
       ['light', 'dark', 'system'] as const,
-      'system'
+      'dark'
     )
     this.colorPalette = readStoredString(StorageKey.COLOR_PALETTE, 'default') as TColorPalette
     this.accounts = readStoredJson<TAccount[]>(StorageKey.ACCOUNTS, [])

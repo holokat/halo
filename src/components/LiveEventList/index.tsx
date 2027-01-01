@@ -2,7 +2,6 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useSta
 import { Event as NostrEvent } from 'nostr-tools'
 import client from '@/services/client.service'
 import LiveEventCard from '@/components/LiveEventCard'
-import { LiveEventCardSkeleton } from '@/components/LiveEventCard'
 import RelayFetchState from '@/components/RelayFetchState'
 import { getLiveStreamTagValue, isActiveLiveStream, LIVE_STREAM_RELAYS } from '@/lib/live-stream'
 
@@ -188,7 +187,13 @@ const LiveEventList = forwardRef<
       }
       clearInterval(interval)
     }
-  }, [clearLoadingTimeout, clearReconnectTimeout, clearSlowLoadingTimeout, loadLiveEvents, updateEventList])
+  }, [
+    clearLoadingTimeout,
+    clearReconnectTimeout,
+    clearSlowLoadingTimeout,
+    loadLiveEvents,
+    updateEventList
+  ])
 
   useImperativeHandle(ref, () => ({
     refresh: loadLiveEvents
@@ -201,17 +206,10 @@ const LiveEventList = forwardRef<
           mode="slow"
           relayCount={LIVE_STREAM_RELAYS.length}
           onRetry={loadLiveEvents}
-          className="pt-16"
         />
       )
     }
-    return (
-      <div className="p-4 space-y-4">
-        {[...Array(3)].map((_, index) => (
-          <LiveEventCardSkeleton key={index} />
-        ))}
-      </div>
-    )
+    return <RelayFetchState mode="loading" />
   }
 
   if (events.length === 0) {
@@ -220,13 +218,12 @@ const LiveEventList = forwardRef<
         mode="not-found"
         relayCount={LIVE_STREAM_RELAYS.length}
         onRetry={loadLiveEvents}
-        className="py-16"
       />
     )
   }
 
   return (
-    <div className="space-y-4 p-4">
+    <div className="q-col">
       {events.map((event) => {
         const dTag = getLiveStreamTagValue(event, 'd') || ''
         const key = `${event.pubkey}:${dTag}`

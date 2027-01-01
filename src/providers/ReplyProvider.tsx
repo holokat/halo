@@ -1,7 +1,7 @@
 import { getParentATag, getParentETag, getRootATag, getRootETag } from '@/lib/event'
 import { ingestNSpamEvents } from '@/services/nspam.service'
 import { Event } from 'nostr-tools'
-import { createContext, useCallback, useContext, useState } from 'react'
+import { createContext, useCallback, useContext, useMemo, useState } from 'react'
 
 type TReplyContext = {
   repliesMap: Map<string, { events: Event[]; eventIdSet: Set<string> }>
@@ -10,11 +10,23 @@ type TReplyContext = {
 }
 
 const ReplyContext = createContext<TReplyContext | undefined>(undefined)
+const ReplyActionsContext = createContext<
+  Pick<TReplyContext, 'addReplies' | 'removeReplies'> | undefined
+>(undefined)
 
 export const useReply = () => {
   const context = useContext(ReplyContext)
   if (!context) {
     throw new Error('useReply must be used within a ReplyProvider')
+  }
+  return context
+}
+
+/** For parts that only report replies. They are not redrawn each time a reply arrives somewhere. */
+export const useReplyActions = () => {
+  const context = useContext(ReplyActionsContext)
+  if (!context) {
+    throw new Error('useReplyActions must be used within a ReplyProvider')
   }
   return context
 }
@@ -100,15 +112,12 @@ export function ReplyProvider({ children }: { children: React.ReactNode }) {
     })
   }, [])
 
+  const actions = useMemo(() => ({ addReplies, removeReplies }), [addReplies, removeReplies])
+  const value = useMemo(() => ({ repliesMap, ...actions }), [repliesMap, actions])
+
   return (
-    <ReplyContext.Provider
-      value={{
-        repliesMap,
-        addReplies,
-        removeReplies
-      }}
-    >
-      {children}
-    </ReplyContext.Provider>
+    <ReplyActionsContext.Provider value={actions}>
+      <ReplyContext.Provider value={value}>{children}</ReplyContext.Provider>
+    </ReplyActionsContext.Provider>
   )
 }

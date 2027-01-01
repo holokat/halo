@@ -1,5 +1,6 @@
 import { SimplePool } from 'nostr-tools'
 import { AbstractRelay } from 'nostr-tools/abstract-relay'
+import { loadFastVerify, verifyEvent } from '@/lib/fast-verify'
 import { normalizeRelayConnectionUrl } from '@/lib/url'
 
 const DEFAULT_CONNECTION_TIMEOUT = 5_000
@@ -12,6 +13,8 @@ export class SmartPool extends SimplePool {
 
   constructor() {
     super({ enablePing: true })
+    this.verifyEvent = verifyEvent
+    void loadFastVerify()
 
     // Keep relay count bounded on long sessions.
     const cleanupInterval = setInterval(() => this.cleanIdleRelays(), CLEANUP_INTERVAL)

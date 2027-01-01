@@ -1,27 +1,24 @@
 import ProfileList from '@/components/ProfileList'
 import SearchInput from '@/components/SearchInput'
-import { Button } from '@/components/ui/button'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue
-} from '@/components/ui/select'
 import { useFetchFollowings, useFetchProfile, useFetchLastActivity } from '@/hooks'
 import SecondaryPageLayout from '@/layouts/SecondaryPageLayout'
 import { formatPubkey } from '@/lib/pubkey'
 import { useFollowList } from '@/providers/FollowListProvider'
 import { useNostr } from '@/providers/NostrProvider'
-import { IconLoadingCircle as Loader } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconLoadingCircle'
-import { IconUserAdd as UserPlus } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconUserAdd'
-import { IconUserRemove as UserMinus } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconUserRemove'
-import { IconFilter1 as Filter } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconFilter1'
 import { forwardRef, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 type InactivityFilter = 'all' | '30' | '60' | '90' | '180' | '365'
+
+const INACTIVITY: { value: InactivityFilter; label: string }[] = [
+  { value: 'all', label: 'Everyone' },
+  { value: '30', label: 'Quiet for a month' },
+  { value: '60', label: '2 months' },
+  { value: '90', label: '3 months' },
+  { value: '180', label: '6 months' },
+  { value: '365', label: 'A year' }
+]
 
 const FollowingListPage = forwardRef(({ id, index }: { id?: string; index?: number }, ref) => {
   const { t } = useTranslation()
@@ -98,7 +95,7 @@ const FollowingListPage = forwardRef(({ id, index }: { id?: string; index?: numb
 
     const daysThreshold = parseInt(inactivityFilter)
 
-    return displayFollowings.filter(pubkey => {
+    return displayFollowings.filter((pubkey) => {
       const activity = activityMap.get(pubkey)
 
       // Keep showing users while their data is loading to avoid flickering
@@ -118,7 +115,7 @@ const FollowingListPage = forwardRef(({ id, index }: { id?: string; index?: numb
   // Filter out already followed users (for viewing others' lists)
   const unfollowedUsers = useMemo(() => {
     if (!isViewingOthers) return []
-    return theirFollowings.filter(pubkey => !myFollowings.includes(pubkey))
+    return theirFollowings.filter((pubkey) => !myFollowings.includes(pubkey))
   }, [theirFollowings, myFollowings, isViewingOthers])
 
   const handleFollowAll = async () => {
@@ -172,14 +169,10 @@ const FollowingListPage = forwardRef(({ id, index }: { id?: string; index?: numb
         const { createFollowListDraftEvent } = await import('@/lib/draft-event')
 
         const newTags = followListEvent.tags.filter(
-          ([tagName, tagValue]) =>
-            tagName !== 'p' || !filteredFollowings.includes(tagValue)
+          ([tagName, tagValue]) => tagName !== 'p' || !filteredFollowings.includes(tagValue)
         )
 
-        const newFollowListDraftEvent = createFollowListDraftEvent(
-          newTags,
-          followListEvent.content
-        )
+        const newFollowListDraftEvent = createFollowListDraftEvent(newTags, followListEvent.content)
         const newFollowListEvent = await publish(newFollowListDraftEvent)
         await updateFollowListEvent(newFollowListEvent)
 
@@ -200,93 +193,69 @@ const FollowingListPage = forwardRef(({ id, index }: { id?: string; index?: numb
   }
 
   return (
-    <SecondaryPageLayout
-      ref={ref}
-      index={index}
-      title={followingTitle}
-      displayScrollToTopButton
-    >
-      <div className="px-4 pt-2 pb-3 sticky top-0 bg-background z-10 space-y-2">
-        <div className="flex gap-2">
-          <SearchInput
-            placeholder={t('Search following...')}
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
-          {isViewingOthers && unfollowedUsers.length > 0 && (
-            <Button
+    <SecondaryPageLayout ref={ref} index={index} title={followingTitle}>
+      <div className="q-col">
+        <SearchInput
+          placeholder={t('Search following...')}
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+        />
+        {isViewingOthers && unfollowedUsers.length > 0 && (
+          <div className="q-row">
+            <button
+              type="button"
+              className="q-word"
               onClick={handleFollowAll}
               disabled={isFollowingAll}
-              variant="default"
-              className="shrink-0"
             >
-              {isFollowingAll ? (
-                <Loader className="mr-2 h-4 w-4 animate-spin" />
-              ) : (
-                <UserPlus className="mr-2 h-4 w-4" />
-              )}
               {isFollowingAll
                 ? t('Following all...')
                 : t('Follow All ({{count}})', { count: unfollowedUsers.length })}
-            </Button>
-          )}
-        </div>
-
+            </button>
+          </div>
+        )}
         {!isViewingOthers && (
-          <div className="flex gap-2 items-center">
-            <div className="flex items-center gap-2 flex-1">
-              <Filter className="h-4 w-4 text-muted-foreground shrink-0" />
-              <Select
-                value={inactivityFilter}
-                onValueChange={(value) => setInactivityFilter(value as InactivityFilter)}
+          <div className="q-row" role="group" aria-label={t('Filter by activity')}>
+            {INACTIVITY.map(({ value, label }) => (
+              <button
+                key={value}
+                type="button"
+                className="q-w"
+                aria-pressed={inactivityFilter === value}
+                data-on={inactivityFilter === value}
+                onClick={() => setInactivityFilter(value)}
               >
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder={t('Filter by activity')} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">{t('All Users')}</SelectItem>
-                  <SelectItem value="30">{t('Inactive 30+ days')}</SelectItem>
-                  <SelectItem value="60">{t('Inactive 60+ days')}</SelectItem>
-                  <SelectItem value="90">{t('Inactive 90+ days')}</SelectItem>
-                  <SelectItem value="180">{t('Inactive 6+ months')}</SelectItem>
-                  <SelectItem value="365">{t('Inactive 1+ year')}</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            {inactivityFilter !== 'all' && filteredFollowings.length > 0 && (
-              <Button
+                {t(label, { defaultValue: label })}
+              </button>
+            ))}
+          </div>
+        )}
+        {inactivityFilter !== 'all' && (
+          <p className="mt-3 text-muted-foreground" role="status">
+            {isLoadingActivity
+              ? t('Checking when they last posted', {
+                  defaultValue: 'Checking when they last posted'
+                })
+              : filteredFollowings.length > 0
+                ? t('Some of them may still be posting on relays you don’t use.', {
+                    defaultValue: 'Some of them may still be posting on relays you don’t use.'
+                  })
+                : t('Everyone you follow has posted in that time.', {
+                    defaultValue: 'Everyone you follow has posted in that time.'
+                  })}{' '}
+            {!isLoadingActivity && filteredFollowings.length > 0 && (
+              <button
+                type="button"
+                className="q-word"
                 onClick={handleUnfollowInactive}
-                disabled={isUnfollowingInactive || isLoadingActivity}
-                variant="destructive"
-                className="shrink-0"
+                disabled={isUnfollowingInactive}
               >
-                {isUnfollowingInactive ? (
-                  <Loader className="mr-2 h-4 w-4 animate-spin" />
-                ) : (
-                  <UserMinus className="mr-2 h-4 w-4" />
-                )}
                 {isUnfollowingInactive
                   ? t('Unfollowing...')
                   : t('Unfollow All ({{count}})', { count: filteredFollowings.length })}
-              </Button>
+              </button>
             )}
-          </div>
-        )}
-
-        {inactivityFilter !== 'all' && isLoadingActivity && (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Loader className="h-4 w-4 animate-spin" />
-            <span>{t('Loading activity data...')}</span>
-          </div>
-        )}
-
-        {inactivityFilter !== 'all' && !isLoadingActivity && filteredFollowings.length > 0 && (
-          <div className="text-xs text-muted-foreground p-2 bg-muted/50 rounded-md">
-            <p>
-              {t('Note: Users shown may post to relays you\'re not connected to. "No recent posts found" doesn\'t always mean inactive.')}
-            </p>
-          </div>
+          </p>
         )}
       </div>
 

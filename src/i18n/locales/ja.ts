@@ -487,6 +487,9 @@ General: '一般',
     // NSpam and spam-filter UI
     'Hide likely spam replies and posts with excessive hashtags or mentions':
       'スパムの可能性がある返信と、ハッシュタグやメンションが過剰な投稿を非表示にする',
+    'Hide likely spam': 'スパムの可能性が高い投稿を非表示にする',
+    SpamFilterScope:
+      'この端末でフィード、返信、通知をチェックします。オフにしても、スパムとしてマークしたユーザーは非表示のままです。',
     'Hide likely spam replies': 'スパムの可能性がある返信を非表示にする',
     'Score replies on this device and keep likely spam collapsed. Authors you mark as spam stay hidden when this is off.':
       'このデバイスで返信を判定し、スパムの可能性が高いものを折りたたみます。この設定をオフにしても、スパムとしてマークした投稿者の返信は非表示のままです。',

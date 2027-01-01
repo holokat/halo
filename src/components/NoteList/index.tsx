@@ -1,6 +1,5 @@
 import { PullToRefreshIndicator } from '@/components/icons/PullToRefreshIndicator'
 import NewNotesButton from '@/components/NewNotesButton'
-import { Button } from '@/components/ui/button'
 import { isTouchDevice } from '@/lib/utils'
 import { useContentPolicy } from '@/providers/ContentPolicyProvider'
 import { useDeletedEvent } from '@/providers/DeletedEventProvider'
@@ -8,6 +7,7 @@ import { useDistractionFreeMode } from '@/providers/DistractionFreeModeProvider'
 import { useLowBandwidthMode } from '@/providers/LowBandwidthModeProvider'
 import { useMuteList } from '@/providers/MuteListProvider'
 import { useNostr } from '@/providers/NostrProvider'
+import { useFeedSpamFilter } from '@/hooks/useFeedSpamFilter'
 import { useSpamFilter } from '@/providers/SpamFilterProvider'
 import { useTextOnlyMode } from '@/providers/TextOnlyModeProvider'
 import { useUserTrust } from '@/providers/UserTrustProvider'
@@ -16,7 +16,15 @@ import noteStatsService from '@/services/note-stats.service'
 import { TFeedSubRequest } from '@/types'
 import dayjs from 'dayjs'
 import { Event, matchFilter } from 'nostr-tools'
-import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
+import {
+  forwardRef,
+  startTransition,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import PullToRefresh from 'react-simple-pull-to-refresh'
 import { toast } from 'sonner'
@@ -25,9 +33,30 @@ import PinnedNoteCard from '../PinnedNoteCard'
 import { useVisibleNoteEvents } from './useVisibleNoteEvents'
 
 const LIMIT = 200
+/** With many relays each only needs its newest few; together they still give a full list. */
+const LIMIT_PER_RELAY_WHEN_MANY = 100
+const MANY_RELAYS = 5
 const ALGO_LIMIT = 500
 const SHOW_COUNT_STANDARD = 10
 const SHOW_COUNT_TEXT_ONLY = 50
+/** Start on the next notes well before the reader gets to them. */
+const LOAD_AHEAD_MARGIN = '1600px 0px'
+const SAVED_FEED_SIZE = 60
+/** Once a feed has been on screen this long, newer notes wait behind "new notes". */
+const SETTLE_MS = 2500
+
+const newestFirst = (a: Event, b: Event) => b.created_at - a.created_at
+
+/** One list without repeats, newest first. */
+function mergeNotes(...lists: Event[][]) {
+  return Array.from(new Map(lists.flat().map((event) => [event.id, event])).values()).sort(
+    newestFirst
+  )
+}
+
+function isSameList(a: Event[], b: Event[]) {
+  return a.length === b.length && a.every((event, index) => event.id === b[index].id)
+}
 
 const NoteList = forwardRef(
   (
@@ -50,7 +79,8 @@ const NoteList = forwardRef(
       stopAutoLoadWhenNoVisibleEvents = true,
       maxAutoLoadWhenNoVisibleEvents = 2,
       emptyStateMessage,
-      initialEoseThreshold
+      initialEoseThreshold,
+      feedCacheKey
     }: {
       subRequests: TFeedSubRequest[]
       showKinds: number[]
@@ -71,12 +101,15 @@ const NoteList = forwardRef(
       maxAutoLoadWhenNoVisibleEvents?: number
       emptyStateMessage?: string
       initialEoseThreshold?: number
+      /** Remember this feed on the device, so it is there the moment the app opens. */
+      feedCacheKey?: string
     },
     ref
   ) => {
     const { t } = useTranslation()
     const { startLogin, pubkey } = useNostr()
     const { markedPubkeys: spamMarkedPubkeySet } = useSpamFilter()
+    const hideSpam = useFeedSpamFilter({ checkContent: filterMutedNotes })
     const { lowBandwidthMode } = useLowBandwidthMode()
     const { isUserTrusted } = useUserTrust()
     const { textOnlyMode } = useTextOnlyMode()
@@ -105,12 +138,24 @@ const NoteList = forwardRef(
     const filteredOutAutoLoadCountRef = useRef(0)
     const subRequestsKey = JSON.stringify(subRequests)
     const showKindsKey = JSON.stringify(showKinds)
+    const savedFeedKey = feedCacheKey
+      ? `feed:${feedCacheKey}:${showKindsKey}:${hideReplies ? 'notes' : 'all'}`
+      : undefined
+    const eventsRef = useRef<Event[]>(events)
+    eventsRef.current = events
+    const lastShownAtRef = useRef(Infinity)
+    const shownFeedRef = useRef<string | undefined>(undefined)
+    const firstShownAtRef = useRef(0)
+    const lastRefreshRef = useRef(0)
+    const savedSignatureRef = useRef('')
     const {
       filteredNewEvents,
+      cacheableEvents,
       hashtagLimitFilteredOutAll,
       mediaOnlyFilteredOutAll,
       visibleEvents
     } = useVisibleNoteEvents({
+      hideSpam,
       additionalFilter,
       events,
       filterMutedNotes,
@@ -141,6 +186,7 @@ const NoteList = forwardRef(
       () => visibleEvents.slice(0, showCount),
       [visibleEvents, showCount]
     )
+    lastShownAtRef.current = filteredEvents[filteredEvents.length - 1]?.created_at ?? Infinity
 
     const scrollToTop = (behavior: ScrollBehavior = 'instant') => {
       setTimeout(() => {
@@ -177,13 +223,56 @@ const NoteList = forwardRef(
       }
     }, [visibleEvents.length])
 
+    // Put the last visit's notes up straight away, before we even know which relays to ask.
+    useEffect(() => {
+      if (!savedFeedKey) return
+      let cancelled = false
+
+      void client.getSavedFeed(savedFeedKey).then((saved) => {
+        if (cancelled || !saved?.length || eventsRef.current.length > 0) return
+        shownFeedRef.current = savedFeedKey
+        firstShownAtRef.current = Date.now()
+        setEvents(saved)
+      })
+
+      return () => {
+        cancelled = true
+      }
+    }, [savedFeedKey])
+
+    useEffect(() => {
+      if (!savedFeedKey || shownFeedRef.current !== savedFeedKey || !cacheableEvents.length) return
+
+      const toSave = cacheableEvents.slice(0, SAVED_FEED_SIZE)
+      const signature = `${savedFeedKey}|${toSave.length}|${toSave[0].id}|${toSave[toSave.length - 1].id}`
+      if (signature === savedSignatureRef.current) return
+
+      const timer = window.setTimeout(() => {
+        savedSignatureRef.current = signature
+        void client.saveFeed(savedFeedKey, toSave)
+      }, 1500)
+      return () => window.clearTimeout(timer)
+    }, [savedFeedKey, cacheableEvents])
+
     useEffect(() => {
       if (!subRequests.length) return
 
+      const feedId = savedFeedKey
+        ? `${savedFeedKey}`
+        : `${subRequestsKey}:${showKindsKey}:${refreshCount}`
+      // Same feed through other relays: keep what is on screen and add to it.
+      const keepShown =
+        !!savedFeedKey && shownFeedRef.current === feedId && lastRefreshRef.current === refreshCount
+      lastRefreshRef.current = refreshCount
+
       async function init() {
         setLoading(true)
-        setEvents([])
-        setNewEvents([])
+        if (!keepShown) {
+          shownFeedRef.current = undefined
+          firstShownAtRef.current = 0
+          setEvents([])
+          setNewEvents([])
+        }
         setHasMore(true)
 
         if (showKinds.length === 0) {
@@ -198,13 +287,55 @@ const NoteList = forwardRef(
             filter: {
               kinds: showKinds,
               ...filter,
-              limit: areAlgoRelays ? ALGO_LIMIT : LIMIT
+              limit: areAlgoRelays
+                ? ALGO_LIMIT
+                : subRequests.length >= MANY_RELAYS
+                  ? LIMIT_PER_RELAY_WHEN_MANY
+                  : LIMIT
             }
           })),
           {
-            onEvents: (events, eosed) => {
+            onEvents: (events, eosed, completeUntil) => {
               if (events.length > 0) {
-                setEvents(events)
+                shownFeedRef.current = feedId
+                firstShownAtRef.current ||= Date.now()
+
+                const shown = eventsRef.current
+                const isSettled = Date.now() - firstShownAtRef.current > SETTLE_MS
+                if (isSettled && !areAlgoRelays && shown.length > 0) {
+                  // Somebody is reading: never push the page down under them.
+                  const newest = shown[0].created_at
+                  const shownIds = new Set(shown.map((event) => event.id))
+                  const late = events.filter(
+                    (event) =>
+                      event.created_at > newest &&
+                      event.pubkey !== pubkey &&
+                      !shownIds.has(event.id)
+                  )
+                  if (late.length > 0) {
+                    const lateIds = new Set(late.map((event) => event.id))
+                    events = events.filter((event) => !lateIds.has(event.id))
+                    setNewEvents((old) => {
+                      const known = new Set(old.map((event) => event.id))
+                      return [...old, ...late.filter((event) => !known.has(event.id))].sort(
+                        (a, b) => b.created_at - a.created_at
+                      )
+                    })
+                  }
+                }
+                const next = events
+                const keepFrom = Math.min(completeUntil, lastShownAtRef.current)
+                const update = () =>
+                  setEvents((old) => {
+                    if (areAlgoRelays || !old.length) return next
+                    // Keep what is being read. Further down, older notes wait until the busiest
+                    // relays have been read that far back, or some would be skipped for good.
+                    const kept = old.filter((event) => event.created_at >= keepFrom)
+                    const merged = mergeNotes(kept, next)
+                    return isSameList(old, merged) ? old : merged
+                  })
+                if (shown.length > 0) startTransition(update)
+                else update()
               }
               if (areAlgoRelays) {
                 setHasMore(false)
@@ -248,7 +379,7 @@ const NoteList = forwardRef(
           {
             startLogin,
             needSort: !areAlgoRelays,
-            cacheRecentEvents: isMainFeed && !areAlgoRelays,
+            recentFeedKey: savedFeedKey && !areAlgoRelays ? savedFeedKey : undefined,
             initialEoseThreshold
           }
         )
@@ -317,30 +448,30 @@ const NoteList = forwardRef(
     }, [events, onEventsChange])
 
     useEffect(() => {
-      if (lowBandwidthMode || !events.length) return
+      if (lowBandwidthMode || !visibleEvents.length) return
 
-      const notesToPrefetch = events.slice(
-        0,
-        Math.min(events.length, Math.max(showCount + 60, showCountIncrement * 12))
-      )
+      // Likes and reposts for the next screenful only. Each note brings dozens of replies from
+      // every relay, so counting far ahead slows down the notes being read.
+      const notesToPrefetch = visibleEvents.slice(0, showCount + showCountIncrement)
       const relayUrls = Array.from(new Set(subRequests.flatMap((request) => request.urls))).slice(
         0,
         20
       )
       noteStatsService.prefetchNoteStats(notesToPrefetch, pubkey, undefined, relayUrls)
-    }, [events, showCount, showCountIncrement, pubkey, lowBandwidthMode, subRequests])
+    }, [visibleEvents, showCount, showCountIncrement, pubkey, lowBandwidthMode, subRequests])
 
     useEffect(() => {
       const options = {
         root: null,
-        rootMargin: '10px',
-        threshold: 0.1
+        rootMargin: LOAD_AHEAD_MARGIN,
+        threshold: 0
       }
 
       const loadMore = async () => {
         const remainingVisibleEvents = visibleEvents.length - showCount
         if (remainingVisibleEvents > 0) {
-          setShowCount((prev) => prev + showCountIncrement)
+          // Prepared in the background, in slices, so scrolling stays smooth meanwhile.
+          startTransition(() => setShowCount((prev) => prev + showCountIncrement))
           if (remainingVisibleEvents > showCountIncrement) {
             return
           }
@@ -350,7 +481,8 @@ const NoteList = forwardRef(
         const noVisibleEventsButLoaded = visibleEvents.length === 0 && events.length > 0
 
         if (noVisibleEventsButLoaded) {
-          if (stopAutoLoadWhenNoVisibleEvents) {
+          // If only the local spam check emptied this page, try the next bounded batch.
+          if (stopAutoLoadWhenNoVisibleEvents && !cacheableEvents.length) {
             return
           }
 
@@ -376,7 +508,7 @@ const NoteList = forwardRef(
           filteredOutAutoLoadCountRef.current += 1
         }
 
-        setEvents((oldEvents) => [...oldEvents, ...newEvents])
+        startTransition(() => setEvents((oldEvents) => mergeNotes(oldEvents, newEvents)))
       }
 
       const observerInstance = new IntersectionObserver((entries) => {
@@ -404,12 +536,13 @@ const NoteList = forwardRef(
       showCountIncrement,
       timelineKey,
       visibleEvents.length,
+      cacheableEvents.length,
       stopAutoLoadWhenNoVisibleEvents,
       maxAutoLoadWhenNoVisibleEvents
     ])
 
     const showNewEvents = () => {
-      setEvents((oldEvents) => [...newEvents, ...oldEvents])
+      setEvents((oldEvents) => mergeNotes(newEvents, oldEvents))
       setNewEvents([])
       setTimeout(() => {
         scrollToTop('smooth')
@@ -438,12 +571,12 @@ const NoteList = forwardRef(
             <NoteCardLoadingSkeleton />
           </div>
         ) : showFilteredOutState ? (
-          <div className="flex flex-col items-center gap-3 text-center text-sm text-muted-foreground mt-4 px-4">
+          <div className="q-end">
             <div>{filteredOutMessage}</div>
             {mediaOnlyFilteredOutAll && onDisableMediaOnly && (
-              <Button variant="outline" onClick={onDisableMediaOnly}>
+              <button type="button" className="q-word" onClick={onDisableMediaOnly}>
                 {t('Show posts without media')}
-              </Button>
+              </button>
             )}
           </div>
         ) : hasMore ? (
@@ -451,22 +584,21 @@ const NoteList = forwardRef(
             <NoteCardLoadingSkeleton />
           </div>
         ) : events.length ? (
-          <div
-            role="status"
-            aria-live="polite"
-            className="text-center text-sm text-muted-foreground mt-2"
-          >
-            {t('no more notes')}
+          <div role="status" aria-live="polite" className="q-end">
+            {t('That’s everything.', { defaultValue: 'That’s everything.' })}
           </div>
         ) : emptyStateMessage ? (
-          <div className="text-center text-sm text-muted-foreground mt-4 px-4">
-            {emptyStateMessage}
-          </div>
+          <div className="q-end">{emptyStateMessage}</div>
         ) : (
-          <div className="flex justify-center w-full mt-2">
-            <Button size="lg" onClick={() => setRefreshCount((count) => count + 1)}>
-              {t('reload notes')}
-            </Button>
+          <div className="q-end">
+            {t('Nothing came back.', { defaultValue: 'Nothing came back.' })}{' '}
+            <button
+              type="button"
+              className="q-word"
+              onClick={() => setRefreshCount((count) => count + 1)}
+            >
+              {t('Try again', { defaultValue: 'Try again' })}
+            </button>
           </div>
         )}
       </div>

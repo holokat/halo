@@ -1,16 +1,12 @@
-import { randomString } from '@/lib/random'
+import { openCinema } from '@/components/Cinema/store'
 import { cn } from '@/lib/utils'
-import useModalRegistration from '@/hooks/useModalRegistration'
 import { useContentPolicy } from '@/providers/ContentPolicyProvider'
 import { TImetaInfo } from '@/types'
-import { lightboxRender } from '@/components/icons/lightbox'
-import { useMemo, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import Lightbox from 'yet-another-react-lightbox'
-import Zoom from 'yet-another-react-lightbox/plugins/zoom'
 import Image from '../Image'
 
+/** A photo inside an article. Pressing one opens every photo of that article in Cinema. */
 export default function ImageWithLightbox({
   image,
   className,
@@ -22,70 +18,53 @@ export default function ImageWithLightbox({
     wrapper?: string
   }
 }) {
-  const id = useMemo(() => `image-with-lightbox-${randomString()}`, [])
   const { t } = useTranslation()
   const { shouldAutoLoadMedia } = useContentPolicy()
   const [display, setDisplay] = useState(() => shouldAutoLoadMedia(image.pubkey))
-  const [index, setIndex] = useState(-1)
-
-  useModalRegistration(id, index >= 0, () => {
-    setIndex(-1)
-  })
 
   if (!display) {
     return (
-      <div
-        className="text-primary hover:underline truncate w-fit cursor-pointer"
+      <button
+        type="button"
+        className="q-word"
         onClick={(e) => {
           e.stopPropagation()
           setDisplay(true)
         }}
       >
-        [{t('Click to load image')}]
-      </div>
+        {t('Show photo', { defaultValue: 'Show photo' })}
+      </button>
     )
   }
 
-  const handlePhotoClick = (event: React.MouseEvent) => {
-    event.stopPropagation()
-    event.preventDefault()
-    setIndex(0)
-  }
-
   return (
-    <div>
+    <button
+      type="button"
+      className="block w-full cursor-zoom-in"
+      data-photo={image.url}
+      aria-label={image.alt || t('Open photo', { defaultValue: 'Open photo' })}
+      onClick={(e) => {
+        e.stopPropagation()
+        e.preventDefault()
+        const self = e.currentTarget
+        const all = Array.from(
+          self.closest('[data-photos]')?.querySelectorAll<HTMLElement>('[data-photo]') ?? [self]
+        )
+        openCinema(
+          { photos: all.map((el) => ({ url: el.dataset.photo!, pubkey: image.pubkey })) },
+          Math.max(0, all.indexOf(self)),
+          self
+        )
+      }}
+    >
       <Image
-        key={0}
         className={className}
         classNames={{
-          wrapper: cn('border cursor-zoom-in', classNames.wrapper),
+          wrapper: cn(classNames.wrapper),
           errorPlaceholder: 'aspect-square h-[30vh]'
         }}
         image={image}
-        onClick={(e) => handlePhotoClick(e)}
       />
-      {index >= 0 &&
-        createPortal(
-          <div onClick={(e) => e.stopPropagation()}>
-            <Lightbox
-              index={index}
-              slides={[{ src: image.url, alt: image.alt || '' }]}
-              plugins={[Zoom]}
-              render={lightboxRender}
-              open={index >= 0}
-              close={() => setIndex(-1)}
-              controller={{
-                closeOnBackdropClick: true,
-                closeOnPullUp: true,
-                closeOnPullDown: true
-              }}
-              styles={{
-                toolbar: { paddingTop: '2.25rem' }
-              }}
-            />
-          </div>,
-          document.body
-        )}
-    </div>
+    </button>
   )
 }

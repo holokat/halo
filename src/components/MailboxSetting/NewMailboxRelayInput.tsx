@@ -1,6 +1,5 @@
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { cn } from '@/lib/utils'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -34,32 +33,33 @@ export default function NewMailboxRelayInput({
   }
 
   const handleRelayUrlInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const cleaned = e.target.value
-      .trimStart()
-      .replace(/^(wss?|https?):\/\//i, '')
+    const cleaned = e.target.value.trimStart().replace(/^(wss?|https?):\/\//i, '')
 
     setNewRelayUrl(cleaned)
     setNewRelayUrlError(null)
   }
 
   return (
-    <div>
-      <div className="flex gap-4">
-        <div className="relative flex-1">
-          <div className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-muted-foreground">
-            wss://
-          </div>
-          <Input
-            className={cn('pl-14', newRelayUrlError ? 'border-destructive' : '')}
-            placeholder="relay.example.com"
-            value={newRelayUrl}
-            onKeyDown={handleRelayUrlInputKeyDown}
-            onChange={handleRelayUrlInputChange}
-          />
-        </div>
-        <Button onClick={save}>{addLabel ?? t('Add')}</Button>
+    <div className="mt-2">
+      <div className="flex gap-3">
+        <Input
+          className={newRelayUrlError ? 'text-destructive' : ''}
+          placeholder={placeholder ?? 'relay.example.com'}
+          aria-label={placeholder ?? t('Relay address', { defaultValue: 'Relay address' })}
+          aria-invalid={!!newRelayUrlError}
+          value={newRelayUrl}
+          onKeyDown={handleRelayUrlInputKeyDown}
+          onChange={handleRelayUrlInputChange}
+        />
+        <Button variant="secondary" onClick={save}>
+          {addLabel ?? t('Add')}
+        </Button>
       </div>
-      {newRelayUrlError && <div className="text-destructive text-xs mt-1">{newRelayUrlError}</div>}
+      {newRelayUrlError && (
+        <div className="mt-2 text-destructive" role="alert">
+          {newRelayUrlError}
+        </div>
+      )}
     </div>
   )
 }

@@ -1,7 +1,7 @@
 import { MAX_PINNED_NOTES } from '@/constants'
 import { buildETag, createPinListDraftEvent } from '@/lib/draft-event'
 import { getPinnedEventHexIdSetFromPinListEvent } from '@/lib/event-metadata'
-import client from '@/services/client.service'
+import { useLoadOwnList } from '@/hooks/useLoadOwnList'
 import { Event, kinds } from 'nostr-tools'
 import { createContext, useContext, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -27,6 +27,7 @@ export const usePinList = () => {
 export function PinListProvider({ children }: { children: React.ReactNode }) {
   const { t } = useTranslation()
   const { pubkey: accountPubkey, pinListEvent, publish, updatePinListEvent } = useNostr()
+  const loadOwnList = useLoadOwnList()
   const pinnedEventHexIdSet = useMemo(
     () => getPinnedEventHexIdSetFromPinListEvent(pinListEvent),
     [pinListEvent]
@@ -45,11 +46,10 @@ export function PinListProvider({ children }: { children: React.ReactNode }) {
 
     const _pin = async () => {
       try {
-        const pinListEvent = await client.fetchPinListEvent(accountPubkey)
+        const pinListEvent = await loadOwnList(kinds.Pinlist)
         const currentTags = pinListEvent?.tags || []
 
         if (currentTags.some((tag) => tag[0] === 'e' && tag[1] === event.id)) {
-          console.log('Note is already pinned')
           return
         }
 
@@ -68,11 +68,8 @@ export function PinListProvider({ children }: { children: React.ReactNode }) {
         }
 
         const newPinListDraftEvent = createPinListDraftEvent(newTags, pinListEvent?.content)
-        console.log('Publishing pin list event:', newPinListDraftEvent)
         const newPinListEvent = await publish(newPinListDraftEvent)
-        console.log('Published pin list event:', newPinListEvent)
         await updatePinListEvent(newPinListEvent)
-        console.log('Updated pin list event in provider')
       } catch (error) {
         console.error('Error pinning note:', error)
         throw error
@@ -99,24 +96,19 @@ export function PinListProvider({ children }: { children: React.ReactNode }) {
 
     const _unpin = async () => {
       try {
-        const pinListEvent = await client.fetchPinListEvent(accountPubkey)
+        const pinListEvent = await loadOwnList(kinds.Pinlist)
         if (!pinListEvent) {
-          console.log('No pin list event found')
           return
         }
 
         const newTags = pinListEvent.tags.filter((tag) => tag[0] !== 'e' || tag[1] !== event.id)
         if (newTags.length === pinListEvent.tags.length) {
-          console.log('Note was not pinned')
           return
         }
 
         const newPinListDraftEvent = createPinListDraftEvent(newTags, pinListEvent.content)
-        console.log('Publishing updated pin list event:', newPinListDraftEvent)
         const newPinListEvent = await publish(newPinListDraftEvent)
-        console.log('Published updated pin list event:', newPinListEvent)
         await updatePinListEvent(newPinListEvent)
-        console.log('Updated pin list event in provider')
       } catch (error) {
         console.error('Error unpinning note:', error)
         throw error

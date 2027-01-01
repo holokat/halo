@@ -85,9 +85,9 @@ export const toRelayReviews = (url: string) => `/relays/${encodeURIComponent(url
 export const toMuteList = () => '/mutes'
 export const toProfileEditor = () => '/profile-editor'
 export const toListsIndex = () => '/lists'
-export const toList = (id: string) => `/lists/${id}`
+export const toList = (id: string) => `/lists/${encodeURIComponent(id)}`
 export const toCreateList = () => '/lists/create'
-export const toEditList = (id: string) => `/lists/${id}/edit`
+export const toEditList = (id: string) => `/lists/${encodeURIComponent(id)}/edit`
 
 export const toChachiChat = (relay: string, d: string) => {
   return `https://chachi.chat/${relay.replace(/^wss?:\/\//, '').replace(/\/$/, '')}/${d}`

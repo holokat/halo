@@ -1,23 +1,21 @@
-import { Button } from '@/components/ui/button'
-import { IconEyeOpen as Eye } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconEyeOpen'
 import { useTranslation } from 'react-i18next'
 
 export default function MutedNote({ show }: { show: () => void }) {
   const { t } = useTranslation()
 
   return (
-    <div className="flex flex-col gap-2 items-center text-muted-foreground font-medium my-4">
-      <div>{t('This user has been muted')}</div>
-      <Button
+    <p className="qn-to">
+      {t('This user has been muted')}.{' '}
+      <button
+        type="button"
+        className="q-word"
         onClick={(e) => {
           e.stopPropagation()
           show()
         }}
-        variant="outline"
       >
-        <Eye />
-        {t('Temporarily display this note')}
-      </Button>
-    </div>
+        {t('Show', { defaultValue: 'Show' })}
+      </button>
+    </p>
   )
 }

@@ -1,39 +1,36 @@
-import ScrollToTopButton from '@/components/ScrollToTopButton'
-import { Titlebar } from '@/components/Titlebar'
-import { ScrollArea } from '@/components/ui/scroll-area'
+import DayLine from '@/components/Shell/DayLine'
+import { useFeedNav } from '@/components/Shell/useFeedNav'
+import { useScrolledAway } from '@/hooks/useScrolledAway'
 import { cn } from '@/lib/utils'
 import { TPrimaryPageName, usePrimaryPage } from '@/PageManager'
 import { DeepBrowsingProvider } from '@/providers/DeepBrowsingProvider'
-import { ScrollVisibilityProvider } from '@/providers/ScrollVisibilityProvider'
 import { useScreenSize } from '@/providers/ScreenSizeProvider'
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 
 const PrimaryPageLayout = forwardRef(
   (
     {
       children,
-      titlebar,
+      title,
+      controls,
+      left = <DayLine />,
       pageName,
-      displayScrollToTopButton = false,
-      hideTitlebarBottomBorder = false,
-      mobileFloatingTitlebar = false,
-      hideBottomSpacer = false,
-      hideScrollBar = false
+      showFeeds = false
     }: {
       children?: React.ReactNode
-      titlebar: React.ReactNode
+      title?: React.ReactNode
+      controls?: React.ReactNode
+      left?: React.ReactNode
       pageName: TPrimaryPageName
-      displayScrollToTopButton?: boolean
-      hideTitlebarBottomBorder?: boolean
-      mobileFloatingTitlebar?: boolean
-      hideBottomSpacer?: boolean
-      hideScrollBar?: boolean
+      showFeeds?: boolean
     },
     ref
   ) => {
+    const { t } = useTranslation()
     const scrollAreaRef = useRef<HTMLDivElement>(null)
-    const smallScreenScrollAreaRef = useRef<HTMLDivElement>(null)
-    const smallScreenLastScrollTopRef = useRef(0)
+    const phonePageRef = useRef<HTMLDivElement>(null)
+    const phoneScrollTopRef = useRef(0)
     const { isSmallScreen } = useScreenSize()
     const { current, display } = usePrimaryPage()
 
@@ -42,93 +39,71 @@ const PrimaryPageLayout = forwardRef(
       () => ({
         scrollToTop: (behavior: ScrollBehavior = 'smooth') => {
           setTimeout(() => {
-            if (scrollAreaRef.current) {
-              return scrollAreaRef.current.scrollTo({ top: 0, behavior })
-            }
-            window.scrollTo({ top: 0, behavior })
+            ;(scrollAreaRef.current ?? window).scrollTo({ top: 0, behavior })
           }, 10)
         }
       }),
       []
     )
 
+    // Phone pages share the window's scroll, so each one remembers its own place.
     useEffect(() => {
       if (!isSmallScreen) return
 
-      const isVisible = () => {
-        return smallScreenScrollAreaRef.current?.checkVisibility
-          ? smallScreenScrollAreaRef.current?.checkVisibility()
-          : false
-      }
+      const isVisible = () => !!phonePageRef.current?.getClientRects().length
 
       if (isVisible()) {
-        window.scrollTo({ top: smallScreenLastScrollTopRef.current, behavior: 'instant' })
+        window.scrollTo({ top: phoneScrollTopRef.current, behavior: 'instant' })
       }
       const handleScroll = () => {
         if (isVisible()) {
-          smallScreenLastScrollTopRef.current = window.scrollY
+          phoneScrollTopRef.current = window.scrollY
         }
       }
       window.addEventListener('scroll', handleScroll)
-      return () => {
-        window.removeEventListener('scroll', handleScroll)
-      }
+      return () => window.removeEventListener('scroll', handleScroll)
     }, [current, isSmallScreen, display])
+
+    const head = (title || controls) && (
+      <div className="q-pagehead">
+        {title && <h1 className="q-title">{title}</h1>}
+        {controls && <div className={cn('q-row', !title && 'mt-0')}>{controls}</div>}
+      </div>
+    )
 
     if (isSmallScreen) {
       return (
         <DeepBrowsingProvider active={current === pageName && display}>
-          <a
-            href="#main-content"
-            className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:bg-primary focus:text-primary-foreground focus:px-4 focus:py-2 focus:rounded"
-          >
-            Skip to main content
-          </a>
-          <div
-            ref={smallScreenScrollAreaRef}
-            style={{
-              paddingBottom: 'calc(env(safe-area-inset-bottom) + 5.5rem)'
-            }}
-          >
-            <PrimaryPageTitlebar
-              hideBottomBorder={hideTitlebarBottomBorder}
-              floatingMobile={mobileFloatingTitlebar}
-            >
-              {titlebar}
-            </PrimaryPageTitlebar>
-            <main id="main-content">{children}</main>
+          <div className="q-page" ref={phonePageRef}>
+            <PhoneTop showFeeds={showFeeds} />
+            {head}
+            <main>{children}</main>
           </div>
-          {displayScrollToTopButton && <ScrollToTopButton />}
         </DeepBrowsingProvider>
       )
     }
 
     return (
-      <ScrollVisibilityProvider isSmallScreen={isSmallScreen}>
-        <DeepBrowsingProvider
-          active={current === pageName && display}
-          scrollAreaRef={scrollAreaRef}
-        >
+      <DeepBrowsingProvider active={current === pageName && display} scrollAreaRef={scrollAreaRef}>
+        <div className="q-scroll" data-radix-scroll-area-viewport="" ref={scrollAreaRef}>
           <a
             href="#main-content"
-            className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:bg-primary focus:text-primary-foreground focus:px-4 focus:py-2 focus:rounded"
+            className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-foreground focus:px-4 focus:py-2 focus:text-background"
           >
-            Skip to main content
+            {t('Skip to main content', { defaultValue: 'Skip to main content' })}
           </a>
-          <ScrollArea
-            className="h-full min-h-0 overflow-auto"
-            scrollBarClassName={cn('z-50 pt-12', hideScrollBar && 'opacity-0 pointer-events-none')}
-            ref={scrollAreaRef}
-          >
-            <PrimaryPageTitlebar hideBottomBorder={hideTitlebarBottomBorder}>
-              {titlebar}
-            </PrimaryPageTitlebar>
+          <div className="q-page">
+            <aside className="q-left">
+              <div>
+                {left}
+                <div data-new-notes-place />
+              </div>
+            </aside>
+            {head}
             <main id="main-content">{children}</main>
-            {!hideBottomSpacer && <div className="h-24" />}
-          </ScrollArea>
-          {displayScrollToTopButton && <ScrollToTopButton scrollAreaRef={scrollAreaRef} />}
-        </DeepBrowsingProvider>
-      </ScrollVisibilityProvider>
+          </div>
+        </div>
+      </DeepBrowsingProvider>
     )
   }
 )
@@ -139,28 +114,33 @@ export type TPrimaryPageLayoutRef = {
   scrollToTop: (behavior?: ScrollBehavior) => void
 }
 
-function PrimaryPageTitlebar({
-  children,
-  hideBottomBorder = false,
-  floatingMobile = false
-}: {
-  children?: React.ReactNode
-  hideBottomBorder?: boolean
-  floatingMobile?: boolean
-}) {
-  const { isSmallScreen } = useScreenSize()
+function PhoneTop({ showFeeds }: { showFeeds: boolean }) {
+  const { navigate } = usePrimaryPage()
+  const feeds = useFeedNav()
+  const away = useScrolledAway()
 
   return (
-    <Titlebar
-      className={cn(
-        'p-1',
-        isSmallScreen &&
-          floatingMobile &&
-          'pointer-events-none !bg-transparent !backdrop-blur-none [&>*]:pointer-events-auto'
-      )}
-      hideBottomBorder={hideBottomBorder}
-    >
-      {children}
-    </Titlebar>
+    <div className="q-top" data-away={away}>
+      <div className="q-top-line">
+        <button type="button" className="q-home" onClick={() => navigate('home')}>
+          halo
+        </button>
+        {showFeeds && (
+          <div className="flex gap-5 text-[15px]">
+            {feeds.map((feed) => (
+              <button
+                key={feed.id}
+                type="button"
+                className="q-w min-h-11"
+                aria-current={feed.active ? 'page' : undefined}
+                onClick={feed.go}
+              >
+                {feed.label}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
   )
 }

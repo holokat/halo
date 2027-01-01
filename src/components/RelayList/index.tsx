@@ -39,7 +39,7 @@ export default function RelayList() {
   useEffect(() => {
     const options = {
       root: null,
-      rootMargin: '10px',
+      rootMargin: '1000px 0px',
       threshold: 1
     }
 
@@ -74,8 +74,7 @@ export default function RelayList() {
         <RelaySimpleInfo
           key={relay.url}
           relayInfo={relay}
-          className="clickable p-4 border-b"
-          showPinButton
+          className="cursor-pointer"
           onClick={(e) => {
             e.stopPropagation()
             navigate('relay', { url: relay.url })
