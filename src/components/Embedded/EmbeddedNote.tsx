@@ -1,16 +1,23 @@
 import { Skeleton } from '@/components/ui/skeleton'
 import { useFetchEvent } from '@/hooks'
 import { cn } from '@/lib/utils'
+import { useMuteList } from '@/providers/MuteListProvider'
+import { useNostr } from '@/providers/NostrProvider'
 import { useSpamFilter } from '@/providers/SpamFilterProvider'
 import { kinds } from 'nostr-tools'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import ClientSelect from '../ClientSelect'
 import MainNoteCard from '../NoteCard/MainNoteCard'
+import MutedNote from '../Note/MutedNote'
 import { EmbeddedLiveStream } from './EmbeddedLiveStream'
 
 export function EmbeddedNote({ noteId, className }: { noteId: string; className?: string }) {
   const { t } = useTranslation()
   const { markedPubkeys } = useSpamFilter()
+  const { pubkey } = useNostr()
+  const { hasMutedWords } = useMuteList()
+  const [showMuted, setShowMuted] = useState(false)
   const { event, isFetching } = useFetchEvent(noteId)
 
   if (isFetching) {
@@ -25,6 +32,14 @@ export function EmbeddedNote({ noteId, className }: { noteId: string; className?
     return (
       <div className={cn('qq pointer-events-none text-muted-foreground', className)}>
         [{t('This user is marked as spam', { defaultValue: 'This user is marked as spam' })}]
+      </div>
+    )
+  }
+
+  if (!showMuted && event.pubkey !== pubkey && hasMutedWords(event)) {
+    return (
+      <div className={cn('qq', className)} onClick={(e) => e.stopPropagation()}>
+        <MutedNote why={t('You muted this note')} show={() => setShowMuted(true)} />
       </div>
     )
   }

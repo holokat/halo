@@ -7,6 +7,7 @@ import {
 } from '@/lib/event'
 import { useContentPolicy } from '@/providers/ContentPolicyProvider'
 import { useMuteList } from '@/providers/MuteListProvider'
+import { useNostr } from '@/providers/NostrProvider'
 import { useReply } from '@/providers/ReplyProvider'
 import { useSpamFilter } from '@/providers/SpamFilterProvider'
 import { useUserTrust } from '@/providers/UserTrustProvider'
@@ -19,7 +20,8 @@ import { useMemo } from 'react'
 export function useVisibleReplies(event: Event) {
   const { repliesMap } = useReply()
   const { hideUntrustedInteractions, isUserTrustedForInteractions } = useUserTrust()
-  const { mutePubkeySet } = useMuteList()
+  const { pubkey } = useNostr()
+  const { mutePubkeySet, hasMutedWords } = useMuteList()
   const { hideContentMentioningMutedUsers, maxHashtags, maxMentions } = useContentPolicy()
   const { markedPubkeys } = useSpamFilter()
   const key = isReplaceableEvent(event.kind) ? getReplaceableCoordinateFromEvent(event) : event.id
@@ -29,6 +31,7 @@ export function useVisibleReplies(event: Event) {
       withoutRepeats(repliesMap.get(key)?.events ?? []).filter((reply) => {
         if (hideUntrustedInteractions && !isUserTrustedForInteractions(reply.pubkey)) return false
         if (mutePubkeySet.has(reply.pubkey)) return false
+        if (reply.pubkey !== pubkey && hasMutedWords(reply)) return false
         if (markedPubkeys.has(reply.pubkey.trim().toLowerCase())) return false
         if (hasExcessiveHashtags(reply, maxHashtags)) return false
         if (hasExcessiveMentions(reply, maxMentions)) return false
@@ -39,7 +42,9 @@ export function useVisibleReplies(event: Event) {
       key,
       hideUntrustedInteractions,
       isUserTrustedForInteractions,
+      pubkey,
       mutePubkeySet,
+      hasMutedWords,
       markedPubkeys,
       hideContentMentioningMutedUsers,
       maxHashtags,

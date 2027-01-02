@@ -24,7 +24,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
   const active = useMemo(() => current === 'notifications', [current])
   const { pubkey, notificationsSeenAt, updateNotificationsSeenAt } = useNostr()
   const { hideUntrustedNotifications, isUserTrustedForInteractions } = useUserTrust()
-  const { mutePubkeySet } = useMuteList()
+  const { mutePubkeySet, hasMutedWords } = useMuteList()
   const { hideContentMentioningMutedUsers, hideNotificationsFromMutedUsers } = useContentPolicy()
   const { isDistractionFree } = useDistractionFreeMode()
   const [newNotifications, setNewNotifications] = useState<NostrEvent[]>([])
@@ -44,6 +44,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
         !notificationFilter(notification, {
           pubkey,
           mutePubkeySet,
+          hasMutedWords,
           hideContentMentioningMutedUsers,
           hideNotificationsFromMutedUsers,
           hideUntrustedNotifications,
@@ -60,6 +61,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
     newNotificationSpamPartition.visible,
     notificationsSeenAt,
     mutePubkeySet,
+    hasMutedWords,
     hideContentMentioningMutedUsers,
     hideNotificationsFromMutedUsers,
     hideUntrustedNotifications,

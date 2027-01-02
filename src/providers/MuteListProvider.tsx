@@ -1,6 +1,8 @@
 import { useLoadOwnList } from '@/hooks/useLoadOwnList'
 import { complain } from '@/lib/ask'
 import { createMuteListDraftEvent } from '@/lib/draft-event'
+import { makeMutedWordsCheck } from '@/lib/muted-words'
+import { formatPubkey } from '@/lib/pubkey'
 import { getPubkeysFromPTags } from '@/lib/tag'
 import { BIG_RELAY_URLS } from '@/constants'
 import client from '@/services/client.service'
@@ -43,6 +45,8 @@ type TMuteListContext = {
   removeMutedThread: (eventId: string) => Promise<void>
   getMuteNote: (pubkey: string) => string | null
   setMuteNote: (pubkey: string, note: string) => void
+  /** Whether a note has one of the muted words or hashtags in it, however it is written. */
+  hasMutedWords: (event: Event, ...names: (string | undefined)[]) => boolean
 }
 
 const MuteListContext = createContext<TMuteListContext | undefined>(undefined)
@@ -167,7 +171,8 @@ export function MuteListProvider({ children }: { children: React.ReactNode }) {
 
   const publishNewMuteListEvent = async (
     nextPublicTags: string[][],
-    nextPrivateTags: string[][]
+    nextPrivateTags: string[][],
+    say = () => void toast.success(t('Successfully updated mute list'))
   ) => {
     if (!accountPubkey) {
       throw new Error('Missing account pubkey')
@@ -190,7 +195,7 @@ export function MuteListProvider({ children }: { children: React.ReactNode }) {
     }
     const newMuteListDraftEvent = createMuteListDraftEvent(nextPublicTags, content)
     const event = await publish(newMuteListDraftEvent)
-    toast.success(t('Successfully updated mute list'))
+    say()
     return event
   }
 
@@ -199,8 +204,13 @@ export function MuteListProvider({ children }: { children: React.ReactNode }) {
 
   const mutePubkey = async (pubkey: string) => {
     if (!accountPubkey || changing) return
+    const previousPrivateTags = privateTags
 
     setChanging(true)
+    // They are gone at once. Saving the list can take a few seconds.
+    setPrivateTags((current) =>
+      hasTag(current, 'p', pubkey) ? current : [...current, ['p', pubkey]]
+    )
     try {
       // Always fetch the latest version from relays to avoid overwrites
       const latestMuteListEvent = await fetchLatestMuteList()
@@ -222,13 +232,28 @@ export function MuteListProvider({ children }: { children: React.ReactNode }) {
 
       // Merge: add new mute to existing private tags
       const newPrivateTags = [...latestPrivateTags, ['p', pubkey]]
-      const newMuteListEvent = await publishNewMuteListEvent(latestPublicTags, newPrivateTags)
+      const newMuteListEvent = await publishNewMuteListEvent(
+        latestPublicTags,
+        newPrivateTags,
+        () => {
+          const name = client.getCachedProfile(pubkey)?.username ?? formatPubkey(pubkey)
+          // Their notes leave the page, and every button to bring them back leaves with them.
+          toast.success(t('{{name}} is muted', { name, defaultValue: '{{name}} is muted' }), {
+            duration: 8000,
+            action: {
+              label: t('Undo', { defaultValue: 'Undo' }),
+              onClick: () => void unmuteRef.current(pubkey)
+            }
+          })
+        }
+      )
       await updateMuteListEvent(newMuteListEvent, newPrivateTags)
 
       // Immediately update the local state to ensure UI updates
       setPublicTags(latestPublicTags)
       setPrivateTags(newPrivateTags)
     } catch (error) {
+      setPrivateTags(previousPrivateTags)
       complain(t('Failed to mute user'), error)
     } finally {
       setChanging(false)
@@ -276,6 +301,9 @@ export function MuteListProvider({ children }: { children: React.ReactNode }) {
       setChanging(false)
     }
   }
+
+  const unmuteRef = useRef(unmutePubkey)
+  unmuteRef.current = unmutePubkey
 
   const getMutedWords = useCallback(() => {
     const deduped = new Set<string>()
@@ -443,6 +471,11 @@ export function MuteListProvider({ children }: { children: React.ReactNode }) {
     })
     return Array.from(deduped)
   }, [allMuteTags])
+
+  const hasMutedWords = useMemo(
+    () => makeMutedWordsCheck(getMutedWords(), getMutedTags()),
+    [getMutedWords, getMutedTags]
+  )
 
   const isMutedTagPublic = useCallback(
     (tag: string) => {
@@ -699,7 +732,8 @@ export function MuteListProvider({ children }: { children: React.ReactNode }) {
         addMutedThread,
         removeMutedThread,
         getMuteNote,
-        setMuteNote
+        setMuteNote,
+        hasMutedWords
       }}
     >
       {children}

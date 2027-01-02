@@ -4,7 +4,6 @@ import {
   getReplaceableCoordinateFromEvent,
   hasExcessiveHashtags,
   hasExcessiveMentions,
-  hasMutedHashtag,
   hasMedia,
   isMentioningMutedUsers,
   isReplaceableEvent,
@@ -15,6 +14,8 @@ import { isEventExpired } from '@/lib/event-expiration'
 export type TNoteListVisibilityOptions = {
   additionalFilter?: (event: Event) => boolean
   filterMutedNotes: boolean
+  filterMutedWords: boolean
+  hasMutedWords: (event: Event) => boolean
   hideContentMentioningMutedUsers: boolean
   hideReplies: boolean
   hideUntrustedNotes: boolean
@@ -24,8 +25,6 @@ export type TNoteListVisibilityOptions = {
   maxHashtags: number
   maxMentions: number
   mutePubkeySet: Set<string>
-  mutedTags: string[]
-  mutedWordsLower: string[]
   pinnedEventHexIdSet: Set<string>
   spamMarkedPubkeySet: ReadonlySet<string>
 }
@@ -60,6 +59,8 @@ function shouldHideEvent(
   const {
     additionalFilter,
     filterMutedNotes,
+    filterMutedWords,
+    hasMutedWords,
     hideContentMentioningMutedUsers,
     hideReplies,
     hideUntrustedNotes,
@@ -69,8 +70,6 @@ function shouldHideEvent(
     maxHashtags,
     maxMentions,
     mutePubkeySet,
-    mutedTags,
-    mutedWordsLower,
     pinnedEventHexIdSet,
     spamMarkedPubkeySet
   } = options
@@ -91,14 +90,7 @@ function shouldHideEvent(
     return true
   }
 
-  if (filterMutedNotes && mutedTags.length > 0 && hasMutedHashtag(evt, mutedTags)) return true
-
-  if (filterMutedNotes && mutedWordsLower.length > 0) {
-    const content = evt.content.toLowerCase()
-    if (mutedWordsLower.some((word) => content.includes(word))) {
-      return true
-    }
-  }
+  if (filterMutedWords && hasMutedWords(evt)) return true
 
   if (!ignoreMediaOnly && mediaOnly && !hasMedia(evt)) {
     return true

@@ -68,6 +68,7 @@ const NoteList = forwardRef(
       mediaOnly = false,
       onDisableMediaOnly,
       filterMutedNotes = true,
+      filterMutedWords = filterMutedNotes,
       hideReplies = false,
       hideUntrustedNotes = false,
       ignoreHashtagLimit = false,
@@ -89,6 +90,8 @@ const NoteList = forwardRef(
       mediaOnly?: boolean
       onDisableMediaOnly?: () => void
       filterMutedNotes?: boolean
+      /** A profile shows somebody you muted, but still not the words you muted. */
+      filterMutedWords?: boolean
       hideReplies?: boolean
       hideUntrustedNotes?: boolean
       ignoreHashtagLimit?: boolean
@@ -114,14 +117,8 @@ const NoteList = forwardRef(
     const { lowBandwidthMode } = useLowBandwidthMode()
     const { isUserTrusted } = useUserTrust()
     const { textOnlyMode } = useTextOnlyMode()
-    const { mutePubkeySet, getMutedWords, getMutedTags } = useMuteList()
+    const { mutePubkeySet, hasMutedWords } = useMuteList()
     const { hideContentMentioningMutedUsers, maxHashtags, maxMentions } = useContentPolicy()
-    const mutedWords = useMemo(() => getMutedWords(), [getMutedWords])
-    const mutedWordsLower = useMemo(
-      () => mutedWords.map((word) => word.toLowerCase()),
-      [mutedWords]
-    )
-    const mutedTags = useMemo(() => getMutedTags(), [getMutedTags])
     const { isEventDeleted } = useDeletedEvent()
     const { isDistractionFree } = useDistractionFreeMode()
     const showCountIncrement = textOnlyMode ? SHOW_COUNT_TEXT_ONLY : SHOW_COUNT_STANDARD
@@ -160,6 +157,8 @@ const NoteList = forwardRef(
       additionalFilter,
       events,
       filterMutedNotes,
+      filterMutedWords,
+      hasMutedWords,
       hideContentMentioningMutedUsers: !!hideContentMentioningMutedUsers,
       hideReplies,
       hideUntrustedNotes,
@@ -170,8 +169,6 @@ const NoteList = forwardRef(
       maxHashtags,
       maxMentions,
       mutePubkeySet,
-      mutedTags,
-      mutedWordsLower,
       newEvents,
       pinnedEventIds,
       spamMarkedPubkeySet
@@ -571,7 +568,12 @@ const NoteList = forwardRef(
           ))}
           {filteredEvents.map((event) => (
             <li key={event.id}>
-              <NoteCard className="w-full" event={event} filterMutedNotes={filterMutedNotes} />
+              <NoteCard
+                className="w-full"
+                event={event}
+                filterMutedNotes={filterMutedNotes}
+                filterMutedWords={filterMutedWords}
+              />
             </li>
           ))}
         </ul>

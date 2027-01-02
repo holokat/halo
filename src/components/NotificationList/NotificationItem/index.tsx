@@ -26,11 +26,9 @@ export function NotificationItem({
 }) {
   const { pubkey } = useNostr()
   const { markedPubkeys } = useSpamFilter()
-  const { mutePubkeySet, getMutedWords, getMutedTags } = useMuteList()
+  const { mutePubkeySet, hasMutedWords } = useMuteList()
   const { hideContentMentioningMutedUsers, hideNotificationsFromMutedUsers } = useContentPolicy()
   const { hideUntrustedNotifications, isUserTrustedForInteractions } = useUserTrust()
-  const mutedWords = getMutedWords()
-  const mutedTags = getMutedTags()
   const canShow = useMemo(() => {
     if (isSpamMarkedPubkey(notification.pubkey, markedPubkeys)) return false
 
@@ -41,8 +39,7 @@ export function NotificationItem({
       hideNotificationsFromMutedUsers,
       hideUntrustedNotifications: hideUntrustedNotifications && !fromAnyone,
       isUserTrusted: isUserTrustedForInteractions,
-      mutedWords,
-      mutedTags,
+      hasMutedWords,
       getProfile: (pubkey: string) => client.getCachedProfile(pubkey)
     })
   }, [
@@ -54,8 +51,7 @@ export function NotificationItem({
     hideUntrustedNotifications,
     fromAnyone,
     isUserTrustedForInteractions,
-    mutedWords,
-    mutedTags
+    hasMutedWords
   ])
   if (!canShow) return null
 

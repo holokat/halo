@@ -25,7 +25,7 @@ export default function TrendingNotes({ showHeader = true }: { showHeader?: bool
   const { t } = useTranslation()
   const listRef = useRef<HTMLDivElement>(null)
   const { isEventDeleted } = useDeletedEvent()
-  const { mutePubkeySet, getMutedWords, getMutedTags } = useMuteList()
+  const { mutePubkeySet, hasMutedWords } = useMuteList()
   const { hideContentMentioningMutedUsers, maxHashtags, maxMentions } = useContentPolicy()
   const { markedPubkeys, markNotSpam } = useSpamFilter()
   const { hideUntrustedNotes, isUserTrusted } = useUserTrust()
@@ -37,14 +37,12 @@ export default function TrendingNotes({ showHeader = true }: { showHeader?: bool
   const bottomRef = useRef<HTMLDivElement>(null)
   const showCountRef = useRef(showCount)
   showCountRef.current = showCount
-  const mutedWordsLower = useMemo(
-    () => getMutedWords().map((word) => word.toLowerCase()),
-    [getMutedWords]
-  )
   const allowedEvents = useMemo(
     () =>
       filterVisibleNoteEvents(trendingNotes, {
         filterMutedNotes: true,
+        filterMutedWords: true,
+        hasMutedWords,
         hideContentMentioningMutedUsers: !!hideContentMentioningMutedUsers,
         hideReplies: false,
         hideUntrustedNotes,
@@ -54,8 +52,6 @@ export default function TrendingNotes({ showHeader = true }: { showHeader?: bool
         maxMentions,
         mediaOnly: false,
         mutePubkeySet,
-        mutedTags: getMutedTags(),
-        mutedWordsLower,
         pinnedEventHexIdSet: NO_PINS,
         spamMarkedPubkeySet: markedPubkeys
       }),
@@ -68,8 +64,7 @@ export default function TrendingNotes({ showHeader = true }: { showHeader?: bool
       maxHashtags,
       maxMentions,
       mutePubkeySet,
-      getMutedTags,
-      mutedWordsLower,
+      hasMutedWords,
       markedPubkeys
     ]
   )

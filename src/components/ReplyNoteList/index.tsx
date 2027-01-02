@@ -44,7 +44,7 @@ export default function ReplyNoteList({ index, event }: { index?: number; event:
   const { hideUntrustedInteractions, isUserTrustedForInteractions } = useUserTrust()
   const { pubkey } = useNostr()
   const { personalizationSignature, markNotSpam } = useSpamFilter()
-  const { mutePubkeySet } = useMuteList()
+  const { mutePubkeySet, hasMutedWords } = useMuteList()
   const { hideContentMentioningMutedUsers, maxHashtags, maxMentions } = useContentPolicy()
   const [rootInfo, setRootInfo] = useState<TRootInfo | undefined>(undefined)
   const { repliesMap, addReplies } = useReply()
@@ -61,6 +61,7 @@ export default function ReplyNoteList({ index, event }: { index?: number; event:
       events.forEach((evt) => {
         if (replyIdSet.has(evt.id)) return
         if (mutePubkeySet.has(evt.pubkey)) return
+        if (evt.pubkey !== pubkey && hasMutedWords(evt)) return
         if (hideContentMentioningMutedUsers && isMentioningMutedUsers(evt, mutePubkeySet)) return
         if (hasExcessiveHashtags(evt, maxHashtags)) return
         if (hasExcessiveMentions(evt, maxMentions)) return
@@ -75,7 +76,9 @@ export default function ReplyNoteList({ index, event }: { index?: number; event:
   }, [
     event.id,
     repliesMap,
+    pubkey,
     mutePubkeySet,
+    hasMutedWords,
     hideContentMentioningMutedUsers,
     maxHashtags,
     maxMentions

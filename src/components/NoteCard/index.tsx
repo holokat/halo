@@ -1,5 +1,5 @@
 import { Skeleton } from '@/components/ui/skeleton'
-import { hasMutedHashtag, isMentioningMutedUsers } from '@/lib/event'
+import { isMentioningMutedUsers } from '@/lib/event'
 import { isEventExpired } from '@/lib/event-expiration'
 import { useContentPolicy } from '@/providers/ContentPolicyProvider'
 import { useMuteList } from '@/providers/MuteListProvider'
@@ -15,6 +15,7 @@ const NoteCard = memo(function NoteCard({
   event,
   className,
   filterMutedNotes = true,
+  filterMutedWords = filterMutedNotes,
   pinned = false,
   onTagsChange,
   bookmarkId
@@ -22,15 +23,14 @@ const NoteCard = memo(function NoteCard({
   event: Event
   className?: string
   filterMutedNotes?: boolean
+  filterMutedWords?: boolean
   pinned?: boolean
   onTagsChange?: () => void
   bookmarkId?: string
 }) {
-  const { mutePubkeySet, getMutedWords, getMutedTags } = useMuteList()
+  const { mutePubkeySet, hasMutedWords } = useMuteList()
   const { hideContentMentioningMutedUsers } = useContentPolicy()
   const { markedPubkeys } = useSpamFilter()
-  const mutedWords = useMemo(() => getMutedWords(), [getMutedWords])
-  const mutedTags = useMemo(() => getMutedTags(), [getMutedTags])
   const { profile } = useFetchProfile(event?.pubkey)
 
   const shouldHide = useMemo(() => {
@@ -50,34 +50,18 @@ const NoteCard = memo(function NoteCard({
       return true
     }
 
-    if (filterMutedNotes && mutedTags.length > 0 && hasMutedHashtag(event, mutedTags)) {
-      return true
-    }
-
-    // Check for muted words in content and username
-    if (filterMutedNotes && mutedWords.length > 0) {
-      const content = event.content.toLowerCase()
-      const username = profile?.username?.toLowerCase() || ''
-
-      if (
-        mutedWords.some((word) => {
-          const lowerWord = word.toLowerCase()
-          return content.includes(lowerWord) || username.includes(lowerWord)
-        })
-      ) {
-        return true
-      }
-    }
-
-    return false
+    // On the profile somebody opened, a word in that person's name must not empty the page.
+    return (
+      filterMutedWords && hasMutedWords(event, filterMutedNotes ? profile?.username : undefined)
+    )
   }, [
     event,
     filterMutedNotes,
     mutePubkeySet,
-    mutedWords,
+    filterMutedWords,
+    hasMutedWords,
     hideContentMentioningMutedUsers,
     profile,
-    mutedTags,
     markedPubkeys
   ])
 
@@ -89,6 +73,7 @@ const NoteCard = memo(function NoteCard({
         event={event}
         className={className}
         filterMutedNotes={filterMutedNotes}
+        filterMutedWords={filterMutedWords}
         pinned={pinned}
         onTagsChange={onTagsChange}
         bookmarkId={bookmarkId}

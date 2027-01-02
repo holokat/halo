@@ -63,7 +63,7 @@ const NotificationList = forwardRef(({ isInDeckView = false }: { isInDeckView?: 
   const { notificationListStyle } = useUserPreferences()
   const { isUserTrustedForInteractions, hideUntrustedNotifications, isNetworkKnown } =
     useUserTrust()
-  const { mutePubkeySet } = useMuteList()
+  const { mutePubkeySet, hasMutedWords } = useMuteList()
   const [showsEveryone, setShowsEveryone] = useState(false)
   const [failed, setFailed] = useState(false)
   const shownFor = useRef('')
@@ -110,14 +110,15 @@ const NotificationList = forwardRef(({ isInDeckView = false }: { isInDeckView?: 
     const unknown: NostrEvent[] = []
     spamPartition.visible.forEach((event) => {
       if (isUserTrustedForInteractions(event.pubkey)) known.push(event)
-      else if (!mutePubkeySet.has(event.pubkey)) unknown.push(event)
+      else if (!mutePubkeySet.has(event.pubkey) && !hasMutedWords(event)) unknown.push(event)
     })
     return [known, unknown]
   }, [
     spamPartition.visible,
     hideUntrustedNotifications,
     isUserTrustedForInteractions,
-    mutePubkeySet
+    mutePubkeySet,
+    hasMutedWords
   ])
   const visibleNotifications = useMemo(
     () => (showsEveryone ? spamPartition.visible : inNetwork).slice(0, showCount),

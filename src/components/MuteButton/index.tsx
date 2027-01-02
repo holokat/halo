@@ -1,10 +1,17 @@
 import { useMuteList } from '@/providers/MuteListProvider'
 import { useNostr } from '@/providers/NostrProvider'
+import { IconVolumeOff } from '@central-icons-react/round-outlined-radius-2-stroke-1.5/IconVolumeOff'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
-export default function MuteButton({ pubkey }: { pubkey: string }) {
+export default function MuteButton({
+  pubkey,
+  iconOnly = false
+}: {
+  pubkey: string
+  iconOnly?: boolean
+}) {
   const { t } = useTranslation()
   const { pubkey: accountPubkey, checkLogin } = useNostr()
   const { mutePubkeySet, changing, mutePubkey, unmutePubkey } = useMuteList()
@@ -45,16 +52,20 @@ export default function MuteButton({ pubkey }: { pubkey: string }) {
     })
   }
 
+  const label = isMuted ? t('Unmute') : t('Mute')
+
   return (
     <button
       type="button"
-      className="q-act"
+      className={iconOnly ? 'q-mute' : 'q-act'}
       data-on={isMuted}
       onClick={isMuted ? handleUnmute : handleMute}
       disabled={updating || changing}
       aria-pressed={isMuted}
+      aria-label={label}
+      title={iconOnly ? label : undefined}
     >
-      {isMuted ? t('Unmute') : t('Mute')}
+      {iconOnly ? <IconVolumeOff /> : label}
     </button>
   )
 }

@@ -3,6 +3,7 @@ import { isMentioningMutedUsers } from '@/lib/event'
 import { cn } from '@/lib/utils'
 import { useContentPolicy } from '@/providers/ContentPolicyProvider'
 import { useMuteList } from '@/providers/MuteListProvider'
+import { useNostr } from '@/providers/NostrProvider'
 import { useSpamFilter } from '@/providers/SpamFilterProvider'
 import { Event, kinds } from 'nostr-tools'
 import { useMemo } from 'react'
@@ -25,7 +26,8 @@ export default function ContentPreview({
   className?: string
 }) {
   const { t } = useTranslation()
-  const { mutePubkeySet } = useMuteList()
+  const { pubkey } = useNostr()
+  const { mutePubkeySet, hasMutedWords } = useMuteList()
   const { hideContentMentioningMutedUsers } = useContentPolicy()
   const { markedPubkeys } = useSpamFilter()
   const isMarkedSpam = useMemo(
@@ -60,6 +62,10 @@ export default function ContentPreview({
         [{t('This user is marked as spam', { defaultValue: 'This user is marked as spam' })}]
       </div>
     )
+  }
+
+  if (event.pubkey !== pubkey && hasMutedWords(event)) {
+    return <div className={cn('pointer-events-none', className)}>[{t('You muted this note')}]</div>
   }
 
   if (isMentioningMuted) {
