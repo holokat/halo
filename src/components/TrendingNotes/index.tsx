@@ -1,7 +1,7 @@
 import { onAskedForLatest } from '@/lib/joy'
 import NoteCard, { NoteCardLoadingSkeleton } from '@/components/NoteCard'
 import { BIG_RELAY_URLS } from '@/constants'
-import { useTrendingSpamCheck } from '@/hooks/useTrendingSpamCheck'
+import { useSpamPartition } from '@/hooks/useSpamPartition'
 import { useContentPolicy } from '@/providers/ContentPolicyProvider'
 import { useDeletedEvent } from '@/providers/DeletedEventProvider'
 import { useMuteList } from '@/providers/MuteListProvider'
@@ -73,10 +73,14 @@ export default function TrendingNotes({ showHeader = true }: { showHeader?: bool
       markedPubkeys
     ]
   )
-  const { visible: visibleEvents, hidden: hiddenEvents } = useTrendingSpamCheck(
-    allowedEvents,
-    showCount + SHOW_COUNT
-  )
+  const { hidden: hiddenEvents } = useSpamPartition(allowedEvents, showCount + SHOW_COUNT)
+  // Notes don't wait for a closer look at who wrote them, so the list never jumps.
+  const visibleEvents = useMemo(() => {
+    const hiddenIds = new Set(hiddenEvents.map((event) => event.id))
+    return hiddenIds.size
+      ? allowedEvents.filter((event) => !hiddenIds.has(event.id))
+      : allowedEvents
+  }, [allowedEvents, hiddenEvents])
   const filteredEvents = useMemo(
     () => visibleEvents.slice(0, showCount),
     [visibleEvents, showCount]

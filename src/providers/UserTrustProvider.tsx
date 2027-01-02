@@ -1,5 +1,6 @@
 import client from '@/services/client.service'
 import storage from '@/services/local-storage.service'
+import strangers from '@/services/strangers.service'
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { useNostr } from '@/providers/NostrProvider'
 
@@ -15,6 +16,8 @@ type TUserTrustContext = {
   isUserTrusted: (pubkey: string) => boolean
   isUserTrustedForInteractions: (pubkey: string) => boolean
   isUserFollowed: (pubkey: string) => boolean
+  /** Yourself, people you follow or whose notes you liked, and people several of them follow. */
+  isVouchedFor: (pubkey: string) => boolean
   /** Whether everyone in your network has been looked up, so a stranger really is one. */
   isNetworkKnown: boolean
 }
@@ -31,6 +34,12 @@ export const useUserTrust = () => {
 
 const wotSet = new Set<string>()
 const followsSet = new Set<string>()
+/** How many of the people you follow follow somebody. */
+const vouches = new Map<string, number>()
+const likedSet = new Set<string>()
+/** One follow is easily had, so how somebody behaves only stops mattering at three. */
+const ENOUGH_VOUCHES = 3
+strangers.getVouches = (pubkey) => vouches.get(pubkey) ?? 0
 
 export function UserTrustProvider({ children }: { children: React.ReactNode }) {
   const { pubkey: currentPubkey } = useNostr()
@@ -56,8 +65,15 @@ export function UserTrustProvider({ children }: { children: React.ReactNode }) {
       // Clear previous data
       wotSet.clear()
       followsSet.clear()
+      vouches.clear()
+      likedSet.clear()
       setTrustGraphVersion((v) => v + 1)
 
+      void client.fetchLikedPeople(currentPubkey).then((people) => {
+        if (!isCurrent || !people.length) return
+        people.forEach((pubkey) => likedSet.add(pubkey))
+        setTrustGraphVersion((v) => v + 1)
+      })
       const followings = await client.fetchFollowings(currentPubkey)
       // Another account took over meanwhile; its network must not get mixed with this one.
       if (!isCurrent) return
@@ -75,8 +91,9 @@ export function UserTrustProvider({ children }: { children: React.ReactNode }) {
           batch.map(async (pubkey) => {
             const _followings = await client.fetchFollowings(pubkey)
             if (!isCurrent) return
-            _followings.forEach((following) => {
+            new Set(_followings).forEach((following) => {
               wotSet.add(following)
+              vouches.set(following, (vouches.get(following) ?? 0) + 1)
             })
           })
         )
@@ -101,6 +118,15 @@ export function UserTrustProvider({ children }: { children: React.ReactNode }) {
     (pubkey: string) => {
       if (!currentPubkey) return false
       return followsSet.has(pubkey)
+    },
+    [currentPubkey, trustGraphVersion]
+  )
+
+  const isVouchedFor = useCallback(
+    (pubkey: string) => {
+      if (!currentPubkey) return false
+      if (pubkey === currentPubkey || followsSet.has(pubkey) || likedSet.has(pubkey)) return true
+      return (vouches.get(pubkey) ?? 0) >= ENOUGH_VOUCHES
     },
     [currentPubkey, trustGraphVersion]
   )
@@ -173,6 +199,7 @@ export function UserTrustProvider({ children }: { children: React.ReactNode }) {
         isUserTrusted,
         isUserTrustedForInteractions,
         isUserFollowed,
+        isVouchedFor,
         isNetworkKnown: !!currentPubkey && networkKnownFor === currentPubkey
       }}
     >

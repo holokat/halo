@@ -665,7 +665,7 @@ export default {
       'Ocultar publicaciones con más de {{count}} hashtags',
     tags: 'etiquetas',
 
-    // NSpam and spam-filter UI
+    // Spam filter
     'Hide likely spam replies and posts with excessive hashtags or mentions':
       'Ocultar respuestas que probablemente sean spam y publicaciones con demasiados hashtags o menciones',
     'Hide likely spam': 'Ocultar posible spam',

@@ -603,7 +603,7 @@ export default {
     'Hide notes with more than {{count}} hashtags': '{{count}} से अधिक हैशटैग वाली पोस्ट छिपाएं',
     tags: 'टैग',
 
-    // NSpam and spam-filter UI
+    // Spam filter
     'Hide likely spam replies and posts with excessive hashtags or mentions':
       'अत्यधिक हैशटैग या मेंशन वाली पोस्ट और संभावित स्पैम जवाब छिपाएं',
     'Hide likely spam': 'संभावित स्पैम छिपाएँ',

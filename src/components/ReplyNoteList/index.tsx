@@ -11,14 +11,13 @@ import {
   isReplaceableEvent,
   isReplyNoteEvent
 } from '@/lib/event'
-import { reconcileSpamRepliesExpansionScope } from '@/lib/reply-spam'
+import { reconcileSpamRepliesExpansionScope, withoutRepeats } from '@/lib/reply-spam'
 import { buildReplyFilters } from '@/lib/reply-query'
-import { useNSpamEventPartition } from '@/hooks/useNSpamEventPartition'
+import { useSpamPartition } from '@/hooks/useSpamPartition'
 import { toNote } from '@/lib/link'
 import { generateBech32IdFromETag, tagNameEquals } from '@/lib/tag'
 import { useSecondaryPage } from '@/PageManager'
 import { useContentPolicy } from '@/providers/ContentPolicyProvider'
-import { useFollowList } from '@/providers/FollowListProvider'
 import { useMuteList } from '@/providers/MuteListProvider'
 import { useNostr } from '@/providers/NostrProvider'
 import { useReply } from '@/providers/ReplyProvider'
@@ -44,23 +43,12 @@ export default function ReplyNoteList({ index, event }: { index?: number; event:
   const { push, currentIndex } = useSecondaryPage()
   const { hideUntrustedInteractions, isUserTrustedForInteractions } = useUserTrust()
   const { pubkey } = useNostr()
-  const { followings } = useFollowList()
-  const {
-    enabled: spamFilterEnabled,
-    markedPubkeys,
-    safelistedPubkeys,
-    personalizationSignature,
-    markNotSpam
-  } = useSpamFilter()
+  const { personalizationSignature, markNotSpam } = useSpamFilter()
   const { mutePubkeySet } = useMuteList()
   const { hideContentMentioningMutedUsers, maxHashtags, maxMentions } = useContentPolicy()
   const [rootInfo, setRootInfo] = useState<TRootInfo | undefined>(undefined)
   const { repliesMap, addReplies } = useReply()
   const { getPinnedReplies } = usePinnedReplies()
-  const followedPubkeys = useMemo(
-    () => new Set(followings.map((following) => following.trim().toLowerCase())),
-    [followings]
-  )
   const replies = useMemo(() => {
     const replyIdSet = new Set<string>()
     const replyEvents: NEvent[] = []
@@ -82,7 +70,8 @@ export default function ReplyNoteList({ index, event }: { index?: number; event:
       })
       parentEventKeys = events.map((evt) => evt.id)
     }
-    return replyEvents.sort((a, b) => a.created_at - b.created_at)
+    const inOrder = replyEvents.sort((a, b) => a.created_at - b.created_at)
+    return withoutRepeats(inOrder, (reply) => !!repliesMap.get(reply.id)?.events.length)
   }, [
     event.id,
     repliesMap,
@@ -112,18 +101,7 @@ export default function ReplyNoteList({ index, event }: { index?: number; event:
     () => replies.filter(isVisibleReply),
     [replies, isVisibleReply]
   )
-  const {
-    partition: spamPartition,
-    retry: retrySpamScoring,
-    scoringError: spamScoringError
-  } = useNSpamEventPartition(trustVisibleReplies, {
-    currentPubkey: pubkey,
-    enabled: spamFilterEnabled,
-    followedPubkeys,
-    markedPubkeys,
-    safelistedPubkeys,
-    signature: personalizationSignature
-  })
+  const spamPartition = useSpamPartition(trustVisibleReplies)
 
   const { pinnedReplies, unpinnedReplies } = useMemo(() => {
     const threadId = event.id // Use the current event as the thread ID
@@ -391,18 +369,7 @@ export default function ReplyNoteList({ index, event }: { index?: number; event:
 
       {spamPartition.pending.length > 0 && (
         <div className="q-row text-[14.5px] text-muted-foreground" aria-live="polite">
-          <span>
-            {spamScoringError
-              ? t('Some replies are waiting for a spam check.', {
-                  defaultValue: 'Some replies are waiting for a spam check.'
-                })
-              : t('Checking replies', { defaultValue: 'Checking replies' })}
-          </span>
-          {spamScoringError && (
-            <button type="button" className="q-w" data-on="true" onClick={retrySpamScoring}>
-              {t('Retry', { defaultValue: 'Retry' })}
-            </button>
-          )}
+          {t('Checking replies', { defaultValue: 'Checking replies' })}
         </div>
       )}
 

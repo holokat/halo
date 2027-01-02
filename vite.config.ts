@@ -127,7 +127,6 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html}', 'favicon*', 'halo-favicon.svg', 'pwa-192x192.png'],
         globIgnores: [
           '**/assets/{ar,de,es,fa,fr,hi,it,ja,ko,pl,pt-BR,pt-PT,ru,th,zh}-*.js',
-          'nspam/**',
           'og/**',
           'voice/**',
           'translate/**'
@@ -159,11 +158,6 @@ export default defineConfig({
                 }
               ]
             }
-          },
-          {
-            urlPattern: /\/nspam\/.*/,
-            handler: 'StaleWhileRevalidate',
-            options: { cacheName: 'halo-nspam' }
           }
         ]
       },

@@ -1,5 +1,6 @@
 import { BIG_RELAY_URLS, ExtendedKind } from '@/constants'
-import { useNSpamEventPartition } from '@/hooks/useNSpamEventPartition'
+import { useSpamPartition } from '@/hooks/useSpamPartition'
+import { withoutRepeats } from '@/lib/reply-spam'
 import { compareEvents } from '@/lib/event'
 import { notificationFilter } from '@/lib/notification'
 import { updateNotificationFavicon } from '@/lib/favicon'
@@ -14,7 +15,6 @@ import { useContentPolicy } from './ContentPolicyProvider'
 import { useDistractionFreeMode } from './DistractionFreeModeProvider'
 import { useMuteList } from './MuteListProvider'
 import { useNostr } from '@/providers/NostrProvider'
-import { useSpamFilter } from '@/providers/SpamFilterProvider'
 import { useUserTrust } from './UserTrustProvider'
 
 export { useNotification } from '@/providers/NotificationContext'
@@ -23,27 +23,14 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
   const { current } = usePrimaryPage()
   const active = useMemo(() => current === 'notifications', [current])
   const { pubkey, notificationsSeenAt, updateNotificationsSeenAt } = useNostr()
-  const { hideUntrustedNotifications, isUserFollowed, isUserTrustedForInteractions } =
-    useUserTrust()
-  const {
-    enabled: spamFilterEnabled,
-    markedPubkeys,
-    safelistedPubkeys,
-    personalizationSignature
-  } = useSpamFilter()
+  const { hideUntrustedNotifications, isUserTrustedForInteractions } = useUserTrust()
   const { mutePubkeySet } = useMuteList()
   const { hideContentMentioningMutedUsers, hideNotificationsFromMutedUsers } = useContentPolicy()
   const { isDistractionFree } = useDistractionFreeMode()
   const [newNotifications, setNewNotifications] = useState<NostrEvent[]>([])
   const [readNotificationIdSet, setReadNotificationIdSet] = useState<Set<string>>(new Set())
-  const { partition: newNotificationSpamPartition } = useNSpamEventPartition(newNotifications, {
-    currentPubkey: pubkey,
-    enabled: spamFilterEnabled,
-    isFollowed: isUserFollowed,
-    markedPubkeys,
-    safelistedPubkeys,
-    signature: personalizationSignature
-  })
+  const distinct = useMemo(() => withoutRepeats(newNotifications), [newNotifications])
+  const newNotificationSpamPartition = useSpamPartition(distinct)
   const filteredNewNotifications = useMemo(() => {
     if (active || notificationsSeenAt < 0) {
       return []

@@ -657,7 +657,7 @@ export default {
     'Hide notes with more than {{count}} hashtags': 'مخفی کردن پست‌هایی با بیش از {{count}} هشتگ',
     tags: 'برچسب‌ها',
 
-    // NSpam and spam-filter UI
+    // Spam filter
     'Hide likely spam replies and posts with excessive hashtags or mentions':
       'پنهان کردن پاسخ‌های احتمالاً هرزنامه و پست‌های دارای هشتگ یا اشاره بیش از حد',
     'Hide likely spam': 'پنهان کردن هرزنامه‌های احتمالی',

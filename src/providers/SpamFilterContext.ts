@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react'
 
 export type TSpamFilterPersonalization = {
-  /** A stable value to use as the cache key for personalized NSpam scores. */
+  /** A stable value that changes with whom you marked. */
   signature: string
   /** A deterministic, inspectable description of the personalization inputs. */
   label: string

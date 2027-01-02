@@ -1,30 +1,69 @@
-import { canClassifySpam, coordinatedReplies, haloSpamDecision } from './halo-spam'
-import { isMoneyPlea } from './spam-pleas'
-import { Event } from 'nostr-tools'
+import type { Event } from 'nostr-tools'
 
-export const REPLY_SPAM_SCORE_THRESHOLD = 0.85
+const WORDS = new Set([1, 20, 1111, 1244])
+/** Whether somebody wrote this, as opposed to liking or reposting something. */
+export const isWritten = (event: Event) => WORDS.has(event.kind)
 
-export type TReplySpamOptions = {
+export type TSpamOptions = {
+  enabled: boolean
   currentPubkey?: string | null
   markedPubkeys?: ReadonlySet<string>
   safelistedPubkeys?: ReadonlySet<string>
-  followedPubkeys?: ReadonlySet<string>
-  isFollowed?: (pubkey: string) => boolean
-  checkContent?: boolean
-  enabled: boolean
-  signature: string
-  cachedScore: (pubkey: string, signature: string) => number | undefined
+  /** People you follow, or whom several of them follow. They are never judged. */
+  isVouchedFor: (pubkey: string) => boolean
+  /** What the model made of somebody. Undefined until they have been looked at. */
+  isSpammer: (pubkey: string) => boolean | undefined
 }
 
-export type TReplySpamPartition = {
+export type TSpamPartition = {
   visible: Event[]
   hidden: Event[]
+  /** Held back for a moment, until their author has been looked at. */
   pending: Event[]
-  pendingPubkeys: string[]
 }
 
-export type TAuthorSpamOptions = TReplySpamOptions
-export type TAuthorSpamPartition = TReplySpamPartition
+const normalize = (pubkey: string) => pubkey.trim().toLowerCase()
+
+export function partitionSpam(events: readonly Event[], options: TSpamOptions): TSpamPartition {
+  const { enabled, markedPubkeys, safelistedPubkeys, isVouchedFor, isSpammer } = options
+  const me = options.currentPubkey ? normalize(options.currentPubkey) : undefined
+  const result: TSpamPartition = { visible: [], hidden: [], pending: [] }
+  for (const event of events) {
+    const pubkey = normalize(event.pubkey)
+    if (pubkey === me || safelistedPubkeys?.has(pubkey)) result.visible.push(event)
+    // What you marked yourself always wins, also when the filter is off.
+    else if (markedPubkeys?.has(pubkey)) result.hidden.push(event)
+    else if (!enabled || isVouchedFor(pubkey)) result.visible.push(event)
+    else {
+      const isSpam = isSpammer(pubkey)
+      if (isSpam) result.hidden.push(event)
+      else if (isSpam === undefined && isWritten(event)) result.pending.push(event)
+      else result.visible.push(event)
+    }
+  }
+  return result
+}
+
+/**
+ * The same words by one person about the same note count once a day. The one that stays is the
+ * first in the list, or one that `isNeeded`, such as a reply that others answered.
+ */
+export function withoutRepeats(
+  events: readonly Event[],
+  isNeeded: (event: Event) => boolean = () => false
+) {
+  const said = new Set<string>()
+  return events.filter((event) => {
+    if (!isWritten(event) || !event.content.trim()) return true
+    const about = event.tags.filter((tag) => tag[0] === 'e').map((tag) => tag[1])
+    const words = event.content.toLowerCase().split(/\s+/).filter(Boolean).join(' ')
+    const day = Math.floor(event.created_at / 86400)
+    const key = [event.pubkey, day, words, ...about].join('\u001d')
+    if (said.has(key)) return isNeeded(event)
+    said.add(key)
+    return true
+  })
+}
 
 export function reconcileSpamRepliesExpanded(isExpanded: boolean, hiddenReplyCount: number) {
   return hiddenReplyCount > 0 && isExpanded
@@ -39,109 +78,3 @@ export function reconcileSpamRepliesExpansionScope(
     ? currentScope
     : undefined
 }
-
-function normalizePubkey(pubkey: string) {
-  return pubkey.trim().toLowerCase()
-}
-
-function setHasPubkey(pubkeys: ReadonlySet<string> | undefined, pubkey: string) {
-  if (!pubkeys) return false
-  return pubkeys.has(pubkey) || pubkeys.has(pubkey.toUpperCase())
-}
-
-/**
- * Splits replies without triggering asynchronous scoring. Cache misses stay
- * hidden until their author has a score, which prevents reply-list flicker.
- */
-export function partitionReplySpam(
-  events: readonly Event[],
-  {
-    currentPubkey,
-    markedPubkeys,
-    safelistedPubkeys,
-    followedPubkeys,
-    isFollowed,
-    enabled,
-    checkContent,
-    signature,
-    cachedScore
-  }: TReplySpamOptions
-): TReplySpamPartition {
-  const visible: Event[] = []
-  const hidden: Event[] = []
-  const pending: Event[] = []
-  const pendingPubkeys: string[] = []
-  const pendingPubkeySet = new Set<string>()
-  const normalizedCurrentPubkey = currentPubkey ? normalizePubkey(currentPubkey) : undefined
-
-  const coordinated = enabled && checkContent ? coordinatedReplies(events) : undefined
-  events.forEach((event) => {
-    const pubkey = normalizePubkey(event.pubkey)
-
-    if (pubkey === normalizedCurrentPubkey || setHasPubkey(safelistedPubkeys, pubkey)) {
-      visible.push(event)
-      return
-    }
-
-    // A manual mark always wins, including over trusted-child promotion and a disabled auto filter.
-    if (setHasPubkey(markedPubkeys, pubkey)) {
-      hidden.push(event)
-      return
-    }
-
-    // A high-confidence pitch can come from a followed account. A borderline
-    // post needs corroboration from the original author model for strangers.
-    if (enabled && checkContent && canClassifySpam(event)) {
-      const decision = haloSpamDecision(event)
-      // Somebody you follow may really need help. Only strangers are hidden for asking.
-      if (
-        decision === 'hide' &&
-        (setHasPubkey(followedPubkeys, pubkey) || isFollowed?.(pubkey)) &&
-        isMoneyPlea(event)
-      ) {
-        visible.push(event)
-        return
-      }
-      if (decision === 'hide' || coordinated?.has(event)) {
-        hidden.push(event)
-        return
-      }
-      if (decision !== 'review') {
-        visible.push(event)
-        return
-      }
-    }
-
-    if (setHasPubkey(followedPubkeys, pubkey) || isFollowed?.(pubkey)) {
-      visible.push(event)
-      return
-    }
-
-    if (!enabled) {
-      visible.push(event)
-      return
-    }
-
-    const score = cachedScore(pubkey, signature)
-    if (score === undefined) {
-      pending.push(event)
-      if (pubkey && !pendingPubkeySet.has(pubkey)) {
-        pendingPubkeySet.add(pubkey)
-        pendingPubkeys.push(pubkey)
-      }
-      return
-    }
-
-    if (score >= REPLY_SPAM_SCORE_THRESHOLD) {
-      hidden.push(event)
-      return
-    }
-
-    visible.push(event)
-  })
-
-  return { visible, hidden, pending, pendingPubkeys }
-}
-
-export const partitionAuthorSpam = partitionReplySpam
-export const partitionRepliesBySpam = partitionReplySpam

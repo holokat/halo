@@ -1,11 +1,11 @@
 import { PullToRefreshIndicator } from '@/components/icons/PullToRefreshIndicator'
 import { BIG_RELAY_URLS, ExtendedKind, NOTIFICATION_LIST_STYLE } from '@/constants'
 import { compareEvents } from '@/lib/event'
-import { useNSpamEventPartition } from '@/hooks/useNSpamEventPartition'
+import { useSpamPartition } from '@/hooks/useSpamPartition'
+import { withoutRepeats } from '@/lib/reply-spam'
 import { usePrimaryPage } from '@/PageManager'
 import { useNostr } from '@/providers/NostrProvider'
 import { useNotification } from '@/providers/NotificationProvider'
-import { useSpamFilter } from '@/providers/SpamFilterProvider'
 import { useMuteList } from '@/providers/MuteListProvider'
 import { useUserTrust } from '@/providers/UserTrustProvider'
 import { useUserPreferences } from '@/providers/UserPreferencesProvider'
@@ -61,18 +61,8 @@ const NotificationList = forwardRef(({ isInDeckView = false }: { isInDeckView?: 
   const { pubkey } = useNostr()
   const { getNotificationsSeenAt } = useNotification()
   const { notificationListStyle } = useUserPreferences()
-  const {
-    enabled: spamFilterEnabled,
-    markedPubkeys,
-    safelistedPubkeys,
-    personalizationSignature
-  } = useSpamFilter()
-  const {
-    isUserFollowed,
-    isUserTrustedForInteractions,
-    hideUntrustedNotifications,
-    isNetworkKnown
-  } = useUserTrust()
+  const { isUserTrustedForInteractions, hideUntrustedNotifications, isNetworkKnown } =
+    useUserTrust()
   const { mutePubkeySet } = useMuteList()
   const [showsEveryone, setShowsEveryone] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -111,18 +101,8 @@ const NotificationList = forwardRef(({ isInDeckView = false }: { isInDeckView?: 
         ]
     }
   }, [notificationType])
-  const {
-    partition: spamPartition,
-    retry: retrySpamScoring,
-    scoringError: spamScoringError
-  } = useNSpamEventPartition(notifications, {
-    currentPubkey: pubkey,
-    enabled: spamFilterEnabled,
-    isFollowed: isUserFollowed,
-    markedPubkeys,
-    safelistedPubkeys,
-    signature: personalizationSignature
-  })
+  const distinct = useMemo(() => withoutRepeats(notifications), [notifications])
+  const spamPartition = useSpamPartition(distinct)
   /** People outside your network wait behind one line, which says how many there are. */
   const [inNetwork, strangers] = useMemo(() => {
     if (!hideUntrustedNotifications) return [spamPartition.visible, []]
@@ -368,16 +348,6 @@ const NotificationList = forwardRef(({ isInDeckView = false }: { isInDeckView?: 
           fromAnyone={showsEveryone}
         />
       ))}
-      {spamScoringError && spamPartition.pending.length > 0 && (
-        <div className="q-end pb-0" role="status">
-          {t('Some notifications could not be checked for spam.', {
-            defaultValue: 'Some notifications could not be checked for spam.'
-          })}{' '}
-          <button type="button" className="q-word" onClick={retrySpamScoring}>
-            {t('Try again', { defaultValue: 'Try again' })}
-          </button>
-        </div>
-      )}
       <div>
         {failed ? (
           <div className="q-end" role="status">
@@ -392,10 +362,7 @@ const NotificationList = forwardRef(({ isInDeckView = false }: { isInDeckView?: 
               {t('Try again', { defaultValue: 'Try again' })}
             </button>
           </div>
-        ) : until ||
-          loading ||
-          isWaitingForNetwork ||
-          (spamPartition.pending.length > 0 && !spamScoringError) ? (
+        ) : until || loading || isWaitingForNetwork || spamPartition.pending.length > 0 ? (
           <div ref={bottomRef}>
             <NotificationSkeleton />
           </div>
