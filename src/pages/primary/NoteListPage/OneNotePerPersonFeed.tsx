@@ -39,7 +39,7 @@ export default function OneNotePerPersonFeed() {
   const { showKinds } = useKindFilter()
   const { lowBandwidthMode } = useLowBandwidthMode()
   const [temporaryShowKinds, setTemporaryShowKinds] = useState(showKinds)
-  const { mutePubkeySet } = useMuteList()
+  const { mutePubkeySet, hasMutedWords } = useMuteList()
   const { isEventDeleted } = useDeletedEvent()
   const supportTouch = useMemo(() => isTouchDevice(), [])
   const [hideReplies, setHideReplies] = useState(true)
@@ -130,7 +130,7 @@ export default function OneNotePerPersonFeed() {
       // Skip if event is invalid or should be hidden
       if (!event || !event.pubkey) return
       if (isEventDeleted(event)) return
-      if (mutePubkeySet.has(event.pubkey)) return
+      if (mutePubkeySet.has(event.pubkey) || hasMutedWords(event)) return
       if (hideReplies && isReplyNoteEvent(event)) return
       // Skip reposts - we want to see original content only
       if (event.kind === kinds.Repost || hideSpam(event)) return
@@ -150,7 +150,7 @@ export default function OneNotePerPersonFeed() {
       `[OneNotePerPersonFeed] Filtered to ${onePerPerson.length} unique authors from ${allEvents.length} total events`
     )
     setFilteredEvents(onePerPerson)
-  }, [allEvents, mutePubkeySet, isEventDeleted, hideReplies, hideSpam])
+  }, [allEvents, mutePubkeySet, hasMutedWords, isEventDeleted, hideReplies, hideSpam])
 
   // Implement infinite scrolling with IntersectionObserver
   useEffect(() => {

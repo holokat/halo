@@ -10,7 +10,7 @@ import localStorageService from '@/services/local-storage.service'
 import { useTextOnlyMode } from '@/providers/TextOnlyModeProvider'
 import { useMuteList } from '@/providers/MuteListProvider'
 import { useFetchProfile } from '@/hooks'
-import { hasMutedHashtag, isMentioningMutedUsers } from '@/lib/event'
+import { isMentioningMutedUsers } from '@/lib/event'
 import { useContentPolicy } from '@/providers/ContentPolicyProvider'
 import { useTranslation } from 'react-i18next'
 
@@ -19,11 +19,9 @@ export default function ArticleCard({ event }: { event: NostrEvent }) {
   const { textOnlyMode } = useTextOnlyMode()
   const [shouldShowImage, setShouldShowImage] = useState(true)
   const [isRead, setIsRead] = useState(false)
-  const { mutePubkeySet, getMutedWords, getMutedTags } = useMuteList()
+  const { mutePubkeySet, hasMutedWords } = useMuteList()
   const { profile } = useFetchProfile(event.pubkey)
   const { hideContentMentioningMutedUsers } = useContentPolicy()
-  const mutedWords = useMemo(() => getMutedWords(), [getMutedWords])
-  const mutedTags = useMemo(() => getMutedTags(), [getMutedTags])
 
   const { title, summary, image, publishedAt, identifier } = useMemo(() => {
     const titleTag = event.tags.find((tag) => tag[0] === 'title')
@@ -83,43 +81,8 @@ export default function ArticleCard({ event }: { event: NostrEvent }) {
       return true
     }
 
-    if (mutedTags.length > 0 && hasMutedHashtag(event, mutedTags)) {
-      return true
-    }
-
-    // Check for muted words in title, summary, content, and username
-    if (mutedWords.length > 0) {
-      const titleLower = title.toLowerCase()
-      const summaryLower = summary.toLowerCase()
-      const contentLower = event.content.toLowerCase()
-      const username = profile?.username?.toLowerCase() || ''
-
-      if (
-        mutedWords.some((word) => {
-          const wordLower = word.toLowerCase()
-          return (
-            titleLower.includes(wordLower) ||
-            summaryLower.includes(wordLower) ||
-            contentLower.includes(wordLower) ||
-            username.includes(wordLower)
-          )
-        })
-      ) {
-        return true
-      }
-    }
-
-    return false
-  }, [
-    event,
-    mutePubkeySet,
-    mutedWords,
-    mutedTags,
-    profile,
-    hideContentMentioningMutedUsers,
-    title,
-    summary
-  ])
+    return hasMutedWords(event, title, profile?.username)
+  }, [event, mutePubkeySet, hasMutedWords, profile, hideContentMentioningMutedUsers, title])
 
   // Hide the article if it should be muted
   if (shouldHide) {

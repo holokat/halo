@@ -32,7 +32,7 @@ export default {
       'Animate incoming reactions in real time while the app is open.',
     'Preview Reaction Fountain': 'Preview Reaction Fountain',
     Sats: 'Sats',
-    // NSpam and spam-filter UI
+    // Spam filter
     'Hide likely spam replies and posts with excessive hashtags or mentions':
       'Hide likely spam replies and posts with excessive hashtags or mentions',
     'Spam Filters': 'Spam filters',

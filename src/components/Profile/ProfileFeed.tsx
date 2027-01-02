@@ -185,6 +185,7 @@ export default function ProfileFeed({ pubkey }: { pubkey: string }) {
           showKinds={temporaryShowKinds}
           hideReplies={listMode === 'posts'}
           filterMutedNotes={false}
+          filterMutedWords={pubkey !== myPubkey}
           pinnedEventIds={listMode === 'you' ? [] : pinnedEventIds}
           onEventsChange={(events) => {
             if (listMode === 'posts' || listMode === 'postsAndReplies' || listMode === 'you') {

@@ -730,7 +730,7 @@ export default {
       'Beiträge mit mehr als {{count}} Hashtags verbergen',
     tags: 'Tags',
 
-    // NSpam and spam-filter UI
+    // Spam filter
     'Hide likely spam replies and posts with excessive hashtags or mentions':
       'Verdächtige Spam-Antworten und Beiträge mit übermäßig vielen Hashtags oder Erwähnungen ausblenden',
     'Hide likely spam': 'Wahrscheinlichen Spam ausblenden',

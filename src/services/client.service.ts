@@ -71,7 +71,7 @@ import { EventTemplate, Filter, kinds, Event as NEvent, nip19, VerifiedEvent } f
 import { AbstractRelay } from 'nostr-tools/abstract-relay'
 import indexedDb from './indexed-db.service'
 import discoveryService from './discovery.service'
-import { ingestNSpamEvents } from './nspam.service'
+import strangers from './strangers.service'
 const REPLACEABLE_EVENT_CACHE_MAX = 4000
 const EVENT_PROMISE_CACHE_MAX = 4000
 const LIVE_STREAM_CACHE_MAX = 256
@@ -92,6 +92,12 @@ const NOTE_LOOKUP_TIMEOUT_MS = 5000
 const OUTBOX_MISS_TTL_MS = 60 * 1000
 const TRENDING_FEED_KEY = 'trending'
 const TRENDING_RELAY_URLS = ['wss://relay.primal.net/', 'wss://relay.damus.io/', 'wss://nos.lol/']
+/** Where the latest notes of strangers are read before they are judged. */
+const STRANGER_RELAY_URLS = [
+  'wss://relay.primal.net/',
+  'wss://relay.ditto.pub/',
+  'wss://relay.damus.io/'
+]
 /** How long the relay's list waits for the better-ranked one before it is used. */
 const TRENDING_RANKED_GRACE_MS = 400
 
@@ -820,26 +826,41 @@ class ClientService extends EventTarget {
     return indexedDb.putRecentFeed(TRENDING_FEED_KEY, events).catch(() => {})
   }
 
-  /** The spam check is only reliable with several notes by the same person. */
-  async loadNotesForSpamCheck(pubkeys: string[]) {
+  /** People whose notes somebody liked or reposted lately. */
+  async fetchLikedPeople(pubkey: string) {
+    const deeds = await this.queryEachRelay(
+      BIG_RELAY_URLS,
+      { authors: [pubkey], kinds: [kinds.Reaction, kinds.Repost, kinds.GenericRepost], limit: 400 },
+      400
+    ).all
+    const people = deeds
+      .filter((event) => event.content !== '-')
+      .map((event) => event.tags.findLast((tag) => tag[0] === 'p')?.[1])
+    return [...new Set(people.filter((person): person is string => !!person))]
+  }
+
+  /** The latest notes and the profile of people who are judged by how they behave. */
+  async loadStrangers(pubkeys: string[]) {
     const size = 8
     const groups = Array.from({ length: Math.ceil(pubkeys.length / size) }, (_, i) =>
       pubkeys.slice(i * size, (i + 1) * size)
     )
-    await Promise.all(
-      groups.map(async (group) => {
-        const notes = await this.queryEachRelay(
-          TRENDING_RELAY_URLS,
-          group.map((pubkey) => ({
+    // Relays hold different notes of somebody, so all of them get a moment to answer.
+    const enough = new Promise<void>((resolve) => setTimeout(resolve, 3000))
+    const notes = groups.map(async (group) => {
+      await Promise.all(
+        STRANGER_RELAY_URLS.map(async (url) => {
+          const filters = group.map((pubkey) => ({
             authors: [pubkey],
-            kinds: [kinds.ShortTextNote],
-            limit: 10
-          })),
-          group.length * 6
-        ).first
-        ingestNSpamEvents(notes)
-      })
-    )
+            kinds: [kinds.ShortTextNote, ExtendedKind.COMMENT],
+            limit: 30
+          }))
+          strangers.ingest(await this.query([url], filters, undefined, { timeoutMs: 3000 }))
+        })
+      )
+    })
+    const profiles = pubkeys.map((pubkey) => this.fetchProfileEvent(pubkey))
+    await Promise.race([Promise.allSettled([...notes, ...profiles]), enough])
   }
 
   getSavedFeed(key: string) {
@@ -931,7 +952,7 @@ class ClientService extends EventTarget {
       return
     }
 
-    ingestNSpamEvents([event])
+    strangers.ingest([event])
     this.eventDataLoader.prime(event.id, Promise.resolve(event))
     if (isReplaceableEvent(event.kind)) {
       const coordinate = getReplaceableCoordinateFromEvent(event)
@@ -1312,6 +1333,10 @@ class ClientService extends EventTarget {
   async updateProfileEventCache(event: NEvent) {
     this.showProfile(event)
     await this.updateReplaceableEventFromBigRelaysCache(event)
+  }
+
+  getCachedProfileEvent(pubkey: string) {
+    return this.replaceableEventCacheMap.get(getReplaceableCoordinate(kinds.Metadata, pubkey))
   }
 
   getCachedProfile(pubkey: string): TProfile | null {
@@ -2181,4 +2206,21 @@ function roundDurationMs(startedAt: number) {
 }
 
 const instance = ClientService.getInstance()
+strangers.loadNotes = (pubkeys) => instance.loadStrangers(pubkeys)
+strangers.getProfile = (pubkey) => {
+  const event = instance.getCachedProfileEvent(pubkey)
+  if (!event) return {}
+  try {
+    const profile = JSON.parse(event.content) ?? {}
+    const text = (value: unknown) => (typeof value === 'string' ? value : undefined)
+    return {
+      name: text(profile.display_name) || text(profile.name),
+      about: text(profile.about),
+      picture: text(profile.picture),
+      nip05: text(profile.nip05)
+    }
+  } catch {
+    return {}
+  }
+}
 export default instance

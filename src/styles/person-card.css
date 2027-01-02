@@ -114,6 +114,37 @@
   justify-content: space-between;
   gap: 14px;
 }
+.pc-do {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+.q-mute {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: var(--button-radius);
+  background: hsl(var(--secondary));
+  color: var(--soft);
+  transition:
+    color 0.2s,
+    transform 0.2s;
+}
+.q-mute svg {
+  width: 19px;
+  height: 19px;
+}
+.q-mute:hover,
+.q-mute[data-on='true'] {
+  color: var(--ink);
+}
+.q-mute:active {
+  transform: scale(0.9);
+}
+.q-mute:disabled {
+  opacity: 0.4;
+}
 .pc-name {
   min-width: 0;
   font: 600 20px/1.25 var(--font-read);

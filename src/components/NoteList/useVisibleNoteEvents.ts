@@ -40,6 +40,8 @@ export function useVisibleNoteEvents({
       pinnedEventHexIdSet,
       visibilityOptions.additionalFilter,
       visibilityOptions.filterMutedNotes,
+      visibilityOptions.filterMutedWords,
+      visibilityOptions.hasMutedWords,
       visibilityOptions.hideContentMentioningMutedUsers,
       visibilityOptions.hideReplies,
       visibilityOptions.hideUntrustedNotes,
@@ -48,8 +50,6 @@ export function useVisibleNoteEvents({
       visibilityOptions.maxHashtags,
       visibilityOptions.maxMentions,
       visibilityOptions.mutePubkeySet,
-      visibilityOptions.mutedTags,
-      visibilityOptions.mutedWordsLower,
       visibilityOptions.spamMarkedPubkeySet
     ]
   )

@@ -1,5 +1,5 @@
 import { NostrEvent, kinds } from 'nostr-tools'
-import { hasMutedHashtag, isMentioningMutedUsers } from './event'
+import { isMentioningMutedUsers } from './event'
 import { tagNameEquals } from './tag'
 import { TProfile } from '@/types'
 
@@ -12,8 +12,7 @@ export function notificationFilter(
     hideNotificationsFromMutedUsers,
     hideUntrustedNotifications,
     isUserTrusted,
-    mutedWords,
-    mutedTags,
+    hasMutedWords,
     getProfile
   }: {
     pubkey?: string | null
@@ -22,8 +21,7 @@ export function notificationFilter(
     hideNotificationsFromMutedUsers?: boolean
     hideUntrustedNotifications?: boolean
     isUserTrusted: (pubkey: string) => boolean
-    mutedWords?: string[]
-    mutedTags?: string[]
+    hasMutedWords: (event: NostrEvent, ...names: (string | undefined)[]) => boolean
     getProfile?: (pubkey: string) => TProfile | null | undefined
   }
 ): boolean {
@@ -37,22 +35,8 @@ export function notificationFilter(
     return false
   }
 
-  if (mutedTags && mutedTags.length > 0 && hasMutedHashtag(event, mutedTags)) {
+  if (hasMutedWords(event, getProfile?.(senderPubkey)?.username)) {
     return false
-  }
-
-  // Check for muted words in content and username
-  if (mutedWords && mutedWords.length > 0) {
-    const content = event.content?.toLowerCase() || ''
-    const profile = getProfile ? getProfile(senderPubkey) : null
-    const username = profile?.username?.toLowerCase() || ''
-
-    if (mutedWords.some(word => {
-      const wordLower = word.toLowerCase()
-      return content.includes(wordLower) || username.includes(wordLower)
-    })) {
-      return false
-    }
   }
 
   if (pubkey && event.kind === kinds.Reaction) {

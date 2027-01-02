@@ -3,6 +3,7 @@ import { isEventExpired } from '@/lib/event-expiration'
 import { tagNameEquals } from '@/lib/tag'
 import { useContentPolicy } from '@/providers/ContentPolicyProvider'
 import { useMuteList } from '@/providers/MuteListProvider'
+import { useFetchProfile } from '@/hooks'
 import { useFeedSpamFilter } from '@/hooks/useFeedSpamFilter'
 import { cn } from '@/lib/utils'
 import client from '@/services/client.service'
@@ -16,6 +17,7 @@ export default function RepostNoteCard({
   event,
   className,
   filterMutedNotes = true,
+  filterMutedWords = filterMutedNotes,
   pinned = false,
   onTagsChange,
   bookmarkId
@@ -23,15 +25,17 @@ export default function RepostNoteCard({
   event: Event
   className?: string
   filterMutedNotes?: boolean
+  filterMutedWords?: boolean
   pinned?: boolean
   onTagsChange?: () => void
   bookmarkId?: string
 }) {
   const { t } = useTranslation()
-  const { mutePubkeySet } = useMuteList()
+  const { mutePubkeySet, hasMutedWords } = useMuteList()
   const { hideContentMentioningMutedUsers, alwaysHideMutedNotes } = useContentPolicy()
   const hideSpam = useFeedSpamFilter({ checkContent: filterMutedNotes })
   const [targetEvent, setTargetEvent] = useState<Event | null>(null)
+  const { profile } = useFetchProfile(targetEvent?.pubkey)
   const isMutedByPubkey = useMemo(() => {
     return targetEvent && filterMutedNotes && mutePubkeySet.has(targetEvent.pubkey)
   }, [targetEvent, filterMutedNotes, mutePubkeySet])
@@ -46,14 +50,22 @@ export default function RepostNoteCard({
     if (hideContentMentioningMutedUsers && isMentioningMutedUsers(targetEvent, mutePubkeySet)) {
       return true
     }
-    return false
+    // Many reshares only point to the note, so its words can't be checked any earlier.
+    return (
+      filterMutedWords &&
+      hasMutedWords(targetEvent, filterMutedNotes ? profile?.username : undefined)
+    )
   }, [
     targetEvent,
     isMutedByPubkey,
     alwaysHideMutedNotes,
     hideContentMentioningMutedUsers,
     mutePubkeySet,
-    hideSpam
+    hideSpam,
+    filterMutedNotes,
+    filterMutedWords,
+    hasMutedWords,
+    profile
   ])
   useEffect(() => {
     const fetch = async () => {

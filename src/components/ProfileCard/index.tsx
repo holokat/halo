@@ -6,6 +6,7 @@ import '@/styles/person-card.css'
 import { CSSProperties, PointerEvent, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import FollowButton from '../FollowButton'
+import MuteButton from '../MuteButton'
 import ProfileAbout from '../ProfileAbout'
 import { SimpleUserAvatar } from '../UserAvatar'
 
@@ -132,7 +133,10 @@ export default function ProfileCard({ pubkey }: { pubkey: string }) {
       <div className="pc-words">
         <div className="pc-top">
           <div className="pc-name">{name}</div>
-          <FollowButton pubkey={pubkey} />
+          <div className="pc-do">
+            <MuteButton pubkey={pubkey} iconOnly />
+            <FollowButton pubkey={pubkey} />
+          </div>
         </div>
         {profile?.about && <ProfileAbout about={profile.about} className="pc-about break-words" />}
       </div>

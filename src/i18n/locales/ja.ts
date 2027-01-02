@@ -484,7 +484,7 @@ General: '一般',
 'Content & Privacy': 'コンテンツとプライバシー',
 'Backup & Sync': 'バックアップと同期',
 
-    // NSpam and spam-filter UI
+    // Spam filter
     'Hide likely spam replies and posts with excessive hashtags or mentions':
       'スパムの可能性がある返信と、ハッシュタグやメンションが過剰な投稿を非表示にする',
     'Hide likely spam': 'スパムの可能性が高い投稿を非表示にする',
